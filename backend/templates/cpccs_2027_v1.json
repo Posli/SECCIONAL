@@ -583,6 +583,48 @@
         "P.nulos"
       ],
       "requires_verification": false
+    },
+    {
+      "id": "CPC_SUMA_M",
+      "description": "Grupo M: votos de candidaturas + blancos + nulos = total de sufragantes (activar si cada elector vota UNA vez en este grupo)",
+      "type": "sum_equals",
+      "terms": [
+        "M.cand.*",
+        "M.blancos",
+        "M.nulos"
+      ],
+      "target": "total_sufragantes",
+      "group": "M",
+      "enabled": false,
+      "severity": "error"
+    },
+    {
+      "id": "CPC_SUMA_H",
+      "description": "Grupo H: votos de candidaturas + blancos + nulos = total de sufragantes (activar si cada elector vota UNA vez en este grupo)",
+      "type": "sum_equals",
+      "terms": [
+        "H.cand.*",
+        "H.blancos",
+        "H.nulos"
+      ],
+      "target": "total_sufragantes",
+      "group": "H",
+      "enabled": false,
+      "severity": "error"
+    },
+    {
+      "id": "CPC_SUMA_P",
+      "description": "Grupo P: votos de candidaturas + blancos + nulos = total de sufragantes (activar si cada elector vota UNA vez en este grupo)",
+      "type": "sum_equals",
+      "terms": [
+        "P.cand.*",
+        "P.blancos",
+        "P.nulos"
+      ],
+      "target": "total_sufragantes",
+      "group": "P",
+      "enabled": false,
+      "severity": "error"
     }
   ],
   "notes": "Elección pluripersonal: NO se aplica la fórmula unipersonal (candidatos + blancos + nulos = sufragantes). Las reglas CPC_MAX_* están deshabilitadas hasta que se configure el número de votos permitidos por elector en cada grupo y se verifiquen. Cada grupo admite cualquier cantidad de candidaturas y su continuación en otras páginas."

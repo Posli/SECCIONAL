@@ -186,6 +186,18 @@ def values_of(acta: Acta, confirmed_only: bool) -> tuple[dict, dict]:
     return values, repeated
 
 
+def digits_context(acta: Acta) -> tuple[dict, set]:
+    """Probabilidades por dígito (para sugerir qué casilla está mal) y claves ya confirmadas."""
+    info, conf = {}, set()
+    for c in active_campos(acta):
+        if c.clave not in info and c.digitos:
+            same = c.valor_confirmado is None or c.valor_confirmado == c.valor_reconocido
+            info[c.clave] = c.digitos if same else []
+        if c.valor_confirmado is not None:
+            conf.add(c.clave)
+    return info, conf
+
+
 def rules_for(acta: Acta):
     t = template_for(acta.dignidad_codigo, acta.dignidad.plantilla_id if acta.dignidad else None)
     if t is None:
@@ -223,7 +235,7 @@ def _recompute(db: Session, acta: Acta) -> None:
         inc.append({"code": "total_paginas_inconsistente"})
     if acta.clave.split("|")[1] == "SIN_IDENTIFICAR":
         inc.append({"code": "identificacion_incompleta"})
-    if acta.junta_id is None:
+    if acta.junta_id is None and db.scalar(select(Junta.id).where(Junta.proceso_id == acta.proceso_id).limit(1)):
         inc.append({"code": "junta_no_encontrada_en_padron"})
     codes = {p.codigo_acta for p in pages if p.codigo_acta}
     if len(codes) > 1:
@@ -241,7 +253,9 @@ def _recompute(db: Session, acta: Acta) -> None:
         inc.append({"code": "candidatura_en_varias_paginas", "claves": [k for k, v in dup_labels.items() if len(v) > 1]})
     rules, verified = rules_for(acta)
     electores = acta.junta.electores if acta.junta else None
-    acta.validacion = evaluate(rules, values, electores=electores, repeated=repeated, verified=verified)
+    dinfo, conf = digits_context(acta)
+    acta.validacion = evaluate(rules, values, electores=electores, repeated=repeated, verified=verified,
+                               digits_info=dinfo, confirmed=conf)
     acta.incidencias = inc
     if acta.estado == "confirmada":
         return
@@ -305,8 +319,9 @@ def confirm_acta(db: Session, acta: Acta, usuario: str, motivo: Optional[str]) -
         raise ReviewError(f"Faltan {len(pend)} campos por confirmar: " + ", ".join(pend[:8]))
     values, repeated = values_of(acta, confirmed_only=True)
     rules, verified = rules_for(acta)
+    dinfo, conf = digits_context(acta)
     findings = evaluate(rules, values, electores=acta.junta.electores if acta.junta else None, repeated=repeated,
-                        verified=verified)
+                        verified=verified, digits_info=dinfo, confirmed=conf)
     fails = [f for f in findings if f["status"] == "falla" and f["severity"] == "error"]
     if fails and not (motivo and motivo.strip()):
         raise ReviewError("El acta no cuadra (" + ", ".join(f["rule_id"] for f in fails) +

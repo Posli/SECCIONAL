@@ -153,3 +153,17 @@ def test_sufragantes_no_se_suman_entre_dignidades(db):
         svc.confirm_acta(db, a, "t", "prueba" if a.dignidad_codigo == "CPCCS" else None)
     d = {x["codigo"]: x for x in dashboard(db, db.info["pid"])["dignidades"]}
     assert d["ALCALDE"]["sufragantes"] == 300 and d["CPCCS"]["sufragantes"] == 300  # por dignidad, nunca 600
+
+
+def test_diagnostico_sugiere_casilla_mal_leida():
+    from ocr.validation import diagnose_sum
+    vals = {"A": 34, "B": 10, "C": 16, "D": 45, "E": 42, "F": 88, "bl": 7, "nu": 8, "T": 300}  # A real = 084
+    info = {"A": [{"state": "digito", "conf": 0.99, "top3": [[0, 0.99]]},
+                  {"state": "digito", "conf": 0.55, "top3": [[3, 0.55], [8, 0.40]]},
+                  {"state": "digito", "conf": 0.98, "top3": [[4, 0.98]]}]}
+    d = diagnose_sum(list("ABCDEF") + ["bl", "nu"], "T", vals, info)
+    assert d["diferencia"] == -50
+    assert d["sugerencias"][0]["campo"] == "A" and d["sugerencias"][0]["valor_sugerido"] == 84
+    vals["nu"] = None
+    vals["A"] = 84
+    assert diagnose_sum(list("ABCDEF") + ["bl", "nu"], "T", vals)["valor_deducido"]["valor"] == 8

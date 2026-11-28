@@ -15,13 +15,30 @@ No usa servicios en la nube, APIs de IA externas ni suscripciones; tampoco Docke
 - Doble clic en **`start.bat`** → se abre el navegador en `http://localhost:8027`.
   Deje la ventana negra abierta mientras trabaja; ciérrela para detener el sistema.
 - Flujo de trabajo:
-  1. **Procesos electorales**: cree el proceso (se agregan las dignidades de las plantillas).
+  1. **Procesos electorales**: cree el proceso e indique las **juntas esperadas** (p. ej. 25). Se espera un acta
+     por junta y por dignidad (25 de alcalde, 25 de CPCCS con sus grupos M/H/P, etc.). Puede cambiar el número
+     cuando quiera (27, 30…) y actas esperadas, faltantes y avance se recalculan. Si una dignidad espera otra
+     cantidad, fíjela en *Dignidades y reglas*. Si carga el padrón de juntas, se usa el padrón.
   2. **Dignidades y reglas**: revise grupos y reglas; pulse *verificar* (sin esto no se puede confirmar ninguna acta).
   3. **Padrón de juntas** y **Organizaciones y candidatos**: importe CSV/Excel.
   4. **Carga de actas**: arrastre PDF/JPG/PNG (uno o cientos). La cola muestra el progreso.
   5. **Revisión**: acta original a la izquierda, campos a la derecha. Teclado: `↑/↓` navegar, `Enter`
      confirmar (o escribir el valor correcto y `Enter`), `Esc` deshacer, `Ctrl+Enter` confirmar acta, `Ctrl+→` siguiente.
-  6. **Dashboard** y **Reportes** (Excel): solo cuentan actas **confirmadas**.
+  6. **Dashboard** y **Reportes** (Excel): solo cuentan actas **confirmadas**. El dashboard incluye una tabla
+     *actas por junta* que muestra qué dignidad falta en cada junta.
+
+### Cuando las cuentas no cuadran
+
+Si una suma no cuadra (p. ej. alcalde: candidaturas + blancos + nulos ≠ total de sufragantes), la revisión
+muestra cuánto sobra o falta y **qué casilla probablemente está mal leída o mal escrita**
+(p. ej. *Lista A: decena 3→8, 034→084*), ordenando las sugerencias por la probabilidad que el modelo dio a
+cada dígito. Si falta un solo valor, indica cuál debería ser para cuadrar. También avisa si un valor supera
+el total de sufragantes. Pulse una sugerencia para ir a la casilla con el valor precargado y verifíquelo en la
+imagen: **nada se cambia sin su confirmación**. Si el acta física está mal escrita, confirme lo escrito y
+registre la observación.
+
+Para el CPCCS existen reglas por grupo (M, H, P) *candidaturas + blancos + nulos = sufragantes*; vienen
+desactivadas: actívelas en *Dignidades y reglas* si cada elector vota una vez por grupo, y verifique las reglas.
 
 ### Formatos de importación
 
@@ -96,9 +113,8 @@ Lectura por región completa: 15–18 de 18 campos; por dígito individual: 18/1
 - Cada acta confirmada exporta sus dígitos a `data\dataset_digitos\`. Con suficientes actas reales se
   afina el modelo: `pip install -r requirements-train.txt` y
   `python -m tools.train_digit_model --extra ..\data\dataset_digitos` (desde `backend\`).
-- El código de barras y los QR del modelo son ilustrativos (se detectan pero no son decodificables);
-  "PÁGINA X DE Y" no es numérico en el modelo. El contenido de un QR se usa solo como identificador,
-  nunca como resultado.
+- Los códigos de barras y QR no se procesan. "PÁGINA X DE Y" no es numérico en el modelo; cuando el acta
+  real traiga números de página se usan para las actas multipágina.
 
 ## Estructura
 

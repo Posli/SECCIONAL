@@ -16,7 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..config import settings
-from ..models import Acta, Candidato, Dignidad, HistorialCampo, Junta, Organizacion, Pagina
+from ..models import Acta, Candidato, Dignidad, HistorialCampo, Junta, Organizacion, Pagina, Proceso
 from .actas import active_campos, values_of
 from .common import compact, genero_code, junta_num, norm
 
@@ -171,12 +171,28 @@ def dashboard(db: Session, proceso_id: int, dignidad_id: int | None = None, filt
                                "organizacion": org, "votos": v})
             if org:
                 por_org[org] += v
-        esperadas = len(exp)
+        # actas esperadas: valor fijado en la dignidad > padrón > total de juntas del proceso
+        proceso = db.get(Proceso, proceso_id)
+        if d.actas_esperadas:
+            esperadas, fuente = d.actas_esperadas, "dignidad"
+        elif exp:
+            esperadas, fuente = len(exp), "padron"
+        elif proceso and proceso.juntas_esperadas:
+            esperadas, fuente = proceso.juntas_esperadas, "proceso"
+        else:
+            esperadas, fuente = None, None
+        recibidas_n = len(recibidas_juntas) if fuente == "padron" else len([a for a in actas if "SIN_IDENTIFICAR" not in a.clave])
+        avisos = []
+        if esperadas and recibidas_n > esperadas:
+            avisos.append(f"Se recibieron {recibidas_n} actas pero se esperan {esperadas}: revise duplicados o el total configurado.")
+        sin_ident = len([a for a in actas if "SIN_IDENTIFICAR" in a.clave])
+        if sin_ident:
+            avisos.append(f"{sin_ident} acta(s) sin identificar (junta/parroquia ilegible): corríjalas en Revisión.")
         out.append({
             "dignidad_id": d.id, "codigo": d.codigo, "nombre": d.nombre, "tipo": d.tipo,
-            "reglas_verificadas": d.reglas_verificadas,
-            "actas_esperadas": esperadas, "actas_recibidas": len(actas), "juntas_con_acta": len(recibidas_juntas),
-            "actas_confirmadas": len(conf), "actas_faltantes": max(0, esperadas - len(recibidas_juntas)) if esperadas else None,
+            "reglas_verificadas": d.reglas_verificadas, "fuente_esperadas": fuente, "avisos": avisos,
+            "actas_esperadas": esperadas, "actas_recibidas": len(actas), "juntas_con_acta": recibidas_n,
+            "actas_confirmadas": len(conf), "actas_faltantes": max(0, esperadas - recibidas_n) if esperadas else None,
             "actas_inconsistentes": est["inconsistente"], "actas_pendientes_revision": est["requiere_revision"] + est["procesada"],
             "actas_error": est["error_procesamiento"], "por_estado": dict(est),
             "avance": round(len(conf) / esperadas, 4) if esperadas else None,
@@ -188,7 +204,17 @@ def dashboard(db: Session, proceso_id: int, dignidad_id: int | None = None, filt
             "resultados": resultados,
             "por_organizacion": [{"organizacion": k, "votos": v} for k, v in sorted(por_org.items(), key=lambda kv: -kv[1])],
         })
-    return {"dignidades": out, "generado": datetime.now().isoformat(timespec="seconds")}
+    # matriz junta x dignidad (estado de cada acta)
+    matriz: dict[tuple, dict] = {}
+    for a in db.scalars(select(Acta).where(Acta.proceso_id == proceso_id)):
+        k = (a.provincia or "?", a.canton or "?", a.parroquia or "?", a.zona or "", a.junta_numero or "?", a.genero or "?")
+        matriz.setdefault(k, {})[a.dignidad_codigo] = {"id": a.id, "estado": a.estado}
+    for j in juntas:
+        k = (j.provincia, j.canton, j.parroquia, j.zona, j.numero, j.genero)
+        matriz.setdefault(k, {})
+    filas = [{"provincia": k[0], "canton": k[1], "parroquia": k[2], "zona": k[3], "junta": k[4], "genero": k[5], "actas": v}
+             for k, v in sorted(matriz.items())]
+    return {"dignidades": out, "juntas": filas, "generado": datetime.now().isoformat(timespec="seconds")}
 
 
 def faltantes(db: Session, proceso_id: int) -> list[dict]:

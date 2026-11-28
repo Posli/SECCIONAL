@@ -64,6 +64,7 @@ class ProcesoIn(BaseModel):
     nombre: str
     descripcion: Optional[str] = None
     fecha_eleccion: Optional[str] = None
+    juntas_esperadas: Optional[int] = None
 
 
 @app.get("/api/procesos")
@@ -117,6 +118,7 @@ class DignidadIn(BaseModel):
     plantilla_id: Optional[str] = None
     ambito: str = "canton"
     paginas_por_acta: Optional[int] = None
+    actas_esperadas: Optional[int] = None
     orden: int = 0
     reglas_config: dict = {}
     grupos: list[GrupoIn] = []

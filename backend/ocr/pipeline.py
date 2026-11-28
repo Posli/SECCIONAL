@@ -18,7 +18,6 @@ from typing import Callable, Optional
 import cv2
 import numpy as np
 
-from . import codes as codes_mod
 from .diagnostics import acta_overlay, page_overlay
 from .digits import DigitRecognizer
 from .extract import FieldReader, extract, parse_junta
@@ -199,7 +198,6 @@ class Pipeline:
 
         reader = FieldReader(tpl, self.digits, self.ocr if self.cfg.region_method else None)
         ext = extract(tpl, nimg, words, fields, reader)
-        codes = codes_mod.read_codes(nimg, tpl.code_rois)
 
         # recortes de campos (para revisión humana y para dataset de afinamiento)
         crops_dir = out_dir / f"{stem}_recortes"
@@ -212,7 +210,9 @@ class Pipeline:
             nf.crop_path = str(p)
 
         values = {nf.key: nf.value for nf in ext["numeric"]}
-        findings = evaluate(tpl.rules, values)
+        digits_info = {nf.key: [{"state": d.state, "digit": d.digit, "conf": d.conf, "top3": d.top3} for d in nf.digits]
+                       for nf in ext["numeric"]}
+        findings = evaluate(tpl.rules, values, digits_info=digits_info)
         status = summarize(findings)
         low = [nf.key for nf in ext["numeric"] if nf.flags and set(nf.flags) - {"celda_inferida"}]
         if status == "procesada" and (low or flags or ext["issues"]):
@@ -220,7 +220,7 @@ class Pipeline:
 
         ident = ext["ident"]
         junta_num, genero = parse_junta(ident.get("junta").value if ident.get("junta") else None)
-        diag = acta_overlay(nimg, tpl, ext["numeric"], ident, dbg["cells"], codes)
+        diag = acta_overlay(nimg, tpl, ext["numeric"], ident, dbg["cells"], [])
         p_diag = out_dir / f"{stem}_diagnostico.png"
         imwrite_unicode(p_diag, diag)
         imgs["diagnostic"] = str(p_diag)
@@ -242,7 +242,6 @@ class Pipeline:
             "page": ext.get("page"),
             "acta_code": ext.get("acta_code"),
             "acta_codes": [c.value for c in ext.get("acta_codes", [])],
-            "codes": codes,
             "groups": ext.get("groups"),
             "numeric": ext["numeric"],
             "detected_numeric_boxes": len(fields),

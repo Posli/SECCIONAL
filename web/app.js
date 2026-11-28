@@ -10,6 +10,8 @@ const ESTADOS = {
   inconsistente: "Inconsistente", confirmada: "Confirmada", duplicada: "Duplicada", duplicado: "Duplicado",
   error_procesamiento: "Error de procesamiento", error: "Error", procesado: "Procesado",
 };
+const pretty = (t) => String(t ?? "").replace(/UNICO\.cand\.([A-Z0-9]+)/g, "Lista $1").replace(/\b([A-Z]+)\.cand\.([A-Z0-9]+)/g, "$2")
+  .replace(/UNICO\.(blancos|nulos)/g, "$1").replace(/\b([A-Z])\.(blancos|nulos)/g, "$2 ($1)").replace(/total_sufragantes/g, "total de sufragantes");
 const badge = (e) => `<span class="badge b-${esc(e)}">${esc(ESTADOS[e] || e)}</span>`;
 
 const state = { proceso: null, procesos: [] };
@@ -213,6 +215,17 @@ async function reviewDetail(v, id) {
     a = { ...a, ...r.acta, validacion: r.validacion };
     drawFields(); drawStatus(); highlight();
   }
+  function diagBox() {
+    const items = (a.validacion || []).filter((f) => f.enabled !== false && f.detail && (f.detail.mensaje || f.detail.valor_deducido) && f.status !== "ok");
+    if (!items.length) return "";
+    return `<div style="margin-top:8px;border:1px solid #fecaca;background:var(--red-soft);border-radius:8px;padding:8px 10px">
+      <b style="color:var(--red)">Las cuentas no cuadran</b>${items.map((f) => {
+        const d = f.detail; const sug = (d.sugerencias || []).slice(0, 3);
+        return `<div class="small" style="margin-top:4px"><b>${esc(f.description)}</b><br>${esc(pretty(d.mensaje || d.valor_deducido.mensaje))}
+          ${sug.length ? "<br>" + sug.map((x) => `<button class="small" data-sug="${esc(x.campo)}|${x.valor_sugerido}">Revisar ${esc(pretty(x.campo))}: ${String(x.valor_actual).padStart(3, "0")} → ${String(x.valor_sugerido).padStart(3, "0")}</button>`).join(" ") : ""}
+          ${d.valor_deducido && d.valor_deducido.posible ? `<br><button class="small" data-sug="${esc(d.valor_deducido.campo)}|${d.valor_deducido.valor}">Revisar ${esc(pretty(d.valor_deducido.campo))}: debería ser ${d.valor_deducido.valor}</button>` : ""}</div>`;
+      }).join("")}<div class="small muted" style="margin-top:4px">Son sugerencias: nada se cambia sin su confirmación. Si el acta física está mal escrita, confirme lo escrito y registre la observación.</div></div>`;
+  }
   function drawStatus() {
     const vrows = (a.validacion || []).map((f) => `<tr><td>${badge(f.status)}</td><td class="small">${esc(f.description)}${f.requires_verification ? ' <span class="badge b-requiere_revision">regla sin verificar</span>' : ""}</td><td class="small mono">${f.detail ? esc(JSON.stringify(f.detail)) : ""}</td></tr>`).join("");
     const inc = (a.incidencias || []).map((i) => `<span class="badge b-requiere_revision">${esc(i.code)}</span>`).join(" ");
@@ -221,9 +234,14 @@ async function reviewDetail(v, id) {
       <span class="small">${a.campos_confirmados}/${a.campos} confirmados</span>
       ${a.estado === "confirmada" ? `<button id="reabrir">Reabrir</button>` : `<button class="primary" id="confirmar">Confirmar acta (Ctrl+Enter)</button>`}
       <button id="sig">Siguiente (Ctrl+→)</button></div>
-      <div style="margin-top:6px">${inc}</div>
+      <div style="margin-top:6px">${inc}</div>${diagBox()}
       ${a.dignidad && !a.dignidad.reglas_verificadas ? `<p class="small" style="color:var(--amber)">Las reglas de esta dignidad no están verificadas: la confirmación definitiva está bloqueada (Dignidades y reglas).</p>` : ""}
       <details style="margin-top:6px"><summary class="small">Validación (${(a.validacion || []).filter((f) => f.status === "falla").length} fallas)</summary><table>${vrows}</table></details>`;
+    v.querySelectorAll("[data-sug]").forEach((b) => (b.onclick = () => {
+      const [clave, valor] = b.dataset.sug.split("|"); const k = active().findIndex((c) => c.clave === clave);
+      if (k < 0) return; select(k); const inp = $(`.fields tr[data-k="${k}"] input`); inp.value = valor; inp.focus(); inp.select();
+      toast("Valor sugerido cargado. Verifique en la imagen y pulse Enter para aceptarlo, o escriba otro.");
+    }));
     $("#confirmar") && ($("#confirmar").onclick = guard(confirmActa));
     $("#reabrir") && ($("#reabrir").onclick = guard(async () => { const m = prompt("Motivo para reabrir el acta:"); if (m === null) return; await api(`/actas/${a.id}/reabrir`, { method: "POST", json: { motivo: m } }); reviewDetail(v, a.id); }));
     $("#sig").onclick = guard(nextActa);
@@ -280,11 +298,23 @@ routes.dashboard = async (v) => {
       <div class="kpis" style="margin-top:10px">
         ${[["Actas esperadas", g.actas_esperadas || "— (cargue el padrón)"], ["Recibidas", g.actas_recibidas], ["Confirmadas", g.actas_confirmadas], ["Faltantes", g.actas_faltantes], ["Inconsistentes", g.actas_inconsistentes], ["Pendientes de revisión", g.actas_pendientes_revision], ["Avance", pct(g.avance)], ["Electores habilitados", fmt(g.electores_habilitados)], ["Sufragantes (confirmadas)", fmt(g.sufragantes)], ...(g.votos_validos !== null ? [["Votos válidos", fmt(g.votos_validos)]] : [])].map(([l, n]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${typeof n === "number" ? fmt(n) : esc(n)}</div></div>`).join("")}
       </div>
+      ${g.fuente_esperadas ? `<div class="small muted">Actas esperadas según ${{ proceso: "total de juntas del proceso", padron: "padrón de juntas", dignidad: "valor fijado en la dignidad" }[g.fuente_esperadas]}</div>` : '<div class="small" style="color:var(--amber)">Configure las juntas esperadas en Procesos electorales para calcular faltantes y avance.</div>'}
+      ${(g.avisos || []).map((x) => `<div class="small" style="color:var(--red)">⚠ ${esc(x)}</div>`).join("")}
       <div class="bar" style="margin:4px 0 12px"><div style="width:${(g.avance || 0) * 100}%"></div></div>
       <div class="grid2"><div><h2>Resultados por candidato</h2>${g.resultados.length ? bars(g.resultados, (r) => `${r.grupo !== "UNICO" ? r.grupo + " · " : ""}${r.etiqueta} ${r.nombre || ""}`, (r) => r.votos) : '<p class="muted">Sin actas confirmadas.</p>'}</div>
       <div><h2>Blancos y nulos${g.tipo === "pluripersonal" ? " por grupo" : ""}</h2><table><thead><tr><th>Grupo</th><th class="num">Votos candidatos</th><th class="num">Blancos</th><th class="num">Nulos</th></tr></thead><tbody>${g.grupos.map((x) => `<tr><td>${esc(x.grupo)}</td><td class="num">${fmt(x.candidatos)}</td><td class="num">${fmt(x.blancos)}</td><td class="num">${fmt(x.nulos)}</td></tr>`).join("") || '<tr><td colspan="4" class="muted">—</td></tr>'}</tbody></table>
-      ${g.por_organizacion.length ? `<h2>Resultados por organización / lista</h2>${bars(g.por_organizacion, (r) => r.organizacion, (r) => r.votos)}` : ""}</div></div></div>`).join("") || "<p class='muted'>Sin dignidades.</p>");
+      ${g.por_organizacion.length ? `<h2>Resultados por organización / lista</h2>${bars(g.por_organizacion, (r) => r.organizacion, (r) => r.votos)}` : ""}</div></div></div>`).join("") || "<p class='muted'>Sin dignidades.</p>") + juntaMatrix(d);
+  v.querySelectorAll("[data-acta]").forEach((x) => (x.onclick = () => (location.hash = `#/revision/${x.dataset.acta}`)));
 };
+
+function juntaMatrix(d) {
+  const digs = d.dignidades.map((g) => g.codigo);
+  if (!d.juntas.length) return "";
+  return `<div class="box"><h2 style="margin-top:0">Actas por junta (${d.juntas.length} juntas con actas o en padrón)</h2>
+    <table><thead><tr><th>Provincia / Cantón / Parroquia</th><th>Zona</th><th>Junta</th>${digs.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>
+    ${d.juntas.map((j) => `<tr><td>${esc(j.provincia)} / ${esc(j.canton)} / ${esc(j.parroquia)}</td><td>${esc(j.zona)}</td><td>${esc(j.junta)} ${esc(j.genero)}</td>
+      ${digs.map((c) => { const a = j.actas[c]; return `<td>${a ? `<a href="javascript:void 0" data-acta="${a.id}">${badge(a.estado)}</a>` : '<span class="badge b-error">Falta</span>'}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>`;
+}
 
 // ------------------------------------------------------------------ reportes
 routes.reportes = async (v) => {
@@ -295,11 +325,16 @@ routes.reportes = async (v) => {
 
 // ------------------------------------------------------------------ procesos
 routes.procesos = async (v) => {
-  v.innerHTML = `<h1>Procesos electorales</h1><p class="hint">Cada proceso es independiente (catálogo, padrón, actas y resultados). Al crearlo se agregan las dignidades de las plantillas disponibles.</p>
-    <div class="box form"><label>Nombre</label><input id="pn" value="Elecciones Seccionales y CPCCS 2027"><label>Fecha de elección</label><input id="pf" type="date"><label>Descripción</label><input id="pd"><span></span><button class="primary" id="pc">Crear proceso</button></div>
-    <table><thead><tr><th>#</th><th>Nombre</th><th>Fecha</th><th>Estado</th><th></th></tr></thead><tbody>${state.procesos.map((p) => `<tr><td>${p.id}</td><td>${esc(p.nombre)}</td><td>${esc(p.fecha_eleccion || "")}</td><td>${p.activo ? badge("confirmada").replace("Confirmada", "Activo") : ""}</td><td>${p.activo ? "" : `<button data-a="${p.id}">Activar</button>`}</td></tr>`).join("")}</tbody></table>`;
-  $("#pc").onclick = guard(async () => { await api("/procesos", { method: "POST", json: { nombre: $("#pn").value, fecha_eleccion: $("#pf").value || null, descripcion: $("#pd").value || null } }); await loadProcesos(); render(); toast("Proceso creado"); });
+  v.innerHTML = `<h1>Procesos electorales</h1><p class="hint">Cada proceso es independiente (catálogo, padrón, actas y resultados). Al crearlo se agregan las dignidades de las plantillas disponibles. <b>Juntas esperadas</b> define cuántas actas se esperan de cada dignidad (una por junta); puede cambiarlo cuando quiera (25, 27, 30…) y todos los indicadores se recalculan. Si carga el padrón de juntas, se usa el padrón.</p>
+    <div class="box form"><label>Nombre</label><input id="pn" value="Elecciones Seccionales y CPCCS 2027"><label>Fecha de elección</label><input id="pf" type="date"><label>Juntas esperadas</label><input id="pj" type="number" min="0" placeholder="p. ej. 25 (actas esperadas por dignidad)"><label>Descripción</label><input id="pd"><span></span><button class="primary" id="pc">Crear proceso</button></div>
+    <table><thead><tr><th>#</th><th>Nombre</th><th>Fecha</th><th>Juntas esperadas</th><th>Estado</th><th></th></tr></thead><tbody>${state.procesos.map((p) => `<tr><td>${p.id}</td><td>${esc(p.nombre)}</td><td>${esc(p.fecha_eleccion || "")}</td><td><input type="number" min="0" style="width:90px" data-je="${p.id}" value="${p.juntas_esperadas ?? ""}"> <button class="small" data-jes="${p.id}">Guardar</button></td><td>${p.activo ? badge("confirmada").replace("Confirmada", "Activo") : ""}</td><td>${p.activo ? "" : `<button data-a="${p.id}">Activar</button>`}</td></tr>`).join("")}</tbody></table>`;
+  $("#pc").onclick = guard(async () => { await api("/procesos", { method: "POST", json: { nombre: $("#pn").value, fecha_eleccion: $("#pf").value || null, descripcion: $("#pd").value || null, juntas_esperadas: $("#pj").value ? Number($("#pj").value) : null } }); await loadProcesos(); render(); toast("Proceso creado"); });
   v.querySelectorAll("[data-a]").forEach((b) => (b.onclick = guard(async () => { await api(`/procesos/${b.dataset.a}/activar`, { method: "POST" }); await loadProcesos(); render(); })));
+  v.querySelectorAll("[data-jes]").forEach((b) => (b.onclick = guard(async () => {
+    const p = state.procesos.find((x) => String(x.id) === b.dataset.jes); const val = $(`[data-je="${p.id}"]`).value;
+    await api(`/procesos/${p.id}`, { method: "PUT", json: { nombre: p.nombre, descripcion: p.descripcion, fecha_eleccion: p.fecha_eleccion, juntas_esperadas: val ? Number(val) : null } });
+    await loadProcesos(); toast("Total de juntas actualizado: el dashboard se ajusta a este número"); render();
+  })));
 };
 
 // ------------------------------------------------------------------ dignidades y reglas
@@ -314,6 +349,7 @@ routes.dignidades = async (v) => {
       <label>Plantilla</label><select data-f="plantilla_id"><option value=""></option>${tpl.plantillas.map((t) => `<option ${t.id === d.plantilla_id ? "selected" : ""}>${esc(t.id)}</option>`).join("")}</select>
       <label>Ámbito</label><select data-f="ambito">${["nacional", "provincia", "canton", "circunscripcion", "parroquia"].map((t) => `<option ${t === d.ambito ? "selected" : ""}>${t}</option>`).join("")}</select>
       <label>Páginas por acta</label><input data-f="paginas_por_acta" type="number" min="1" value="${d.paginas_por_acta ?? ""}" placeholder="si el acta no indica PÁGINA X DE Y">
+      <label>Actas esperadas</label><input data-f="actas_esperadas" type="number" min="0" value="${d.actas_esperadas ?? ""}" placeholder="vacío = una por junta (total del proceso)">
       <label>Grupos</label><div>${d.grupos.map((g) => `<div class="row" data-g><input data-gk="codigo" value="${esc(g.codigo)}" style="width:80px"><input data-gk="nombre" value="${esc(g.nombre)}" class="grow"><input data-gk="votos_por_elector" type="number" value="${g.votos_por_elector ?? ""}" placeholder="votos/elector" style="width:110px"><input data-gk="escanos" type="number" value="${g.escanos ?? ""}" placeholder="escaños" style="width:80px"></div>`).join("")}<button class="small" data-addg>+ grupo</button></div></div>
     <h2>Reglas (plantilla ${esc(d.plantilla_id || "—")})</h2><table><thead><tr><th>Activa</th><th>Regla</th><th>Tipo</th><th>Severidad</th><th>Factor</th></tr></thead><tbody>${d.reglas.map((r) => `<tr data-r="${esc(r.id)}"><td><input type="checkbox" data-rk="enabled" ${r.enabled ? "checked" : ""}></td><td>${esc(r.description)}<div class="small muted mono">${esc(r.id)} · ${esc((r.terms || []).join(" + "))}${r.target ? " vs " + esc(r.target) : ""}</div></td><td>${esc(r.type)}</td>
       <td><select data-rk="severity">${["error", "warning"].map((s) => `<option ${s === r.severity ? "selected" : ""}>${s}</option>`).join("")}</select></td><td>${r.type === "sum_le" ? `<input data-rk="factor" type="number" step="1" min="0" value="${r.factor}" style="width:70px">` : ""}</td></tr>`).join("")}</tbody></table>
@@ -326,7 +362,7 @@ routes.dignidades = async (v) => {
       const reglas_config = {};
       box.querySelectorAll("tr[data-r]").forEach((tr) => { const o = { enabled: tr.querySelector('[data-rk="enabled"]').checked, severity: tr.querySelector('[data-rk="severity"]').value }; const fa = tr.querySelector('[data-rk="factor"]'); if (fa) o.factor = Number(fa.value); reglas_config[tr.dataset.r] = o; });
       const grupos = [...box.querySelectorAll("[data-g]")].map((g) => { const o = {}; g.querySelectorAll("[data-gk]").forEach((i) => (o[i.dataset.gk] = i.type === "number" ? (i.value === "" ? null : Number(i.value)) : i.value.trim())); return o; }).filter((g) => g.codigo);
-      await api(`/dignidades/${id}`, { method: "PUT", json: { codigo: d.codigo, nombre: f("nombre"), tipo: f("tipo"), plantilla_id: f("plantilla_id") || null, ambito: f("ambito"), paginas_por_acta: f("paginas_por_acta") ? Number(f("paginas_por_acta")) : null, orden: d.orden, reglas_config, grupos } });
+      await api(`/dignidades/${id}`, { method: "PUT", json: { codigo: d.codigo, nombre: f("nombre"), tipo: f("tipo"), plantilla_id: f("plantilla_id") || null, ambito: f("ambito"), paginas_por_acta: f("paginas_por_acta") ? Number(f("paginas_por_acta")) : null, actas_esperadas: f("actas_esperadas") ? Number(f("actas_esperadas")) : null, orden: d.orden, reglas_config, grupos } });
       toast("Guardado"); render();
     });
     const ver = box.querySelector("[data-ver]"), unv = box.querySelector("[data-unv]");

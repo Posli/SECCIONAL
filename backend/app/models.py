@@ -25,6 +25,8 @@ class Proceso(Base):
     nombre: Mapped[str] = mapped_column(String(200))
     descripcion: Mapped[Optional[str]] = mapped_column(Text)
     fecha_eleccion: Mapped[Optional[str]] = mapped_column(String(20))
+    # total de juntas (JRV) que se esperan; define cuántas actas se esperan por dignidad
+    juntas_esperadas: Mapped[Optional[int]] = mapped_column(Integer)
     activo: Mapped[bool] = mapped_column(Boolean, default=False)
     creado: Mapped[datetime] = mapped_column(DateTime, default=now)
     dignidades: Mapped[list["Dignidad"]] = relationship(back_populates="proceso", cascade="all, delete-orphan")
@@ -41,6 +43,7 @@ class Dignidad(Base):
     plantilla_id: Mapped[Optional[str]] = mapped_column(String(100))
     ambito: Mapped[str] = mapped_column(String(20), default="canton")  # nacional|provincia|canton|circunscripcion|parroquia
     paginas_por_acta: Mapped[Optional[int]] = mapped_column(Integer)  # si el acta no trae "PÁGINA X DE Y"
+    actas_esperadas: Mapped[Optional[int]] = mapped_column(Integer)  # opcional: distinto al total de juntas
     reglas_verificadas: Mapped[bool] = mapped_column(Boolean, default=False)
     reglas_verificadas_por: Mapped[Optional[str]] = mapped_column(String(100))
     reglas_verificadas_en: Mapped[Optional[datetime]] = mapped_column(DateTime)
