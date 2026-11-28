@@ -1,0 +1,9 @@
+{
+  "host": "127.0.0.1",
+  "port": 8027,
+  "ocr_engine": "auto",
+  "data_dir": "data",
+  "digit_model": "models/digits/digits_cnn.onnx",
+  "ocr_model_dir": "models/paddleocr",
+  "region_method": true
+}

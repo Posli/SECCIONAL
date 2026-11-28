@@ -1,0 +1,219 @@
+{
+  "campos": [
+    {
+      "dignidad": "ALCALDE",
+      "campo": "total_sufragantes",
+      "esperado": "300",
+      "obtenido_raw": "300",
+      "obtenido_valor": 300,
+      "confianza": 0.97556,
+      "region": "300",
+      "flags": [],
+      "resultado": "ok"
+    },
+    {
+      "dignidad": "ALCALDE",
+      "campo": "UNICO.blancos",
+      "esperado": "007",
+      "obtenido_raw": "007",
+      "obtenido_valor": 7,
+      "confianza": 0.92488,
+      "region": "007",
+      "flags": [],
+      "resultado": "ok"
+    },
+    {
+      "dignidad": "ALCALDE",
+      "campo": "UNICO.nulos",
+      "esperado": "008",
+      "obtenido_raw": "008",
+      "obtenido_valor": 8,
+      "confianza": 0.95758,
+      "region": "008",
+      "flags": [],
+      "resultado": "ok"
+    },
+    {
+      "dignidad": "ALCALDE",
+      "campo": "UNICO.cand.A",
+      "esperado": "084",
+      "obtenido_raw": "084",
+      "obtenido_valor": 84,
+      "confianza": 0.95048,
+      "region": "084",
+      "flags": [
+        "etiqueta_no_verificada"
+      ],
+      "resultado": "ok"
+    },
+    {
+      "dignidad": "ALCALDE",
+      "campo": "UNICO.cand.B",
+      "esperado": "010",
+      "obtenido_raw": "010",
+      "obtenido_valor": 10,
+      "confianza": 0.97239,
+      "region": "00",
+      "flags": [
+        "discrepancia_metodos",
+        "etiqueta_no_verificada"
+      ],
+      "resultado": "ok"
+    },
+    {
+      "dignidad": "ALCALDE",
+      "campo": "UNICO.cand.C",
+      "esperado": "016",
+      "obtenido_raw": "016",
+      "obtenido_valor": 16,
+      "confianza": 0.81863,
+      "region": "016",
+      "flags": [
+        "baja_confianza",
+        "etiqueta_no_verificada"
+      ],
+      "resultado": "ok"
+    },
+    {
+      "dignidad": "ALCALDE",
+      "campo": "UNICO.cand.D",
+      "esperado": "045",
+      "obtenido_raw": "045",
+      "obtenido_valor": 45,
+      "confianza": 0.97866,
+      "region": "045",
+      "flags": [
+        "etiqueta_no_verificada"
+      ],
+      "resultado": "ok"
+    },
+    {
+      "dignidad": "ALCALDE",
+      "campo": "UNICO.cand.E",
+      "esperado": "042",
+      "obtenido_raw": "042",
+      "obtenido_valor": 42,
+      "confianza": 0.94955,
+      "region": "042",
+      "flags": [
+        "etiqueta_no_verificada"
+      ],
+      "resultado": "ok"
+    },
+    {
+      "dignidad": "ALCALDE",
+      "campo": "UNICO.cand.F",
+      "esperado": "088",
+      "obtenido_raw": "088",
+      "obtenido_valor": 88,
+      "confianza": 0.95822,
+      "region": "088",
+      "flags": [
+        "etiqueta_no_verificada"
+      ],
+      "resultado": "ok"
+    },
+    {
+      "dignidad": "ALCALDE",
+      "campo": "UNICO.cand.G",
+      "esperado": "084",
+      "obtenido_raw": "084",
+      "obtenido_valor": 84,
+      "confianza": 0.94212,
+      "region": "084",
+      "flags": [
+        "etiqueta_no_verificada"
+      ],
+      "resultado": "ok"
+    },
+    {
+      "dignidad": "ALCALDE",
+      "campo": "UNICO.cand.H",
+      "esperado": "010",
+      "obtenido_raw": "010",
+      "obtenido_valor": 10,
+      "confianza": 0.97239,
+      "region": "00",
+      "flags": [
+        "discrepancia_metodos",
+        "etiqueta_no_verificada"
+      ],
+      "resultado": "ok"
+    },
+    {
+      "dignidad": "ALCALDE",
+      "campo": "UNICO.cand.I",
+      "esperado": "016",
+      "obtenido_raw": "016",
+      "obtenido_valor": 16,
+      "confianza": 0.80931,
+      "region": "06",
+      "flags": [
+        "baja_confianza",
+        "discrepancia_metodos",
+        "etiqueta_no_verificada"
+      ],
+      "resultado": "ok"
+    }
+  ],
+  "digitos": {
+    "total": 36,
+    "ok": 36
+  },
+  "ident": [
+    {
+      "dignidad": "ALCALDE",
+      "campo": "provincia",
+      "esperado": "PICHINCHA",
+      "obtenido": "PICHINCHA",
+      "ok": true
+    },
+    {
+      "dignidad": "ALCALDE",
+      "campo": "canton",
+      "esperado": "QUITO",
+      "obtenido": "QUITO",
+      "ok": true
+    },
+    {
+      "dignidad": "ALCALDE",
+      "campo": "circunscripcion",
+      "esperado": "CIRCUNSCRIPCION 1 NORTE",
+      "obtenido": "CIRCUNSCRIPCION 1 NORTE",
+      "ok": true
+    },
+    {
+      "dignidad": "ALCALDE",
+      "campo": "parroquia",
+      "esperado": "IÑAQUITO",
+      "obtenido": "INAQUITO",
+      "ok": true
+    },
+    {
+      "dignidad": "ALCALDE",
+      "campo": "zona",
+      "esperado": "LA CAROLINA",
+      "obtenido": "LA CAROLINA",
+      "ok": true
+    },
+    {
+      "dignidad": "ALCALDE",
+      "campo": "junta",
+      "esperado": "001 FEMENINO",
+      "obtenido": "001 FEMENINO",
+      "ok": true
+    },
+    {
+      "dignidad": "ALCALDE",
+      "campo": "codigo_acta",
+      "esperado": "012345678",
+      "obtenido": "012345678",
+      "ok": true
+    }
+  ],
+  "region": {
+    "total": 12,
+    "ok": 9,
+    "error": 3
+  }
+}

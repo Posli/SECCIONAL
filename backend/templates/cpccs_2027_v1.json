@@ -1,0 +1,589 @@
+{
+  "id": "cpccs_2027_v1",
+  "version": "1.0.0",
+  "dignidad": "CPCCS",
+  "dignidad_nombre": "Consejeras / Consejeros CPCCS",
+  "tipo_eleccion": "pluripersonal",
+  "orientation": "portrait",
+  "reference_size": [
+    1600,
+    2160
+  ],
+  "aspect_ratio": [
+    1.25,
+    1.5
+  ],
+  "classifier_keywords": [
+    "CONSEJERAS / CONSEJEROS CPCCS",
+    "CONSEJEROS CPCCS"
+  ],
+  "classifier_roi": [
+    0.2,
+    0.04,
+    0.8,
+    0.08
+  ],
+  "exclusion_keywords": [
+    "ALCALDESA",
+    "CONCEJALES",
+    "PREFECT",
+    "VOCALES"
+  ],
+  "structure_signature": {
+    "numeric_columns": 3
+  },
+  "visual_references": [
+    {
+      "id": "barra_lateral_superior",
+      "kind": "dark_region",
+      "roi": [
+        0.03,
+        0.3,
+        0.05,
+        0.62
+      ],
+      "description": "Franja negra vertical izquierda"
+    },
+    {
+      "id": "barra_lateral_inferior",
+      "kind": "dark_region",
+      "roi": [
+        0.035,
+        0.68,
+        0.07,
+        0.8
+      ]
+    },
+    {
+      "id": "codigo_barras",
+      "kind": "barcode_region",
+      "roi": [
+        0.6,
+        0.035,
+        0.89,
+        0.065
+      ]
+    },
+    {
+      "id": "zona_blanca_central",
+      "kind": "light_region",
+      "roi": [
+        0.2,
+        0.55,
+        0.9,
+        0.8
+      ],
+      "weight": 0.5
+    }
+  ],
+  "identification": [
+    {
+      "key": "provincia",
+      "anchors": [
+        "PROVINCIA"
+      ],
+      "roi": [
+        0.15,
+        0.07,
+        0.6,
+        0.1
+      ]
+    },
+    {
+      "key": "canton",
+      "anchors": [
+        "CANTÓN",
+        "CANTON"
+      ],
+      "roi": [
+        0.15,
+        0.088,
+        0.6,
+        0.113
+      ]
+    },
+    {
+      "key": "circunscripcion",
+      "anchors": [
+        "CIRCUNSCRIPCIÓN",
+        "CIRCUNSCRIPCION"
+      ],
+      "roi": [
+        0.15,
+        0.104,
+        0.6,
+        0.13
+      ],
+      "required": false
+    },
+    {
+      "key": "parroquia",
+      "anchors": [
+        "PARROQUIA"
+      ],
+      "roi": [
+        0.6,
+        0.07,
+        0.99,
+        0.1
+      ]
+    },
+    {
+      "key": "zona",
+      "anchors": [
+        "ZONA"
+      ],
+      "roi": [
+        0.6,
+        0.088,
+        0.99,
+        0.113
+      ],
+      "required": false
+    },
+    {
+      "key": "junta",
+      "anchors": [
+        "JUNTA N",
+        "JUNTA"
+      ],
+      "roi": [
+        0.6,
+        0.104,
+        0.83,
+        0.13
+      ],
+      "pattern": "\\d{1,4}"
+    }
+  ],
+  "page_number": {
+    "key": "pagina",
+    "anchors": [
+      "PÁGINA",
+      "PAGINA"
+    ],
+    "roi": [
+      0.6,
+      0.0,
+      0.98,
+      0.04
+    ],
+    "required": false
+  },
+  "acta_code": {
+    "key": "codigo_acta",
+    "anchors": [
+      "DIGITANDO EL CÓDIGO",
+      "DIGITANDO EL CODIGO"
+    ],
+    "roi": [
+      0.05,
+      0.44,
+      0.98,
+      0.52
+    ],
+    "direction": "below",
+    "max_gap": 0.03,
+    "pattern": "^\\d{5,}$"
+  },
+  "code_rois": [
+    [
+      0.15,
+      0.41,
+      0.3,
+      0.465
+    ],
+    [
+      0.44,
+      0.41,
+      0.59,
+      0.465
+    ],
+    [
+      0.73,
+      0.41,
+      0.88,
+      0.465
+    ],
+    [
+      0.58,
+      0.02,
+      0.92,
+      0.07
+    ]
+  ],
+  "numeric_format": {
+    "digits": 3,
+    "positions": [
+      "centena",
+      "decena",
+      "unidad"
+    ],
+    "weights": [
+      100,
+      10,
+      1
+    ],
+    "cell_w": [
+      0.015,
+      0.08
+    ],
+    "cell_h": [
+      0.016,
+      0.07
+    ]
+  },
+  "results_roi": [
+    0.05,
+    0.12,
+    0.99,
+    0.86
+  ],
+  "common_fields": [
+    {
+      "key": "total_sufragantes",
+      "kind": "total_sufragantes",
+      "anchors": [
+        "TOTAL DE SUFRAGANTES"
+      ],
+      "roi": [
+        0.15,
+        0.125,
+        0.97,
+        0.166
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "code": "M",
+      "name": "Candidatas mujeres",
+      "column_roi": [
+        0.06,
+        0.16,
+        0.365,
+        0.86
+      ],
+      "header_anchors": [
+        "CANDIDATAS MUJERES"
+      ],
+      "summary": [
+        {
+          "key": "blancos",
+          "kind": "blancos",
+          "anchors": [
+            "VOTOS BLANCOS"
+          ],
+          "roi": [
+            0.06,
+            0.164,
+            0.365,
+            0.191
+          ]
+        },
+        {
+          "key": "nulos",
+          "kind": "nulos",
+          "anchors": [
+            "VOTOS NULOS"
+          ],
+          "roi": [
+            0.06,
+            0.19,
+            0.365,
+            0.216
+          ]
+        }
+      ],
+      "candidates": {
+        "header_anchors": [
+          "CANDIDATAS MUJERES"
+        ],
+        "label_regex": "^M\\d{1,3}$",
+        "label_sequence": "prefixed_numbers",
+        "label_prefix": "M"
+      },
+      "min_candidates": 1
+    },
+    {
+      "code": "H",
+      "name": "Candidatos hombres",
+      "column_roi": [
+        0.365,
+        0.16,
+        0.655,
+        0.86
+      ],
+      "header_anchors": [
+        "CANDIDATOS HOMBRES"
+      ],
+      "summary": [
+        {
+          "key": "blancos",
+          "kind": "blancos",
+          "anchors": [
+            "VOTOS BLANCOS"
+          ],
+          "roi": [
+            0.365,
+            0.164,
+            0.655,
+            0.191
+          ]
+        },
+        {
+          "key": "nulos",
+          "kind": "nulos",
+          "anchors": [
+            "VOTOS NULOS"
+          ],
+          "roi": [
+            0.365,
+            0.19,
+            0.655,
+            0.216
+          ]
+        }
+      ],
+      "candidates": {
+        "header_anchors": [
+          "CANDIDATOS HOMBRES"
+        ],
+        "label_regex": "^H\\d{1,3}$",
+        "label_sequence": "prefixed_numbers",
+        "label_prefix": "H"
+      },
+      "min_candidates": 1
+    },
+    {
+      "code": "P",
+      "name": "Pueblos y nacionalidades / exterior",
+      "column_roi": [
+        0.655,
+        0.16,
+        0.97,
+        0.86
+      ],
+      "header_anchors": [
+        "RESIDENTES EN EL EXTERIOR",
+        "PUEBLOS Y NACIONALIDADES"
+      ],
+      "summary": [
+        {
+          "key": "blancos",
+          "kind": "blancos",
+          "anchors": [
+            "VOTOS BLANCOS"
+          ],
+          "roi": [
+            0.655,
+            0.164,
+            0.97,
+            0.191
+          ]
+        },
+        {
+          "key": "nulos",
+          "kind": "nulos",
+          "anchors": [
+            "VOTOS NULOS"
+          ],
+          "roi": [
+            0.655,
+            0.19,
+            0.97,
+            0.216
+          ]
+        }
+      ],
+      "candidates": {
+        "header_anchors": [
+          "RESIDENTES EN EL EXTERIOR",
+          "PUEBLOS Y NACIONALIDADES"
+        ],
+        "label_regex": "^P\\d{1,3}$",
+        "label_sequence": "prefixed_numbers",
+        "label_prefix": "P"
+      },
+      "min_candidates": 1
+    }
+  ],
+  "rules": [
+    {
+      "id": "CPC_REQ_TOTAL",
+      "description": "El total de sufragantes debe tener valor",
+      "type": "required",
+      "terms": [
+        "total_sufragantes"
+      ],
+      "requires_verification": false,
+      "severity": "warning"
+    },
+    {
+      "id": "CPC_REQ_M",
+      "description": "Grupo M: blancos, nulos y candidatas deben tener valor",
+      "type": "required",
+      "terms": [
+        "M.blancos",
+        "M.nulos",
+        "M.cand.*"
+      ],
+      "group": "M",
+      "requires_verification": false,
+      "severity": "warning"
+    },
+    {
+      "id": "CPC_REQ_H",
+      "description": "Grupo H: blancos, nulos y candidatos deben tener valor",
+      "type": "required",
+      "terms": [
+        "H.blancos",
+        "H.nulos",
+        "H.cand.*"
+      ],
+      "group": "H",
+      "requires_verification": false,
+      "severity": "warning"
+    },
+    {
+      "id": "CPC_REQ_P",
+      "description": "Grupo P: blancos, nulos y candidaturas deben tener valor",
+      "type": "required",
+      "terms": [
+        "P.blancos",
+        "P.nulos",
+        "P.cand.*"
+      ],
+      "group": "P",
+      "requires_verification": false,
+      "severity": "warning"
+    },
+    {
+      "id": "CPC_BN_M",
+      "description": "Grupo M: blancos + nulos no pueden superar el total de sufragantes",
+      "type": "sum_le",
+      "terms": [
+        "M.blancos",
+        "M.nulos"
+      ],
+      "target": "total_sufragantes",
+      "group": "M"
+    },
+    {
+      "id": "CPC_BN_H",
+      "description": "Grupo H: blancos + nulos no pueden superar el total de sufragantes",
+      "type": "sum_le",
+      "terms": [
+        "H.blancos",
+        "H.nulos"
+      ],
+      "target": "total_sufragantes",
+      "group": "H"
+    },
+    {
+      "id": "CPC_BN_P",
+      "description": "Grupo P: blancos + nulos no pueden superar el total de sufragantes",
+      "type": "sum_le",
+      "terms": [
+        "P.blancos",
+        "P.nulos"
+      ],
+      "target": "total_sufragantes",
+      "group": "P"
+    },
+    {
+      "id": "CPC_CAND_M",
+      "description": "Grupo M: ninguna candidata puede superar el total de sufragantes",
+      "type": "each_le",
+      "terms": [
+        "M.cand.*"
+      ],
+      "target": "total_sufragantes",
+      "group": "M"
+    },
+    {
+      "id": "CPC_CAND_H",
+      "description": "Grupo H: ningún candidato puede superar el total de sufragantes",
+      "type": "each_le",
+      "terms": [
+        "H.cand.*"
+      ],
+      "target": "total_sufragantes",
+      "group": "H"
+    },
+    {
+      "id": "CPC_CAND_P",
+      "description": "Grupo P: ninguna candidatura puede superar el total de sufragantes",
+      "type": "each_le",
+      "terms": [
+        "P.cand.*"
+      ],
+      "target": "total_sufragantes",
+      "group": "P"
+    },
+    {
+      "id": "CPC_MAX_M",
+      "description": "Grupo M: suma de votos de candidatas + blancos + nulos <= sufragantes x votos permitidos por elector (CONFIGURAR factor según la normativa vigente)",
+      "type": "sum_le",
+      "terms": [
+        "M.cand.*",
+        "M.blancos",
+        "M.nulos"
+      ],
+      "target": "total_sufragantes",
+      "factor": 1.0,
+      "group": "M",
+      "enabled": false
+    },
+    {
+      "id": "CPC_MAX_H",
+      "description": "Grupo H: suma de votos + blancos + nulos <= sufragantes x votos permitidos por elector (CONFIGURAR)",
+      "type": "sum_le",
+      "terms": [
+        "H.cand.*",
+        "H.blancos",
+        "H.nulos"
+      ],
+      "target": "total_sufragantes",
+      "factor": 1.0,
+      "group": "H",
+      "enabled": false
+    },
+    {
+      "id": "CPC_MAX_P",
+      "description": "Grupo P: suma de votos + blancos + nulos <= sufragantes x votos permitidos por elector (CONFIGURAR)",
+      "type": "sum_le",
+      "terms": [
+        "P.cand.*",
+        "P.blancos",
+        "P.nulos"
+      ],
+      "target": "total_sufragantes",
+      "factor": 1.0,
+      "group": "P",
+      "enabled": false
+    },
+    {
+      "id": "CPC_PADRON",
+      "description": "Total de sufragantes no puede superar a los electores habilitados",
+      "type": "le_electores",
+      "target": "total_sufragantes"
+    },
+    {
+      "id": "CPC_REPETIDOS",
+      "description": "Total, blancos y nulos repetidos entre páginas deben coincidir",
+      "type": "repeated_equal",
+      "terms": [
+        "total_sufragantes",
+        "M.blancos",
+        "M.nulos",
+        "H.blancos",
+        "H.nulos",
+        "P.blancos",
+        "P.nulos"
+      ],
+      "requires_verification": false
+    }
+  ],
+  "notes": "Elección pluripersonal: NO se aplica la fórmula unipersonal (candidatos + blancos + nulos = sufragantes). Las reglas CPC_MAX_* están deshabilitadas hasta que se configure el número de votos permitidos por elector en cada grupo y se verifiquen. Cada grupo admite cualquier cantidad de candidaturas y su continuación en otras páginas."
+}

@@ -1,0 +1,16 @@
+# Sistema local de actas - dependencias (Python 3.10 a 3.12 recomendado en Windows)
+fastapi>=0.110
+uvicorn>=0.29
+pydantic>=2.6
+sqlalchemy>=2.0
+python-multipart>=0.0.9
+pymupdf>=1.24
+opencv-python-headless>=4.9
+numpy>=1.26
+onnxruntime>=1.17
+openpyxl>=3.1
+# Modelos PP-OCR (PaddleOCR) en formato ONNX, incluidos en el paquete: funciona sin internet
+rapidocr_onnxruntime>=1.3
+# Lectura de códigos de barras / QR (opcional; si falla se usa OpenCV)
+zxing-cpp>=2.2
+pytest>=8

@@ -1,0 +1,4 @@
+# OPCIONAL: PaddleOCR oficial (motor alternativo para texto impreso).
+# Ocupa ~1 GB y descarga sus modelos la primera vez (requiere internet solo en ese momento).
+paddlepaddle>=3.0
+paddleocr>=3.0

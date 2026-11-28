@@ -1,0 +1,2690 @@
+{
+  "source_file": "perspectiva.pdf",
+  "file_sha256": "7e86ee1fae4d873a8feee55cbb193bed0d8568c83663961239054cd38d90911f",
+  "page_index": 0,
+  "sub_index": 0,
+  "quad_px": [
+    [
+      133.0,
+      122.0
+    ],
+    [
+      1785.0,
+      54.0
+    ],
+    [
+      1847.0,
+      2497.0
+    ],
+    [
+      55.0,
+      2433.0
+    ]
+  ],
+  "rotation": 0,
+  "orientation_margin": 0.1972,
+  "visual_scores": {
+    "alcalde_2027_v1@0": 0.5718,
+    "cpccs_2027_v1@0": 0.769,
+    "alcalde_2027_v1@180": 0.2374,
+    "cpccs_2027_v1@180": 0.2226
+  },
+  "text_source": "rapidocr",
+  "template": {
+    "id": "cpccs_2027_v1",
+    "version": "1.0.0",
+    "dignidad": "CPCCS",
+    "ranking": [
+      {
+        "template_id": "cpccs_2027_v1",
+        "score": 0.9653,
+        "keyword": 1.0,
+        "structure": 1.0,
+        "visual": 0.769,
+        "excluded": false,
+        "title_text": "PARACONOCIMIENTOPUBLICOYRESUMENDERESULTADOS CONSEJERAS/CONSEJEROSCPCCS 29DENOVIEMBREDE2026"
+      },
+      {
+        "template_id": "alcalde_2027_v1",
+        "score": 0.0257,
+        "keyword": 0.0,
+        "structure": 0.0,
+        "visual": 0.572,
+        "excluded": true,
+        "title_text": "ELECCIONESSECCIONALESYCPCCS2027 PAGINAXDEY ACTADEESCRUTINIO PARACONOCIMIENTOPUBLICOYRESUMENDERESULTADOS CONSEJERAS/CONSE"
+      }
+    ]
+  },
+  "ident": {
+    "provincia": {
+      "key": "provincia",
+      "value": "PICHINCHA",
+      "normalized": "PICHINCHA",
+      "conf": 0.7808,
+      "box_norm": [
+        0.29625,
+        0.07963,
+        0.37812,
+        0.09074
+      ],
+      "source": "rapidocr",
+      "flags": []
+    },
+    "canton": {
+      "key": "canton",
+      "value": "QUITO",
+      "normalized": "QUITO",
+      "conf": 0.68071,
+      "box_norm": [
+        0.29563,
+        0.09352,
+        0.34375,
+        0.10463
+      ],
+      "source": "rapidocr",
+      "flags": []
+    },
+    "circunscripcion": {
+      "key": "circunscripcion",
+      "value": "CIRCUNSCRIPCION1NORTE",
+      "normalized": "CIRCUNSCRIPCION1NORTE",
+      "conf": 0.91806,
+      "box_norm": [
+        0.17625,
+        0.10833,
+        0.5025,
+        0.12037
+      ],
+      "source": "rapidocr",
+      "flags": []
+    },
+    "parroquia": {
+      "key": "parroquia",
+      "value": "INAQUITO",
+      "normalized": "INAQUITO",
+      "conf": 0.8416,
+      "box_norm": [
+        0.62625,
+        0.07778,
+        0.78063,
+        0.0912
+      ],
+      "source": "rapidocr",
+      "flags": []
+    },
+    "zona": {
+      "key": "zona",
+      "value": "LA CAROLINA",
+      "normalized": "LACAROLINA",
+      "conf": 0.85264,
+      "box_norm": [
+        0.7075,
+        0.09444,
+        0.80937,
+        0.10509
+      ],
+      "source": "rapidocr",
+      "flags": []
+    },
+    "junta": {
+      "key": "junta",
+      "value": "001FEMENINO",
+      "normalized": "001FEMENINO",
+      "conf": 0.87507,
+      "box_norm": [
+        0.7075,
+        0.10833,
+        0.815,
+        0.12037
+      ],
+      "source": "rapidocr",
+      "flags": []
+    }
+  },
+  "junta_numero": "001",
+  "genero": "F",
+  "page": {
+    "text": "PAGINAXDEY",
+    "page": null,
+    "total": null,
+    "flags": [
+      "paginacion_no_numerica"
+    ]
+  },
+  "acta_code": "012345678",
+  "acta_codes": [
+    "012345678",
+    "012345678",
+    "012345678"
+  ],
+  "codes": [
+    {
+      "format": "QRCode",
+      "text": null,
+      "estado": "detectado_no_legible",
+      "roi": [
+        0.15,
+        0.41,
+        0.3,
+        0.465
+      ]
+    },
+    {
+      "format": "QRCode",
+      "text": null,
+      "estado": "detectado_no_legible",
+      "roi": [
+        0.44,
+        0.41,
+        0.59,
+        0.465
+      ]
+    },
+    {
+      "format": "QRCode",
+      "text": null,
+      "estado": "detectado_no_legible",
+      "roi": [
+        0.73,
+        0.41,
+        0.88,
+        0.465
+      ]
+    },
+    {
+      "roi": [
+        0.58,
+        0.02,
+        0.92,
+        0.07
+      ],
+      "format": null,
+      "text": null,
+      "estado": "no_detectado"
+    }
+  ],
+  "groups": {
+    "M": {
+      "candidatos_detectados": 6,
+      "encabezado": "VOTACIONOBTENIDAPORLASCANDIDATASMUJERES"
+    },
+    "H": {
+      "candidatos_detectados": 6,
+      "encabezado": "VOTACIONOBTENIDAPORLOSCANDIDATOSHOMBRES"
+    },
+    "P": {
+      "candidatos_detectados": 6,
+      "encabezado": "MONTUBIOSYECUATORIANOSRESIDENTESENELEXTERIOR(P)"
+    }
+  },
+  "numeric": [
+    {
+      "key": "total_sufragantes",
+      "kind": "total_sufragantes",
+      "group": null,
+      "label": null,
+      "label_source": "ancla",
+      "box_px": [
+        1332.0,
+        284.0,
+        1497.0,
+        344.0
+      ],
+      "box_norm": [
+        0.8325,
+        0.13148,
+        0.93563,
+        0.15926
+      ],
+      "digits": [
+        {
+          "position": "centena",
+          "box_px": [
+            1332.0,
+            284.0,
+            1385.0,
+            344.0
+          ],
+          "state": "digito",
+          "digit": 3,
+          "conf": 0.97667,
+          "top3": [
+            [
+              3,
+              0.9767
+            ],
+            [
+              9,
+              0.0034
+            ],
+            [
+              6,
+              0.0033
+            ]
+          ],
+          "ink_ratio": 0.36616
+        },
+        {
+          "position": "decena",
+          "box_px": [
+            1388.0,
+            284.0,
+            1441.0,
+            344.0
+          ],
+          "state": "digito",
+          "digit": 0,
+          "conf": 0.97784,
+          "top3": [
+            [
+              0,
+              0.9778
+            ],
+            [
+              2,
+              0.0037
+            ],
+            [
+              7,
+              0.0036
+            ]
+          ],
+          "ink_ratio": 0.3636
+        },
+        {
+          "position": "unidad",
+          "box_px": [
+            1444.0,
+            284.0,
+            1497.0,
+            344.0
+          ],
+          "state": "digito",
+          "digit": 0,
+          "conf": 0.97609,
+          "top3": [
+            [
+              0,
+              0.9761
+            ],
+            [
+              2,
+              0.0041
+            ],
+            [
+              7,
+              0.0038
+            ]
+          ],
+          "ink_ratio": 0.37084
+        }
+      ],
+      "raw": "300",
+      "value": 300,
+      "suggested_value": 300,
+      "conf": 0.97609,
+      "region_text": "300",
+      "region_conf": 0.5056,
+      "consensus": true,
+      "method": "digito_individual",
+      "flags": [],
+      "crop_path": "total_sufragantes.png",
+      "candidate_name": null
+    },
+    {
+      "key": "M.blancos",
+      "kind": "blancos",
+      "group": "M",
+      "label": null,
+      "label_source": "ancla",
+      "box_px": [
+        408.0,
+        363.0,
+        571.0,
+        409.0
+      ],
+      "box_norm": [
+        0.255,
+        0.16806,
+        0.35687,
+        0.18935
+      ],
+      "digits": [
+        {
+          "position": "centena",
+          "box_px": [
+            408.0,
+            363.0,
+            459.0,
+            409.0
+          ],
+          "state": "digito",
+          "digit": 0,
+          "conf": 0.98665,
+          "top3": [
+            [
+              0,
+              0.9866
+            ],
+            [
+              9,
+              0.0024
+            ],
+            [
+              7,
+              0.002
+            ]
+          ],
+          "ink_ratio": 0.39452
+        },
+        {
+          "position": "decena",
+          "box_px": [
+            464.0,
+            363.0,
+            515.0,
+            409.0
+          ],
+          "state": "digito",
+          "digit": 0,
+          "conf": 0.98981,
+          "top3": [
+            [
+              0,
+              0.9898
+            ],
+            [
+              9,
+              0.0018
+            ],
+            [
+              4,
+              0.0015
+            ]
+          ],
+          "ink_ratio": 0.39161
+        },
+        {
+          "position": "unidad",
+          "box_px": [
+            520.0,
+            363.0,
+            571.0,
+            409.0
+          ],
+          "state": "digito",
+          "digit": 5,
+          "conf": 0.98823,
+          "top3": [
+            [
+              5,
+              0.9882
+            ],
+            [
+              7,
+              0.0024
+            ],
+            [
+              0,
+              0.0017
+            ]
+          ],
+          "ink_ratio": 0.36131
+        }
+      ],
+      "raw": "005",
+      "value": 5,
+      "suggested_value": 5,
+      "conf": 0.98665,
+      "region_text": "005",
+      "region_conf": 0.5675,
+      "consensus": true,
+      "method": "digito_individual",
+      "flags": [],
+      "crop_path": "M.blancos.png",
+      "candidate_name": null
+    },
+    {
+      "key": "M.nulos",
+      "kind": "nulos",
+      "group": "M",
+      "label": null,
+      "label_source": "ancla",
+      "box_px": [
+        408.0,
+        414.0,
+        571.0,
+        460.0
+      ],
+      "box_norm": [
+        0.255,
+        0.19167,
+        0.35687,
+        0.21296
+      ],
+      "digits": [
+        {
+          "position": "centena",
+          "box_px": [
+            408.0,
+            414.0,
+            459.0,
+            460.0
+          ],
+          "state": "digito",
+          "digit": 0,
+          "conf": 0.98218,
+          "top3": [
+            [
+              0,
+              0.9822
+            ],
+            [
+              9,
+              0.0029
+            ],
+            [
+              7,
+              0.0023
+            ]
+          ],
+          "ink_ratio": 0.34615
+        },
+        {
+          "position": "decena",
+          "box_px": [
+            464.0,
+            414.0,
+            515.0,
+            460.0
+          ],
+          "state": "digito",
+          "digit": 0,
+          "conf": 0.98437,
+          "top3": [
+            [
+              0,
+              0.9844
+            ],
+            [
+              9,
+              0.0026
+            ],
+            [
+              2,
+              0.0021
+            ]
+          ],
+          "ink_ratio": 0.34324
+        },
+        {
+          "position": "unidad",
+          "box_px": [
+            520.0,
+            414.0,
+            571.0,
+            460.0
+          ],
+          "state": "digito",
+          "digit": 6,
+          "conf": 0.77212,
+          "top3": [
+            [
+              6,
+              0.7721
+            ],
+            [
+              5,
+              0.0817
+            ],
+            [
+              0,
+              0.0456
+            ]
+          ],
+          "ink_ratio": 0.3479
+        }
+      ],
+      "raw": "006",
+      "value": 6,
+      "suggested_value": 6,
+      "conf": 0.77212,
+      "region_text": "006",
+      "region_conf": 0.6076,
+      "consensus": true,
+      "method": "digito_individual",
+      "flags": [
+        "baja_confianza"
+      ],
+      "crop_path": "M.nulos.png",
+      "candidate_name": null
+    },
+    {
+      "key": "M.cand.M1",
+      "kind": "candidato",
+      "group": "M",
+      "label": "M1",
+      "label_source": "ocr",
+      "box_px": [
+        408.0,
+        567.0,
+        570.0,
+        613.0
+      ],
+      "box_norm": [
+        0.255,
+        0.2625,
+        0.35625,
+        0.2838
+      ],
+      "digits": [
+        {
+          "position": "centena",
+          "box_px": [
+            408.0,
+            567.0,
+            459.0,
+            613.0
+          ],
+          "state": "digito",
+          "digit": 0,
+          "conf": 0.97608,
+          "top3": [
+            [
+              0,
+              0.9761
+            ],
+            [
+              7,
+              0.0041
+            ],
+            [
+              4,
+              0.0038
+            ]
+          ],
+          "ink_ratio": 0.36597
+        },
+        {
+          "position": "decena",
+          "box_px": [
+            463.0,
+            567.0,
+            514.0,
+            613.0
+          ],
+          "state": "digito",
+          "digit": 2,
+          "conf": 0.96711,
+          "top3": [
+            [
+              2,
+              0.9671
+            ],
+            [
+              0,
+              0.0048
+            ],
+            [
+              6,
+              0.0047
+            ]
+          ],
+          "ink_ratio": 0.34441
+        },
+        {
+          "position": "unidad",
+          "box_px": [
+            519.0,
+            567.0,
+            570.0,
+            613.0
+          ],
+          "state": "digito",
+          "digit": 3,
+          "conf": 0.98029,
+          "top3": [
+            [
+              3,
+              0.9803
+            ],
+            [
+              7,
+              0.0029
+            ],
+            [
+              6,
+              0.0027
+            ]
+          ],
+          "ink_ratio": 0.3176
+        }
+      ],
+      "raw": "023",
+      "value": 23,
+      "suggested_value": 23,
+      "conf": 0.96711,
+      "region_text": "023",
+      "region_conf": 0.692,
+      "consensus": true,
+      "method": "digito_individual",
+      "flags": [],
+      "crop_path": "M.cand.M1.png",
+      "candidate_name": "APELLIDOSYNOMBRES"
+    },
+    {
+      "key": "M.cand.M2",
+      "kind": "candidato",
+      "group": "M",
+      "label": "M2",
+      "label_source": "ocr",
+      "box_px": [
+        408.0,
+        618.0,
+        570.0,
+        664.0
+      ],
+      "box_norm": [
+        0.255,
+        0.28611,
+        0.35625,
+        0.30741
+      ],
+      "digits": [
+        {
+          "position": "centena",
+          "box_px": [
+            408.0,
+            618.0,
+            458.0,
+            664.0
+          ],
+          "state": "digito",
+          "digit": 1,
+          "conf": 0.9816,
+          "top3": [
+            [
+              1,
+              0.9816
+            ],
+            [
+              8,
+              0.0046
+            ],
+            [
+              0,
+              0.0028
+            ]
+          ],
+          "ink_ratio": 0.161
+        },
+        {
+          "position": "decena",
+          "box_px": [
+            463.0,
+            618.0,
+            514.0,
+            664.0
+          ],
+          "state": "digito",
+          "digit": 1,
+          "conf": 0.98016,
+          "top3": [
+            [
+              1,
+              0.9802
+            ],
+            [
+              0,
+              0.003
+            ],
+            [
+              7,
+              0.0028
+            ]
+          ],
+          "ink_ratio": 0.15443
+        },
+        {
+          "position": "unidad",
+          "box_px": [
+            519.0,
+            618.0,
+            570.0,
+            664.0
+          ],
+          "state": "digito",
+          "digit": 7,
+          "conf": 0.92983,
+          "top3": [
+            [
+              7,
+              0.9298
+            ],
+            [
+              3,
+              0.0185
+            ],
+            [
+              2,
+              0.0125
+            ]
+          ],
+          "ink_ratio": 0.25758
+        }
+      ],
+      "raw": "117",
+      "value": 117,
+      "suggested_value": 117,
+      "conf": 0.92983,
+      "region_text": "117",
+      "region_conf": 0.3958,
+      "consensus": true,
+      "method": "digito_individual",
+      "flags": [],
+      "crop_path": "M.cand.M2.png",
+      "candidate_name": "APELLIDOSYNOMBRES"
+    },
+    {
+      "key": "M.cand.M3",
+      "kind": "candidato",
+      "group": "M",
+      "label": "M3",
+      "label_source": "secuencia",
+      "box_px": [
+        407.0,
+        669.0,
+        570.0,
+        715.0
+      ],
+      "box_norm": [
+        0.25438,
+        0.30972,
+        0.35625,
+        0.33102
+      ],
+      "digits": [
+        {
+          "position": "centena",
+          "box_px": [
+            407.0,
+            669.0,
+            458.0,
+            715.0
+          ],
+          "state": "digito",
+          "digit": 0,
+          "conf": 0.98154,
+          "top3": [
+            [
+              0,
+              0.9815
+            ],
+            [
+              2,
+              0.003
+            ],
+            [
+              7,
+              0.0027
+            ]
+          ],
+          "ink_ratio": 0.35548
+        },
+        {
+          "position": "decena",
+          "box_px": [
+            463.0,
+            669.0,
+            514.0,
+            715.0
+          ],
+          "state": "digito",
+          "digit": 7,
+          "conf": 0.97582,
+          "top3": [
+            [
+              7,
+              0.9758
+            ],
+            [
+              3,
+              0.0091
+            ],
+            [
+              4,
+              0.0029
+            ]
+          ],
+          "ink_ratio": 0.2704
+        },
+        {
+          "position": "unidad",
+          "box_px": [
+            519.0,
+            669.0,
+            570.0,
+            715.0
+          ],
+          "state": "digito",
+          "digit": 9,
+          "conf": 0.95917,
+          "top3": [
+            [
+              9,
+              0.9592
+            ],
+            [
+              7,
+              0.0097
+            ],
+            [
+              4,
+              0.006
+            ]
+          ],
+          "ink_ratio": 0.32809
+        }
+      ],
+      "raw": "079",
+      "value": 79,
+      "suggested_value": 79,
+      "conf": 0.95917,
+      "region_text": "079",
+      "region_conf": 0.5203,
+      "consensus": true,
+      "method": "digito_individual",
+      "flags": [
+        "etiqueta_no_verificada"
+      ],
+      "crop_path": "M.cand.M3.png",
+      "candidate_name": "APELLIDOSYNOMBRES"
+    },
+    {
+      "key": "M.cand.M4",
+      "kind": "candidato",
+      "group": "M",
+      "label": "M4",
+      "label_source": "ocr",
+      "box_px": [
+        408.0,
+        719.0,
+        570.0,
+        766.0
+      ],
+      "box_norm": [
+        0.255,
+        0.33287,
+        0.35625,
+        0.35463
+      ],
+      "digits": [
+        {
+          "position": "centena",
+          "box_px": [
+            408.0,
+            719.0,
+            458.0,
+            766.0
+          ],
+          "state": "digito",
+          "digit": 0,
+          "conf": 0.97981,
+          "top3": [
+            [
+              0,
+              0.9798
+            ],
+            [
+              7,
+              0.003
+            ],
+            [
+              2,
+              0.003
+            ]
+          ],
+          "ink_ratio": 0.33488
+        },
+        {
+          "position": "decena",
+          "box_px": [
+            463.0,
+            719.0,
+            514.0,
+            766.0
+          ],
+          "state": "digito",
+          "digit": 9,
+          "conf": 0.96494,
+          "top3": [
+            [
+              9,
+              0.9649
+            ],
+            [
+              7,
+              0.0069
+            ],
+            [
+              0,
+              0.005
+            ]
+          ],
+          "ink_ratio": 0.29489
+        },
+        {
+          "position": "unidad",
+          "box_px": [
+            519.0,
+            719.0,
+            570.0,
+            766.0
+          ],
+          "state": "digito",
+          "digit": 2,
+          "conf": 0.97312,
+          "top3": [
+            [
+              2,
+              0.9731
+            ],
+            [
+              7,
+              0.0044
+            ],
+            [
+              6,
+              0.0037
+            ]
+          ],
+          "ink_ratio": 0.30455
+        }
+      ],
+      "raw": "092",
+      "value": 92,
+      "suggested_value": 92,
+      "conf": 0.96494,
+      "region_text": "092",
+      "region_conf": 0.5171,
+      "consensus": true,
+      "method": "digito_individual",
+      "flags": [],
+      "crop_path": "M.cand.M4.png",
+      "candidate_name": "APELLIDOSYNOMBRES"
+    },
+    {
+      "key": "M.cand.M5",
+      "kind": "candidato",
+      "group": "M",
+      "label": "M5",
+      "label_source": "ocr",
+      "box_px": [
+        408.0,
+        770.0,
+        570.0,
+        817.0
+      ],
+      "box_norm": [
+        0.255,
+        0.35648,
+        0.35625,
+        0.37824
+      ],
+      "digits": [
+        {
+          "position": "centena",
+          "box_px": [
+            408.0,
+            770.0,
+            458.0,
+            817.0
+          ],
+          "state": "digito",
+          "digit": 1,
+          "conf": 0.97108,
+          "top3": [
+            [
+              1,
+              0.9711
+            ],
+            [
+              0,
+              0.0045
+            ],
+            [
+              7,
+              0.0037
+            ]
+          ],
+          "ink_ratio": 0.1657
+        },
+        {
+          "position": "decena",
+          "box_px": [
+            463.0,
+            770.0,
+            514.0,
+            817.0
+          ],
+          "state": "digito",
+          "digit": 5,
+          "conf": 0.98012,
+          "top3": [
+            [
+              5,
+              0.9801
+            ],
+            [
+              3,
+              0.0031
+            ],
+            [
+              1,
+              0.0026
+            ]
+          ],
+          "ink_ratio": 0.31705
+        },
+        {
+          "position": "unidad",
+          "box_px": [
+            519.0,
+            770.0,
+            570.0,
+            817.0
+          ],
+          "state": "digito",
+          "digit": 6,
+          "conf": 0.77281,
+          "top3": [
+            [
+              6,
+              0.7728
+            ],
+            [
+              5,
+              0.0641
+            ],
+            [
+              0,
+              0.0436
+            ]
+          ],
+          "ink_ratio": 0.33466
+        }
+      ],
+      "raw": "156",
+      "value": 156,
+      "suggested_value": 156,
+      "conf": 0.77281,
+      "region_text": "156",
+      "region_conf": 0.5555,
+      "consensus": true,
+      "method": "digito_individual",
+      "flags": [
+        "baja_confianza"
+      ],
+      "crop_path": "M.cand.M5.png",
+      "candidate_name": "APELLIDOSYNOMBRES"
+    },
+    {
+      "key": "M.cand.M6",
+      "kind": "candidato",
+      "group": "M",
+      "label": "M6",
+      "label_source": "ocr",
+      "box_px": [
+        407.0,
+        822.0,
+        570.0,
+        864.0
+      ],
+      "box_norm": [
+        0.25438,
+        0.38056,
+        0.35625,
+        0.4
+      ],
+      "digits": [
+        {
+          "position": "centena",
+          "box_px": [
+            407.0,
+            822.0,
+            458.0,
+            864.0
+          ],
+          "state": "digito",
+          "digit": 0,
+          "conf": 0.97481,
+          "top3": [
+            [
+              0,
+              0.9748
+            ],
+            [
+              9,
+              0.0039
+            ],
+            [
+              7,
+              0.0037
+            ]
+          ],
+          "ink_ratio": 0.33661
+        },
+        {
+          "position": "decena",
+          "box_px": [
+            463.0,
+            822.0,
+            514.0,
+            864.0
+          ],
+          "state": "digito",
+          "digit": 9,
+          "conf": 0.96796,
+          "top3": [
+            [
+              9,
+              0.968
+            ],
+            [
+              7,
+              0.0091
+            ],
+            [
+              4,
+              0.0063
+            ]
+          ],
+          "ink_ratio": 0.30897
+        },
+        {
+          "position": "unidad",
+          "box_px": [
+            519.0,
+            822.0,
+            570.0,
+            864.0
+          ],
+          "state": "digito",
+          "digit": 0,
+          "conf": 0.9788,
+          "top3": [
+            [
+              0,
+              0.9788
+            ],
+            [
+              9,
+              0.0035
+            ],
+            [
+              4,
+              0.003
+            ]
+          ],
+          "ink_ratio": 0.336
+        }
+      ],
+      "raw": "090",
+      "value": 90,
+      "suggested_value": 90,
+      "conf": 0.96796,
+      "region_text": "090",
+      "region_conf": 0.6777,
+      "consensus": true,
+      "method": "digito_individual",
+      "flags": [],
+      "crop_path": "M.cand.M6.png",
+      "candidate_name": "APELLIDOSYNOMBRES"
+    },
+    {
+      "key": "H.blancos",
+      "kind": "blancos",
+      "group": "H",
+      "label": null,
+      "label_source": "ancla",
+      "box_px": [
+        871.0,
+        363.0,
+        1034.0,
+        409.0
+      ],
+      "box_norm": [
+        0.54438,
+        0.16806,
+        0.64625,
+        0.18935
+      ],
+      "digits": [
+        {
+          "position": "centena",
+          "box_px": [
+            871.0,
+            363.0,
+            922.0,
+            409.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        },
+        {
+          "position": "decena",
+          "box_px": [
+            927.0,
+            363.0,
+            978.0,
+            409.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        },
+        {
+          "position": "unidad",
+          "box_px": [
+            983.0,
+            363.0,
+            1034.0,
+            409.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        }
+      ],
+      "raw": "___",
+      "value": null,
+      "suggested_value": null,
+      "conf": 1.0,
+      "region_text": null,
+      "region_conf": null,
+      "consensus": null,
+      "method": "digito_individual",
+      "flags": [
+        "campo_vacio"
+      ],
+      "crop_path": "H.blancos.png",
+      "candidate_name": null
+    },
+    {
+      "key": "H.nulos",
+      "kind": "nulos",
+      "group": "H",
+      "label": null,
+      "label_source": "ancla",
+      "box_px": [
+        871.0,
+        414.0,
+        1034.0,
+        460.0
+      ],
+      "box_norm": [
+        0.54438,
+        0.19167,
+        0.64625,
+        0.21296
+      ],
+      "digits": [
+        {
+          "position": "centena",
+          "box_px": [
+            871.0,
+            414.0,
+            922.0,
+            460.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        },
+        {
+          "position": "decena",
+          "box_px": [
+            927.0,
+            414.0,
+            978.0,
+            460.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        },
+        {
+          "position": "unidad",
+          "box_px": [
+            983.0,
+            414.0,
+            1034.0,
+            460.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        }
+      ],
+      "raw": "___",
+      "value": null,
+      "suggested_value": null,
+      "conf": 1.0,
+      "region_text": null,
+      "region_conf": null,
+      "consensus": null,
+      "method": "digito_individual",
+      "flags": [
+        "campo_vacio"
+      ],
+      "crop_path": "H.nulos.png",
+      "candidate_name": null
+    },
+    {
+      "key": "H.cand.H1",
+      "kind": "candidato",
+      "group": "H",
+      "label": "H1",
+      "label_source": "ocr",
+      "box_px": [
+        871.0,
+        562.0,
+        1022.0,
+        613.0
+      ],
+      "box_norm": [
+        0.54438,
+        0.26019,
+        0.63875,
+        0.2838
+      ],
+      "digits": [
+        {
+          "position": "centena",
+          "box_px": [
+            871.0,
+            562.0,
+            927.0,
+            613.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        },
+        {
+          "position": "decena",
+          "box_px": [
+            927.0,
+            562.0,
+            983.0,
+            613.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        },
+        {
+          "position": "unidad",
+          "box_px": [
+            983.0,
+            562.0,
+            1022.0,
+            613.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        }
+      ],
+      "raw": "___",
+      "value": null,
+      "suggested_value": null,
+      "conf": 1.0,
+      "region_text": null,
+      "region_conf": null,
+      "consensus": null,
+      "method": "digito_individual",
+      "flags": [
+        "celda_inferida",
+        "campo_vacio"
+      ],
+      "crop_path": "H.cand.H1.png",
+      "candidate_name": "APELLIDOSYNOMBRES"
+    },
+    {
+      "key": "H.cand.H2",
+      "kind": "candidato",
+      "group": "H",
+      "label": "H2",
+      "label_source": "ocr",
+      "box_px": [
+        871.0,
+        618.0,
+        1022.0,
+        664.0
+      ],
+      "box_norm": [
+        0.54438,
+        0.28611,
+        0.63875,
+        0.30741
+      ],
+      "digits": [
+        {
+          "position": "centena",
+          "box_px": [
+            871.0,
+            618.0,
+            922.0,
+            664.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        },
+        {
+          "position": "decena",
+          "box_px": [
+            927.0,
+            618.0,
+            978.0,
+            664.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        },
+        {
+          "position": "unidad",
+          "box_px": [
+            983.0,
+            618.0,
+            1022.0,
+            664.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        }
+      ],
+      "raw": "___",
+      "value": null,
+      "suggested_value": null,
+      "conf": 1.0,
+      "region_text": null,
+      "region_conf": null,
+      "consensus": null,
+      "method": "digito_individual",
+      "flags": [
+        "campo_vacio"
+      ],
+      "crop_path": "H.cand.H2.png",
+      "candidate_name": "APELLIDOSYNOMBRES"
+    },
+    {
+      "key": "H.cand.H3",
+      "kind": "candidato",
+      "group": "H",
+      "label": "H3",
+      "label_source": "ocr",
+      "box_px": [
+        871.0,
+        669.0,
+        1022.0,
+        715.0
+      ],
+      "box_norm": [
+        0.54438,
+        0.30972,
+        0.63875,
+        0.33102
+      ],
+      "digits": [
+        {
+          "position": "centena",
+          "box_px": [
+            871.0,
+            669.0,
+            922.0,
+            715.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        },
+        {
+          "position": "decena",
+          "box_px": [
+            927.0,
+            669.0,
+            978.0,
+            715.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        },
+        {
+          "position": "unidad",
+          "box_px": [
+            983.0,
+            669.0,
+            1022.0,
+            715.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        }
+      ],
+      "raw": "___",
+      "value": null,
+      "suggested_value": null,
+      "conf": 1.0,
+      "region_text": null,
+      "region_conf": null,
+      "consensus": null,
+      "method": "digito_individual",
+      "flags": [
+        "campo_vacio"
+      ],
+      "crop_path": "H.cand.H3.png",
+      "candidate_name": "APELLIDOSYNOMBRES"
+    },
+    {
+      "key": "H.cand.H4",
+      "kind": "candidato",
+      "group": "H",
+      "label": "H4",
+      "label_source": "ocr",
+      "box_px": [
+        871.0,
+        719.0,
+        1021.0,
+        766.0
+      ],
+      "box_norm": [
+        0.54438,
+        0.33287,
+        0.63813,
+        0.35463
+      ],
+      "digits": [
+        {
+          "position": "centena",
+          "box_px": [
+            871.0,
+            719.0,
+            922.0,
+            766.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        },
+        {
+          "position": "decena",
+          "box_px": [
+            927.0,
+            719.0,
+            978.0,
+            766.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        },
+        {
+          "position": "unidad",
+          "box_px": [
+            983.0,
+            719.0,
+            1021.0,
+            766.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        }
+      ],
+      "raw": "___",
+      "value": null,
+      "suggested_value": null,
+      "conf": 1.0,
+      "region_text": null,
+      "region_conf": null,
+      "consensus": null,
+      "method": "digito_individual",
+      "flags": [
+        "campo_vacio"
+      ],
+      "crop_path": "H.cand.H4.png",
+      "candidate_name": "APELLIDOSYNOMBRES"
+    },
+    {
+      "key": "H.cand.H5",
+      "kind": "candidato",
+      "group": "H",
+      "label": "H5",
+      "label_source": "ocr",
+      "box_px": [
+        871.0,
+        770.0,
+        1021.0,
+        817.0
+      ],
+      "box_norm": [
+        0.54438,
+        0.35648,
+        0.63813,
+        0.37824
+      ],
+      "digits": [
+        {
+          "position": "centena",
+          "box_px": [
+            871.0,
+            770.0,
+            922.0,
+            817.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        },
+        {
+          "position": "decena",
+          "box_px": [
+            927.0,
+            770.0,
+            978.0,
+            817.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        },
+        {
+          "position": "unidad",
+          "box_px": [
+            983.0,
+            770.0,
+            1021.0,
+            817.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        }
+      ],
+      "raw": "___",
+      "value": null,
+      "suggested_value": null,
+      "conf": 1.0,
+      "region_text": null,
+      "region_conf": null,
+      "consensus": null,
+      "method": "digito_individual",
+      "flags": [
+        "campo_vacio"
+      ],
+      "crop_path": "H.cand.H5.png",
+      "candidate_name": "APELLIDOSYNOMBRES"
+    },
+    {
+      "key": "H.cand.H6",
+      "kind": "candidato",
+      "group": "H",
+      "label": "H6",
+      "label_source": "ocr",
+      "box_px": [
+        871.0,
+        821.0,
+        1022.0,
+        864.0
+      ],
+      "box_norm": [
+        0.54438,
+        0.38009,
+        0.63875,
+        0.4
+      ],
+      "digits": [
+        {
+          "position": "centena",
+          "box_px": [
+            871.0,
+            821.0,
+            922.0,
+            864.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        },
+        {
+          "position": "decena",
+          "box_px": [
+            927.0,
+            821.0,
+            978.0,
+            864.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        },
+        {
+          "position": "unidad",
+          "box_px": [
+            983.0,
+            821.0,
+            1022.0,
+            864.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        }
+      ],
+      "raw": "___",
+      "value": null,
+      "suggested_value": null,
+      "conf": 1.0,
+      "region_text": null,
+      "region_conf": null,
+      "consensus": null,
+      "method": "digito_individual",
+      "flags": [
+        "campo_vacio"
+      ],
+      "crop_path": "H.cand.H6.png",
+      "candidate_name": "APELLIDOSYNOMBRES"
+    },
+    {
+      "key": "P.blancos",
+      "kind": "blancos",
+      "group": "P",
+      "label": null,
+      "label_source": "ancla",
+      "box_px": [
+        1334.0,
+        363.0,
+        1497.0,
+        409.0
+      ],
+      "box_norm": [
+        0.83375,
+        0.16806,
+        0.93563,
+        0.18935
+      ],
+      "digits": [
+        {
+          "position": "centena",
+          "box_px": [
+            1334.0,
+            363.0,
+            1385.0,
+            409.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        },
+        {
+          "position": "decena",
+          "box_px": [
+            1390.0,
+            363.0,
+            1441.0,
+            409.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        },
+        {
+          "position": "unidad",
+          "box_px": [
+            1446.0,
+            363.0,
+            1497.0,
+            409.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        }
+      ],
+      "raw": "___",
+      "value": null,
+      "suggested_value": null,
+      "conf": 1.0,
+      "region_text": null,
+      "region_conf": null,
+      "consensus": null,
+      "method": "digito_individual",
+      "flags": [
+        "campo_vacio"
+      ],
+      "crop_path": "P.blancos.png",
+      "candidate_name": null
+    },
+    {
+      "key": "P.nulos",
+      "kind": "nulos",
+      "group": "P",
+      "label": null,
+      "label_source": "ancla",
+      "box_px": [
+        1334.0,
+        414.0,
+        1497.0,
+        460.0
+      ],
+      "box_norm": [
+        0.83375,
+        0.19167,
+        0.93563,
+        0.21296
+      ],
+      "digits": [
+        {
+          "position": "centena",
+          "box_px": [
+            1334.0,
+            414.0,
+            1385.0,
+            460.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        },
+        {
+          "position": "decena",
+          "box_px": [
+            1390.0,
+            414.0,
+            1441.0,
+            460.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        },
+        {
+          "position": "unidad",
+          "box_px": [
+            1446.0,
+            414.0,
+            1497.0,
+            460.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        }
+      ],
+      "raw": "___",
+      "value": null,
+      "suggested_value": null,
+      "conf": 1.0,
+      "region_text": null,
+      "region_conf": null,
+      "consensus": null,
+      "method": "digito_individual",
+      "flags": [
+        "campo_vacio"
+      ],
+      "crop_path": "P.nulos.png",
+      "candidate_name": null
+    },
+    {
+      "key": "P.cand.P1",
+      "kind": "candidato",
+      "group": "P",
+      "label": "P1",
+      "label_source": "ocr",
+      "box_px": [
+        1334.0,
+        567.0,
+        1497.0,
+        613.0
+      ],
+      "box_norm": [
+        0.83375,
+        0.2625,
+        0.93563,
+        0.2838
+      ],
+      "digits": [
+        {
+          "position": "centena",
+          "box_px": [
+            1334.0,
+            567.0,
+            1385.0,
+            613.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        },
+        {
+          "position": "decena",
+          "box_px": [
+            1390.0,
+            567.0,
+            1441.0,
+            613.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        },
+        {
+          "position": "unidad",
+          "box_px": [
+            1446.0,
+            567.0,
+            1497.0,
+            613.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        }
+      ],
+      "raw": "___",
+      "value": null,
+      "suggested_value": null,
+      "conf": 1.0,
+      "region_text": null,
+      "region_conf": null,
+      "consensus": null,
+      "method": "digito_individual",
+      "flags": [
+        "campo_vacio"
+      ],
+      "crop_path": "P.cand.P1.png",
+      "candidate_name": "APELLIDOSYNOMBRES"
+    },
+    {
+      "key": "P.cand.P2",
+      "kind": "candidato",
+      "group": "P",
+      "label": "P2",
+      "label_source": "ocr",
+      "box_px": [
+        1334.0,
+        618.0,
+        1497.0,
+        664.0
+      ],
+      "box_norm": [
+        0.83375,
+        0.28611,
+        0.93563,
+        0.30741
+      ],
+      "digits": [
+        {
+          "position": "centena",
+          "box_px": [
+            1334.0,
+            618.0,
+            1385.0,
+            664.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        },
+        {
+          "position": "decena",
+          "box_px": [
+            1390.0,
+            618.0,
+            1441.0,
+            664.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        },
+        {
+          "position": "unidad",
+          "box_px": [
+            1446.0,
+            618.0,
+            1497.0,
+            664.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        }
+      ],
+      "raw": "___",
+      "value": null,
+      "suggested_value": null,
+      "conf": 1.0,
+      "region_text": null,
+      "region_conf": null,
+      "consensus": null,
+      "method": "digito_individual",
+      "flags": [
+        "campo_vacio"
+      ],
+      "crop_path": "P.cand.P2.png",
+      "candidate_name": "APELLIDOSYNOMBRES"
+    },
+    {
+      "key": "P.cand.P3",
+      "kind": "candidato",
+      "group": "P",
+      "label": "P3",
+      "label_source": "ocr",
+      "box_px": [
+        1334.0,
+        669.0,
+        1497.0,
+        715.0
+      ],
+      "box_norm": [
+        0.83375,
+        0.30972,
+        0.93563,
+        0.33102
+      ],
+      "digits": [
+        {
+          "position": "centena",
+          "box_px": [
+            1334.0,
+            669.0,
+            1385.0,
+            715.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        },
+        {
+          "position": "decena",
+          "box_px": [
+            1390.0,
+            669.0,
+            1441.0,
+            715.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        },
+        {
+          "position": "unidad",
+          "box_px": [
+            1446.0,
+            669.0,
+            1497.0,
+            715.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        }
+      ],
+      "raw": "___",
+      "value": null,
+      "suggested_value": null,
+      "conf": 1.0,
+      "region_text": null,
+      "region_conf": null,
+      "consensus": null,
+      "method": "digito_individual",
+      "flags": [
+        "campo_vacio"
+      ],
+      "crop_path": "P.cand.P3.png",
+      "candidate_name": "APELLIDOSYNOMBRES"
+    },
+    {
+      "key": "P.cand.P4",
+      "kind": "candidato",
+      "group": "P",
+      "label": "P4",
+      "label_source": "ocr",
+      "box_px": [
+        1334.0,
+        719.0,
+        1497.0,
+        765.0
+      ],
+      "box_norm": [
+        0.83375,
+        0.33287,
+        0.93563,
+        0.35417
+      ],
+      "digits": [
+        {
+          "position": "centena",
+          "box_px": [
+            1334.0,
+            719.0,
+            1385.0,
+            765.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        },
+        {
+          "position": "decena",
+          "box_px": [
+            1390.0,
+            719.0,
+            1441.0,
+            765.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        },
+        {
+          "position": "unidad",
+          "box_px": [
+            1446.0,
+            719.0,
+            1497.0,
+            765.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        }
+      ],
+      "raw": "___",
+      "value": null,
+      "suggested_value": null,
+      "conf": 1.0,
+      "region_text": null,
+      "region_conf": null,
+      "consensus": null,
+      "method": "digito_individual",
+      "flags": [
+        "campo_vacio"
+      ],
+      "crop_path": "P.cand.P4.png",
+      "candidate_name": "APELLIDOSYNOMBRES"
+    },
+    {
+      "key": "P.cand.P5",
+      "kind": "candidato",
+      "group": "P",
+      "label": "P5",
+      "label_source": "ocr",
+      "box_px": [
+        1333.0,
+        770.0,
+        1496.0,
+        816.0
+      ],
+      "box_norm": [
+        0.83313,
+        0.35648,
+        0.935,
+        0.37778
+      ],
+      "digits": [
+        {
+          "position": "centena",
+          "box_px": [
+            1333.0,
+            770.0,
+            1384.0,
+            816.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        },
+        {
+          "position": "decena",
+          "box_px": [
+            1389.0,
+            770.0,
+            1440.0,
+            816.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        },
+        {
+          "position": "unidad",
+          "box_px": [
+            1445.0,
+            770.0,
+            1496.0,
+            816.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        }
+      ],
+      "raw": "___",
+      "value": null,
+      "suggested_value": null,
+      "conf": 1.0,
+      "region_text": null,
+      "region_conf": null,
+      "consensus": null,
+      "method": "digito_individual",
+      "flags": [
+        "campo_vacio"
+      ],
+      "crop_path": "P.cand.P5.png",
+      "candidate_name": "APELLIDOSYNOMBRES"
+    },
+    {
+      "key": "P.cand.P6",
+      "kind": "candidato",
+      "group": "P",
+      "label": "P6",
+      "label_source": "ocr",
+      "box_px": [
+        1333.0,
+        820.0,
+        1496.0,
+        866.0
+      ],
+      "box_norm": [
+        0.83313,
+        0.37963,
+        0.935,
+        0.40093
+      ],
+      "digits": [
+        {
+          "position": "centena",
+          "box_px": [
+            1333.0,
+            820.0,
+            1384.0,
+            866.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        },
+        {
+          "position": "decena",
+          "box_px": [
+            1389.0,
+            820.0,
+            1440.0,
+            866.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        },
+        {
+          "position": "unidad",
+          "box_px": [
+            1445.0,
+            820.0,
+            1496.0,
+            866.0
+          ],
+          "state": "vacio",
+          "digit": null,
+          "conf": 1.0,
+          "top3": [],
+          "ink_ratio": 0.0
+        }
+      ],
+      "raw": "___",
+      "value": null,
+      "suggested_value": null,
+      "conf": 1.0,
+      "region_text": null,
+      "region_conf": null,
+      "consensus": null,
+      "method": "digito_individual",
+      "flags": [
+        "campo_vacio"
+      ],
+      "crop_path": "P.cand.P6.png",
+      "candidate_name": "APELLIDOSYNOMBRES"
+    }
+  ],
+  "detected_numeric_boxes": 25,
+  "issues": [],
+  "flags": [],
+  "validation": [
+    {
+      "rule_id": "CPC_REQ_TOTAL",
+      "description": "El total de sufragantes debe tener valor",
+      "severity": "warning",
+      "group": null,
+      "requires_verification": false,
+      "enabled": true,
+      "status": "ok",
+      "detail": {
+        "faltantes": []
+      }
+    },
+    {
+      "rule_id": "CPC_REQ_M",
+      "description": "Grupo M: blancos, nulos y candidatas deben tener valor",
+      "severity": "warning",
+      "group": "M",
+      "requires_verification": false,
+      "enabled": true,
+      "status": "ok",
+      "detail": {
+        "faltantes": []
+      }
+    },
+    {
+      "rule_id": "CPC_REQ_H",
+      "description": "Grupo H: blancos, nulos y candidatos deben tener valor",
+      "severity": "warning",
+      "group": "H",
+      "requires_verification": false,
+      "enabled": true,
+      "status": "falla",
+      "detail": {
+        "faltantes": [
+          "H.blancos",
+          "H.nulos",
+          "H.cand.H1",
+          "H.cand.H2",
+          "H.cand.H3",
+          "H.cand.H4",
+          "H.cand.H5",
+          "H.cand.H6"
+        ]
+      }
+    },
+    {
+      "rule_id": "CPC_REQ_P",
+      "description": "Grupo P: blancos, nulos y candidaturas deben tener valor",
+      "severity": "warning",
+      "group": "P",
+      "requires_verification": false,
+      "enabled": true,
+      "status": "falla",
+      "detail": {
+        "faltantes": [
+          "P.blancos",
+          "P.nulos",
+          "P.cand.P1",
+          "P.cand.P2",
+          "P.cand.P3",
+          "P.cand.P4",
+          "P.cand.P5",
+          "P.cand.P6"
+        ]
+      }
+    },
+    {
+      "rule_id": "CPC_BN_M",
+      "description": "Grupo M: blancos + nulos no pueden superar el total de sufragantes",
+      "severity": "error",
+      "group": "M",
+      "requires_verification": true,
+      "enabled": true,
+      "status": "ok",
+      "detail": {
+        "suma": 11,
+        "limite": 300.0
+      }
+    },
+    {
+      "rule_id": "CPC_BN_H",
+      "description": "Grupo H: blancos + nulos no pueden superar el total de sufragantes",
+      "severity": "error",
+      "group": "H",
+      "requires_verification": true,
+      "enabled": true,
+      "status": "no_evaluable",
+      "detail": {
+        "vacios": [
+          "H.blancos",
+          "H.nulos"
+        ]
+      }
+    },
+    {
+      "rule_id": "CPC_BN_P",
+      "description": "Grupo P: blancos + nulos no pueden superar el total de sufragantes",
+      "severity": "error",
+      "group": "P",
+      "requires_verification": true,
+      "enabled": true,
+      "status": "no_evaluable",
+      "detail": {
+        "vacios": [
+          "P.blancos",
+          "P.nulos"
+        ]
+      }
+    },
+    {
+      "rule_id": "CPC_CAND_M",
+      "description": "Grupo M: ninguna candidata puede superar el total de sufragantes",
+      "severity": "error",
+      "group": "M",
+      "requires_verification": true,
+      "enabled": true,
+      "status": "ok",
+      "detail": {
+        "exceden": {},
+        "objetivo": 300
+      }
+    },
+    {
+      "rule_id": "CPC_CAND_H",
+      "description": "Grupo H: ningún candidato puede superar el total de sufragantes",
+      "severity": "error",
+      "group": "H",
+      "requires_verification": true,
+      "enabled": true,
+      "status": "no_evaluable",
+      "detail": {
+        "vacios": [
+          "H.cand.H1",
+          "H.cand.H2",
+          "H.cand.H3",
+          "H.cand.H4",
+          "H.cand.H5",
+          "H.cand.H6"
+        ]
+      }
+    },
+    {
+      "rule_id": "CPC_CAND_P",
+      "description": "Grupo P: ninguna candidatura puede superar el total de sufragantes",
+      "severity": "error",
+      "group": "P",
+      "requires_verification": true,
+      "enabled": true,
+      "status": "no_evaluable",
+      "detail": {
+        "vacios": [
+          "P.cand.P1",
+          "P.cand.P2",
+          "P.cand.P3",
+          "P.cand.P4",
+          "P.cand.P5",
+          "P.cand.P6"
+        ]
+      }
+    },
+    {
+      "rule_id": "CPC_MAX_M",
+      "description": "Grupo M: suma de votos de candidatas + blancos + nulos <= sufragantes x votos permitidos por elector (CONFIGURAR factor según la normativa vigente)",
+      "severity": "error",
+      "group": "M",
+      "requires_verification": true,
+      "enabled": false,
+      "status": "deshabilitada"
+    },
+    {
+      "rule_id": "CPC_MAX_H",
+      "description": "Grupo H: suma de votos + blancos + nulos <= sufragantes x votos permitidos por elector (CONFIGURAR)",
+      "severity": "error",
+      "group": "H",
+      "requires_verification": true,
+      "enabled": false,
+      "status": "deshabilitada"
+    },
+    {
+      "rule_id": "CPC_MAX_P",
+      "description": "Grupo P: suma de votos + blancos + nulos <= sufragantes x votos permitidos por elector (CONFIGURAR)",
+      "severity": "error",
+      "group": "P",
+      "requires_verification": true,
+      "enabled": false,
+      "status": "deshabilitada"
+    },
+    {
+      "rule_id": "CPC_PADRON",
+      "description": "Total de sufragantes no puede superar a los electores habilitados",
+      "severity": "error",
+      "group": null,
+      "requires_verification": true,
+      "enabled": true,
+      "status": "omitida",
+      "detail": {
+        "motivo": "junta sin electores en el padrón"
+      }
+    },
+    {
+      "rule_id": "CPC_REPETIDOS",
+      "description": "Total, blancos y nulos repetidos entre páginas deben coincidir",
+      "severity": "error",
+      "group": null,
+      "requires_verification": false,
+      "enabled": true,
+      "status": "ok",
+      "detail": {
+        "nota": "sin valores repetidos"
+      }
+    }
+  ],
+  "status": "requiere_revision",
+  "digit_model": {
+    "file": "digits_cnn.onnx",
+    "sha256": "d7ef04f47e784e1f2ea2170b7eec96d21007fea8391dba9b3a738ec040a1b714",
+    "validation": "BASE - pendiente de validación con actas reales (tools/phase1_diagnostics.py)"
+  },
+  "images": {
+    "original": "p001_a1_original.png",
+    "normalized": "p001_a1_normalizada.png",
+    "diagnostic": "p001_a1_diagnostico.png"
+  },
+  "timing_s": 2.59
+}

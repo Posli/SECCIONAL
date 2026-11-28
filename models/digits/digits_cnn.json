@@ -1,0 +1,12 @@
+{
+  "modelo": "digits_cnn.onnx",
+  "sha256": "d7ef04f47e784e1f2ea2170b7eec96d21007fea8391dba9b3a738ec040a1b714",
+  "entrada": "1x28x28 float32, fondo 0, trazo 1, dígito centrado por centro de masa en caja 20x20 (formato MNIST)",
+  "salida": "logits de 10 clases (0-9); aplicar softmax",
+  "entrenamiento": "MNIST + aumentos",
+  "exactitud_test_mnist": 0.9963,
+  "epocas": 6,
+  "semilla": 2027,
+  "fecha": "2026-11-28 18:31:36",
+  "estado_validacion": "BASE - pendiente de validación con actas reales (tools/phase1_diagnostics.py)"
+}

@@ -1,0 +1,543 @@
+{
+  "campos": [
+    {
+      "dignidad": "CPCCS",
+      "campo": "total_sufragantes",
+      "esperado": "300",
+      "obtenido_raw": "300",
+      "obtenido_valor": 300,
+      "confianza": 0.97498,
+      "region": "300",
+      "flags": [
+        "celda_inferida",
+        "ubicado_por_fila_ancla",
+        "ubicado_por_fila_ancla"
+      ],
+      "resultado": "ok"
+    },
+    {
+      "dignidad": "CPCCS",
+      "campo": "M.blancos",
+      "esperado": "005",
+      "obtenido_raw": "005",
+      "obtenido_valor": 5,
+      "confianza": 0.98759,
+      "region": "005",
+      "flags": [],
+      "resultado": "ok"
+    },
+    {
+      "dignidad": "CPCCS",
+      "campo": "M.nulos",
+      "esperado": "006",
+      "obtenido_raw": "006",
+      "obtenido_valor": 6,
+      "confianza": 0.78507,
+      "region": "006",
+      "flags": [
+        "baja_confianza"
+      ],
+      "resultado": "ok"
+    },
+    {
+      "dignidad": "CPCCS",
+      "campo": "M.cand.M1",
+      "esperado": "023",
+      "obtenido_raw": "023",
+      "obtenido_valor": 23,
+      "confianza": 0.96472,
+      "region": "023",
+      "flags": [],
+      "resultado": "ok"
+    },
+    {
+      "dignidad": "CPCCS",
+      "campo": "M.cand.M2",
+      "esperado": "117",
+      "obtenido_raw": "117",
+      "obtenido_valor": 117,
+      "confianza": 0.94401,
+      "region": "17",
+      "flags": [
+        "discrepancia_metodos"
+      ],
+      "resultado": "ok"
+    },
+    {
+      "dignidad": "CPCCS",
+      "campo": "M.cand.M3",
+      "esperado": "079",
+      "obtenido_raw": "079",
+      "obtenido_valor": 79,
+      "confianza": 0.95355,
+      "region": "079",
+      "flags": [],
+      "resultado": "ok"
+    },
+    {
+      "dignidad": "CPCCS",
+      "campo": "M.cand.M4",
+      "esperado": "092",
+      "obtenido_raw": "092",
+      "obtenido_valor": 92,
+      "confianza": 0.95232,
+      "region": "092",
+      "flags": [],
+      "resultado": "ok"
+    },
+    {
+      "dignidad": "CPCCS",
+      "campo": "M.cand.M5",
+      "esperado": "156",
+      "obtenido_raw": "156",
+      "obtenido_valor": 156,
+      "confianza": 0.83173,
+      "region": "156",
+      "flags": [
+        "baja_confianza"
+      ],
+      "resultado": "ok"
+    },
+    {
+      "dignidad": "CPCCS",
+      "campo": "M.cand.M6",
+      "esperado": "090",
+      "obtenido_raw": "090",
+      "obtenido_valor": 90,
+      "confianza": 0.9737,
+      "region": "090",
+      "flags": [],
+      "resultado": "ok"
+    },
+    {
+      "dignidad": "CPCCS",
+      "campo": "H.blancos",
+      "esperado": null,
+      "obtenido_raw": "___",
+      "obtenido_valor": null,
+      "confianza": 1.0,
+      "region": null,
+      "flags": [
+        "campo_vacio"
+      ],
+      "resultado": "ok_vacio"
+    },
+    {
+      "dignidad": "CPCCS",
+      "campo": "H.nulos",
+      "esperado": null,
+      "obtenido_raw": "___",
+      "obtenido_valor": null,
+      "confianza": 1.0,
+      "region": null,
+      "flags": [
+        "campo_vacio"
+      ],
+      "resultado": "ok_vacio"
+    },
+    {
+      "dignidad": "CPCCS",
+      "campo": "H.cand.H1",
+      "esperado": null,
+      "obtenido_raw": "___",
+      "obtenido_valor": null,
+      "confianza": 1.0,
+      "region": null,
+      "flags": [
+        "celda_inferida",
+        "campo_vacio"
+      ],
+      "resultado": "ok_vacio"
+    },
+    {
+      "dignidad": "CPCCS",
+      "campo": "H.cand.H2",
+      "esperado": null,
+      "obtenido_raw": "___",
+      "obtenido_valor": null,
+      "confianza": 1.0,
+      "region": null,
+      "flags": [
+        "campo_vacio"
+      ],
+      "resultado": "ok_vacio"
+    },
+    {
+      "dignidad": "CPCCS",
+      "campo": "H.cand.H3",
+      "esperado": null,
+      "obtenido_raw": "___",
+      "obtenido_valor": null,
+      "confianza": 1.0,
+      "region": null,
+      "flags": [
+        "campo_vacio"
+      ],
+      "resultado": "ok_vacio"
+    },
+    {
+      "dignidad": "CPCCS",
+      "campo": "H.cand.H4",
+      "esperado": null,
+      "obtenido_raw": "___",
+      "obtenido_valor": null,
+      "confianza": 1.0,
+      "region": null,
+      "flags": [
+        "campo_vacio"
+      ],
+      "resultado": "ok_vacio"
+    },
+    {
+      "dignidad": "CPCCS",
+      "campo": "H.cand.H5",
+      "esperado": null,
+      "obtenido_raw": "___",
+      "obtenido_valor": null,
+      "confianza": 1.0,
+      "region": null,
+      "flags": [
+        "campo_vacio"
+      ],
+      "resultado": "ok_vacio"
+    },
+    {
+      "dignidad": "CPCCS",
+      "campo": "H.cand.H6",
+      "esperado": null,
+      "obtenido_raw": "___",
+      "obtenido_valor": null,
+      "confianza": 1.0,
+      "region": null,
+      "flags": [
+        "campo_vacio"
+      ],
+      "resultado": "ok_vacio"
+    },
+    {
+      "dignidad": "CPCCS",
+      "campo": "P.blancos",
+      "esperado": null,
+      "obtenido_raw": "___",
+      "obtenido_valor": null,
+      "confianza": 1.0,
+      "region": null,
+      "flags": [
+        "campo_vacio"
+      ],
+      "resultado": "ok_vacio"
+    },
+    {
+      "dignidad": "CPCCS",
+      "campo": "P.nulos",
+      "esperado": null,
+      "obtenido_raw": "___",
+      "obtenido_valor": null,
+      "confianza": 1.0,
+      "region": null,
+      "flags": [
+        "campo_vacio"
+      ],
+      "resultado": "ok_vacio"
+    },
+    {
+      "dignidad": "CPCCS",
+      "campo": "P.cand.P1",
+      "esperado": null,
+      "obtenido_raw": "___",
+      "obtenido_valor": null,
+      "confianza": 1.0,
+      "region": null,
+      "flags": [
+        "campo_vacio"
+      ],
+      "resultado": "ok_vacio"
+    },
+    {
+      "dignidad": "CPCCS",
+      "campo": "P.cand.P2",
+      "esperado": null,
+      "obtenido_raw": "___",
+      "obtenido_valor": null,
+      "confianza": 1.0,
+      "region": null,
+      "flags": [
+        "campo_vacio"
+      ],
+      "resultado": "ok_vacio"
+    },
+    {
+      "dignidad": "CPCCS",
+      "campo": "P.cand.P3",
+      "esperado": null,
+      "obtenido_raw": "___",
+      "obtenido_valor": null,
+      "confianza": 1.0,
+      "region": null,
+      "flags": [
+        "campo_vacio"
+      ],
+      "resultado": "ok_vacio"
+    },
+    {
+      "dignidad": "CPCCS",
+      "campo": "P.cand.P4",
+      "esperado": null,
+      "obtenido_raw": "___",
+      "obtenido_valor": null,
+      "confianza": 1.0,
+      "region": null,
+      "flags": [
+        "campo_vacio"
+      ],
+      "resultado": "ok_vacio"
+    },
+    {
+      "dignidad": "CPCCS",
+      "campo": "P.cand.P5",
+      "esperado": null,
+      "obtenido_raw": "___",
+      "obtenido_valor": null,
+      "confianza": 1.0,
+      "region": null,
+      "flags": [
+        "campo_vacio"
+      ],
+      "resultado": "ok_vacio"
+    },
+    {
+      "dignidad": "CPCCS",
+      "campo": "P.cand.P6",
+      "esperado": null,
+      "obtenido_raw": "___",
+      "obtenido_valor": null,
+      "confianza": 1.0,
+      "region": null,
+      "flags": [
+        "campo_vacio"
+      ],
+      "resultado": "ok_vacio"
+    },
+    {
+      "dignidad": "ALCALDE",
+      "campo": "total_sufragantes",
+      "esperado": "300",
+      "obtenido_raw": "300",
+      "obtenido_valor": 300,
+      "confianza": 0.97684,
+      "region": "300",
+      "flags": [],
+      "resultado": "ok"
+    },
+    {
+      "dignidad": "ALCALDE",
+      "campo": "UNICO.blancos",
+      "esperado": "007",
+      "obtenido_raw": "007",
+      "obtenido_valor": 7,
+      "confianza": 0.95075,
+      "region": "007",
+      "flags": [],
+      "resultado": "ok"
+    },
+    {
+      "dignidad": "ALCALDE",
+      "campo": "UNICO.nulos",
+      "esperado": "008",
+      "obtenido_raw": "008",
+      "obtenido_valor": 8,
+      "confianza": 0.95185,
+      "region": "008",
+      "flags": [],
+      "resultado": "ok"
+    },
+    {
+      "dignidad": "ALCALDE",
+      "campo": "UNICO.cand.A",
+      "esperado": "084",
+      "obtenido_raw": "084",
+      "obtenido_valor": 84,
+      "confianza": 0.94242,
+      "region": "084",
+      "flags": [
+        "etiqueta_no_verificada"
+      ],
+      "resultado": "ok"
+    },
+    {
+      "dignidad": "ALCALDE",
+      "campo": "UNICO.cand.B",
+      "esperado": "010",
+      "obtenido_raw": "010",
+      "obtenido_valor": 10,
+      "confianza": 0.97813,
+      "region": "010",
+      "flags": [
+        "etiqueta_no_verificada"
+      ],
+      "resultado": "ok"
+    },
+    {
+      "dignidad": "ALCALDE",
+      "campo": "UNICO.cand.C",
+      "esperado": "016",
+      "obtenido_raw": "016",
+      "obtenido_valor": 16,
+      "confianza": 0.81812,
+      "region": "016",
+      "flags": [
+        "baja_confianza",
+        "etiqueta_no_verificada"
+      ],
+      "resultado": "ok"
+    },
+    {
+      "dignidad": "ALCALDE",
+      "campo": "UNICO.cand.D",
+      "esperado": "045",
+      "obtenido_raw": "045",
+      "obtenido_valor": 45,
+      "confianza": 0.98058,
+      "region": "045",
+      "flags": [
+        "etiqueta_no_verificada"
+      ],
+      "resultado": "ok"
+    },
+    {
+      "dignidad": "ALCALDE",
+      "campo": "UNICO.cand.E",
+      "esperado": "042",
+      "obtenido_raw": "042",
+      "obtenido_valor": 42,
+      "confianza": 0.95469,
+      "region": "042",
+      "flags": [
+        "etiqueta_no_verificada"
+      ],
+      "resultado": "ok"
+    },
+    {
+      "dignidad": "ALCALDE",
+      "campo": "UNICO.cand.F",
+      "esperado": "088",
+      "obtenido_raw": "088",
+      "obtenido_valor": 88,
+      "confianza": 0.95597,
+      "region": "088",
+      "flags": [
+        "etiqueta_no_verificada"
+      ],
+      "resultado": "ok"
+    }
+  ],
+  "digitos": {
+    "total": 54,
+    "ok": 54
+  },
+  "ident": [
+    {
+      "dignidad": "CPCCS",
+      "campo": "provincia",
+      "esperado": "PICHINCHA",
+      "obtenido": "PICHINCHA",
+      "ok": true
+    },
+    {
+      "dignidad": "CPCCS",
+      "campo": "canton",
+      "esperado": "QUITO",
+      "obtenido": "QUITO",
+      "ok": true
+    },
+    {
+      "dignidad": "CPCCS",
+      "campo": "circunscripcion",
+      "esperado": "CIRCUNSCRIPCION 1 NORTE",
+      "obtenido": "CIRCUNSCRIPCION 1 NORTE",
+      "ok": true
+    },
+    {
+      "dignidad": "CPCCS",
+      "campo": "parroquia",
+      "esperado": "IÑAQUITO",
+      "obtenido": "INAQUITO",
+      "ok": true
+    },
+    {
+      "dignidad": "CPCCS",
+      "campo": "zona",
+      "esperado": "LA CAROLINA",
+      "obtenido": "LA CAROLINA",
+      "ok": true
+    },
+    {
+      "dignidad": "CPCCS",
+      "campo": "junta",
+      "esperado": "001 FEMENINO",
+      "obtenido": "001FEMENINO",
+      "ok": true
+    },
+    {
+      "dignidad": "CPCCS",
+      "campo": "codigo_acta",
+      "esperado": "012345678",
+      "obtenido": "012345678",
+      "ok": true
+    },
+    {
+      "dignidad": "ALCALDE",
+      "campo": "provincia",
+      "esperado": "PICHINCHA",
+      "obtenido": "PICHINCHA",
+      "ok": true
+    },
+    {
+      "dignidad": "ALCALDE",
+      "campo": "canton",
+      "esperado": "QUITO",
+      "obtenido": "QUITO",
+      "ok": true
+    },
+    {
+      "dignidad": "ALCALDE",
+      "campo": "circunscripcion",
+      "esperado": "CIRCUNSCRIPCION 1 NORTE",
+      "obtenido": "CIRCUNSCRIPCION1NORTE",
+      "ok": true
+    },
+    {
+      "dignidad": "ALCALDE",
+      "campo": "parroquia",
+      "esperado": "IÑAQUITO",
+      "obtenido": "INAQUITO",
+      "ok": true
+    },
+    {
+      "dignidad": "ALCALDE",
+      "campo": "zona",
+      "esperado": "LA CAROLINA",
+      "obtenido": "LA CAROLINA",
+      "ok": true
+    },
+    {
+      "dignidad": "ALCALDE",
+      "campo": "junta",
+      "esperado": "001 FEMENINO",
+      "obtenido": "001FEMENINO",
+      "ok": true
+    },
+    {
+      "dignidad": "ALCALDE",
+      "campo": "codigo_acta",
+      "esperado": "012345678",
+      "obtenido": "012345678",
+      "ok": true
+    }
+  ],
+  "region": {
+    "total": 18,
+    "ok": 17,
+    "error": 1
+  }
+}

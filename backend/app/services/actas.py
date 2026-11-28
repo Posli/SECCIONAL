@@ -1,0 +1,367 @@
+"""Lógica central de actas: registro de resultados del OCR, agrupación multipágina,
+duplicados, validación, revisión y confirmación.
+
+Reglas de integridad:
+- Una página duplicada nunca aporta campos (no se cuenta dos veces).
+- Total, blancos y nulos repetidos entre páginas se comparan; si difieren, el acta va a revisión.
+- Ningún valor se modifica automáticamente; solo la persona revisora confirma o corrige.
+- Solo las actas confirmadas entran al consolidado.
+"""
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Optional
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from ocr.validation import evaluate, summarize
+
+from ..models import Acta, Campo, Candidato, Dignidad, Documento, GrupoElectoral, HistorialCampo, Junta, Pagina
+from .common import audit, compact, genero_code, junta_num, norm, similar
+from .engine import template_for
+
+SHARED_KINDS = {"total_sufragantes", "blancos", "nulos"}
+
+
+# ----------------------------------------------------------------------------- catálogo
+
+def ensure_dignidad(db: Session, proceso_id: int, codigo: str) -> Dignidad:
+    d = db.scalar(select(Dignidad).where(Dignidad.proceso_id == proceso_id, Dignidad.codigo == codigo))
+    if d:
+        return d
+    t = template_for(codigo)
+    d = Dignidad(proceso_id=proceso_id, codigo=codigo, nombre=t.dignidad_nombre if t else codigo,
+                 tipo=t.tipo_eleccion if t else "unipersonal", plantilla_id=t.id if t else None,
+                 ambito="nacional" if t and t.tipo_eleccion == "pluripersonal" else "canton")
+    db.add(d)
+    db.flush()
+    for i, g in enumerate(t.groups if t else []):
+        db.add(GrupoElectoral(dignidad_id=d.id, codigo=g.code, nombre=g.name, orden=i))
+    audit(db, "dignidad", d.id, "creada_automaticamente", {"codigo": codigo})
+    return d
+
+
+def find_junta(db: Session, proceso_id: int, ident: dict) -> Optional[Junta]:
+    num = junta_num(ident.get("junta"))
+    gen = genero_code(ident.get("genero"))
+    if not num:
+        return None
+    q = select(Junta).where(Junta.proceso_id == proceso_id, Junta.numero == num)
+    if gen:
+        q = q.where(Junta.genero == gen)
+    best, score = None, 0.0
+    for j in db.scalars(q):
+        s = (similar(j.provincia, ident.get("provincia")) + similar(j.canton, ident.get("canton")) +
+             2 * similar(j.parroquia, ident.get("parroquia")) +
+             (similar(j.zona, ident.get("zona")) if j.zona and ident.get("zona") else 0.8)) / 5
+        if s > score:
+            best, score = j, s
+    return best if score >= 0.85 else None
+
+
+def match_candidato(db: Session, acta: Acta, grupo: Optional[str], etiqueta: Optional[str]) -> Optional[Candidato]:
+    if not etiqueta or not acta.dignidad_id:
+        return None
+    cands = db.scalars(select(Candidato).where(Candidato.dignidad_id == acta.dignidad_id,
+                                               Candidato.grupo_codigo == (grupo or "UNICO"),
+                                               Candidato.etiqueta == etiqueta)).all()
+    for c in cands:  # el ámbito territorial debe coincidir (p. ej. la lista A de Quito no es la de Guayaquil)
+        ok = all(not getattr(c, f) or compact(getattr(c, f)) == compact(getattr(acta, f))
+                 for f in ("provincia", "canton", "circunscripcion", "parroquia"))
+        if ok:
+            return c
+    return None
+
+
+# ----------------------------------------------------------------------------- registro
+
+def _acta_key(dig: str, ident: dict) -> Optional[str]:
+    parts = [ident.get("provincia"), ident.get("canton"), ident.get("parroquia"), ident.get("junta"), ident.get("genero")]
+    if not all(parts):
+        return None
+    return "|".join([dig, compact(ident["provincia"]), compact(ident["canton"]), compact(ident["parroquia"]),
+                     compact(ident.get("zona")), ident["junta"], ident["genero"]])
+
+
+def register_result(db: Session, doc: Documento, data: dict) -> Pagina:
+    pag = Pagina(documento_id=doc.id, page_index=data.get("page_index", 0), sub_index=data.get("sub_index", 0))
+    db.add(pag)
+    if data.get("status") == "error":
+        pag.estado, pag.error = "error", data.get("error")
+        db.flush()
+        return pag
+    imgs = data.get("images", {})
+    pag.imagen_original, pag.imagen_normalizada, pag.imagen_diagnostico = (imgs.get("original"), imgs.get("normalized"),
+                                                                           imgs.get("diagnostic"))
+    pag.resultado_json = data.get("_json_path")
+    pag.plantilla_id = data["template"]["id"]
+    pag.dignidad_codigo = data["template"]["dignidad"]
+    pag.confianza_plantilla = data["template"]["ranking"][0]["score"]
+    pag.rotacion = data.get("rotation", 0)
+    pag.flags = data.get("flags", [])
+    page = data.get("page") or {}
+    pag.pagina_num, pag.paginas_total = page.get("page"), page.get("total")
+    pag.codigo_acta = data.get("acta_code")
+    raw = {k: (v or {}).get("value") for k, v in data.get("ident", {}).items()}
+    ident = {"provincia": raw.get("provincia"), "canton": raw.get("canton"), "circunscripcion": raw.get("circunscripcion"),
+             "parroquia": raw.get("parroquia"), "zona": raw.get("zona"), "junta": data.get("junta_numero"),
+             "genero": data.get("genero")}
+    pag.ident = ident
+    pag.estado = data.get("status", "procesada")
+    db.flush()
+    assign_to_acta(db, doc.proceso_id, pag, data.get("numeric", []))
+    return pag
+
+
+def assign_to_acta(db: Session, proceso_id: int, pag: Pagina, numeric: list[dict]) -> Acta:
+    dig = ensure_dignidad(db, proceso_id, pag.dignidad_codigo)
+    ident = dict(pag.ident)
+    junta = find_junta(db, proceso_id, ident)
+    if junta:  # nombres canónicos del padrón
+        ident.update(provincia=junta.provincia, canton=junta.canton, parroquia=junta.parroquia, zona=junta.zona,
+                     junta=junta.numero, genero=junta.genero, circunscripcion=junta.circunscripcion or ident.get("circunscripcion"))
+    key = _acta_key(dig.codigo, ident) or f"{dig.codigo}|SIN_IDENTIFICAR|doc{pag.documento_id}|p{pag.page_index}|a{pag.sub_index}"
+    acta = db.scalar(select(Acta).where(Acta.proceso_id == proceso_id, Acta.clave == key))
+    if acta is None:
+        acta = Acta(proceso_id=proceso_id, dignidad_id=dig.id, dignidad_codigo=dig.codigo, clave=key,
+                    junta_id=junta.id if junta else None, codigo_acta=pag.codigo_acta,
+                    provincia=ident.get("provincia"), canton=ident.get("canton"),
+                    circunscripcion=ident.get("circunscripcion"), parroquia=ident.get("parroquia"),
+                    zona=ident.get("zona"), junta_numero=ident.get("junta"), genero=ident.get("genero"))
+        db.add(acta)
+        db.flush()
+    pag.acta_id = acta.id
+    # ¿página duplicada? (mismo número de página, o acta de una sola página ya registrada)
+    others = [p for p in acta.paginas if p.id != pag.id and p.estado not in ("duplicada", "error")]
+    dup = next((p for p in others if p.pagina_num == pag.pagina_num or
+                (p.pagina_num is None and pag.pagina_num is None and (pag.paginas_total or 1) == 1)), None)
+    if dup is not None:
+        pag.estado, pag.duplicada_de = "duplicada", dup.id
+        same_file = dup.documento.sha256 == pag.documento.sha256
+        prev = {c.clave: c.valor_reconocido for c in acta.campos if c.pagina_id == dup.id}
+        new = {n["key"]: n["value"] for n in numeric}
+        if not same_file and prev != new:
+            acta.incidencias = list(acta.incidencias or []) + [
+                {"code": "pagina_duplicada_con_diferencias", "pagina_id": pag.id, "duplicada_de": dup.id}]
+        audit(db, "pagina", pag.id, "duplicada", {"de": dup.id, "acta": acta.id})
+        recompute(db, acta)
+        return acta
+    for n in numeric:
+        c = Campo(acta_id=acta.id, pagina_id=pag.id, clave=n["key"], tipo=n["kind"], grupo=n.get("group"),
+                  etiqueta=n.get("label"), etiqueta_fuente=n.get("label_source"), nombre_impreso=n.get("candidate_name"),
+                  raw=n.get("raw"), valor_reconocido=n.get("value"), valor_sugerido=n.get("suggested_value"),
+                  confianza=n.get("conf") or 0.0, region_texto=n.get("region_text"), consenso=n.get("consensus"),
+                  digitos=n.get("digits", []), bbox=n.get("box_norm"), recorte=n.get("crop_path"),
+                  flags=n.get("flags", []))
+        cand = match_candidato(db, acta, c.grupo, c.etiqueta) if c.tipo == "candidato" else None
+        c.candidato_id = cand.id if cand else None
+        db.add(c)
+    db.flush()
+    db.refresh(acta)
+    recompute(db, acta)
+    return acta
+
+
+# ----------------------------------------------------------------------------- consolidación por acta
+
+def active_campos(acta: Acta) -> list[Campo]:
+    bad = {p.id for p in acta.paginas if p.estado in ("duplicada", "error")}
+    return [c for c in acta.campos if c.pagina_id not in bad]
+
+
+def values_of(acta: Acta, confirmed_only: bool) -> tuple[dict, dict]:
+    """Valores del acta por clave. Para campos repetidos entre páginas devuelve el valor solo si
+    todas las instancias coinciden; el detalle se entrega en `repeated`."""
+    by: dict[str, list[Optional[int]]] = {}
+    for c in active_campos(acta):
+        v = c.valor_confirmado if confirmed_only else (c.valor_confirmado if c.valor_confirmado is not None else c.valor_reconocido)
+        by.setdefault(c.clave, []).append(v)
+    values, repeated = {}, {}
+    for k, vs in by.items():
+        distinct = {v for v in vs}
+        values[k] = vs[0] if len(distinct) == 1 else None
+        if len(vs) > 1:
+            repeated[k] = vs
+    return values, repeated
+
+
+def rules_for(acta: Acta):
+    t = template_for(acta.dignidad_codigo, acta.dignidad.plantilla_id if acta.dignidad else None)
+    if t is None:
+        return [], False
+    cfg = (acta.dignidad.reglas_config or {}) if acta.dignidad else {}
+    rules = []
+    for r in t.rules:
+        o = cfg.get(r.id, {})
+        rules.append(r.model_copy(update={k: v for k, v in o.items() if k in ("enabled", "factor", "severity")}))
+    return rules, bool(acta.dignidad and acta.dignidad.reglas_verificadas)
+
+
+def recompute(db: Session, acta: Acta) -> None:
+    _recompute(db, acta)
+    db.flush()  # persistir estado/incidencias/validación de inmediato
+
+
+def _recompute(db: Session, acta: Acta) -> None:
+    db.flush()
+    db.refresh(acta)
+    pages = [p for p in acta.paginas if p.estado != "duplicada"]
+    inc = [i for i in (acta.incidencias or []) if i.get("code") == "pagina_duplicada_con_diferencias"]
+    totals = [p.paginas_total for p in pages if p.paginas_total]
+    expected = max(totals) if totals else (acta.dignidad.paginas_por_acta if acta.dignidad and acta.dignidad.paginas_por_acta else 1)
+    acta.paginas_esperadas = expected
+    nums = {p.pagina_num for p in pages if p.pagina_num}
+    if expected > 1:
+        missing = sorted(set(range(1, expected + 1)) - nums)
+        unnumbered = [p.id for p in pages if not p.pagina_num]
+        if missing:
+            inc.append({"code": "paginas_faltantes", "faltan": missing})
+        if unnumbered:
+            inc.append({"code": "paginas_sin_numero", "paginas": unnumbered})
+    if len({p.paginas_total for p in pages if p.paginas_total}) > 1:
+        inc.append({"code": "total_paginas_inconsistente"})
+    if acta.clave.split("|")[1] == "SIN_IDENTIFICAR":
+        inc.append({"code": "identificacion_incompleta"})
+    if acta.junta_id is None:
+        inc.append({"code": "junta_no_encontrada_en_padron"})
+    codes = {p.codigo_acta for p in pages if p.codigo_acta}
+    if len(codes) > 1:
+        inc.append({"code": "codigos_de_acta_distintos", "codigos": sorted(codes)})
+    values, repeated = values_of(acta, confirmed_only=False)
+    conflicts = {k: v for k, v in repeated.items() if len(set(v)) > 1}
+    if conflicts:
+        inc.append({"code": "valores_repetidos_distintos", "detalle": conflicts})
+    camp = active_campos(acta)
+    dup_labels = {}
+    for c in camp:
+        if c.tipo == "candidato":
+            dup_labels.setdefault(c.clave, set()).add(c.pagina_id)
+    if any(len(v) > 1 for v in dup_labels.values()):
+        inc.append({"code": "candidatura_en_varias_paginas", "claves": [k for k, v in dup_labels.items() if len(v) > 1]})
+    rules, verified = rules_for(acta)
+    electores = acta.junta.electores if acta.junta else None
+    acta.validacion = evaluate(rules, values, electores=electores, repeated=repeated, verified=verified)
+    acta.incidencias = inc
+    if acta.estado == "confirmada":
+        return
+    if any(p.estado == "error" for p in acta.paginas) and not camp:
+        acta.estado = "error_procesamiento"
+        return
+    st = summarize(acta.validacion)
+    blocking = {"paginas_faltantes", "valores_repetidos_distintos", "pagina_duplicada_con_diferencias",
+                "identificacion_incompleta", "candidatura_en_varias_paginas", "total_paginas_inconsistente"}
+    if st == "procesada" and (any(i["code"] in blocking for i in inc) or
+                              any(set(c.flags or []) - {"celda_inferida"} for c in camp)):
+        st = "requiere_revision"
+    acta.estado = st
+
+
+# ----------------------------------------------------------------------------- revisión
+
+class ReviewError(Exception):
+    pass
+
+
+def update_campo(db: Session, campo: Campo, accion: str, valor: Optional[int], motivo: Optional[str], usuario: str) -> None:
+    acta = campo.acta
+    if acta.estado == "confirmada":
+        raise ReviewError("El acta está confirmada. Reábrala para modificarla.")
+    anterior = campo.valor_confirmado
+    if accion == "confirmar":
+        v = valor if valor is not None else campo.valor_reconocido
+        if v is None:
+            raise ReviewError("No hay valor reconocido: ingrese el valor leído en el acta.")
+        campo.valor_confirmado = v
+        campo.estado_revision = "confirmado" if v == campo.valor_reconocido else "corregido"
+    elif accion == "corregir":
+        if valor is None or valor < 0 or valor > 999999:
+            raise ReviewError("Valor inválido.")
+        campo.valor_confirmado = valor
+        campo.estado_revision = "corregido" if valor != campo.valor_reconocido else "confirmado"
+    elif accion == "limpiar":
+        campo.valor_confirmado = None
+        campo.estado_revision = "pendiente"
+    else:
+        raise ReviewError("Acción desconocida.")
+    campo.revisado_por, campo.revisado_en = usuario, datetime.now()
+    db.add(HistorialCampo(campo_id=campo.id, acta_id=acta.id, clave=campo.clave, valor_anterior=anterior,
+                          valor_nuevo=campo.valor_confirmado, accion=accion, motivo=motivo, usuario=usuario))
+    db.flush()
+    recompute(db, acta)
+
+
+def confirm_acta(db: Session, acta: Acta, usuario: str, motivo: Optional[str]) -> None:
+    recompute(db, acta)
+    if not acta.dignidad or not acta.dignidad.reglas_verificadas:
+        raise ReviewError("Las reglas de validación de esta dignidad aún no han sido verificadas (módulo Dignidades).")
+    blockers = [i for i in acta.incidencias if i["code"] in (
+        "paginas_faltantes", "paginas_sin_numero", "identificacion_incompleta", "valores_repetidos_distintos",
+        "pagina_duplicada_con_diferencias", "candidatura_en_varias_paginas", "total_paginas_inconsistente")]
+    if blockers:
+        raise ReviewError("El acta tiene incidencias que impiden confirmarla: " + ", ".join(b["code"] for b in blockers))
+    pend = [c.clave for c in active_campos(acta) if c.valor_confirmado is None]
+    if pend:
+        raise ReviewError(f"Faltan {len(pend)} campos por confirmar: " + ", ".join(pend[:8]))
+    values, repeated = values_of(acta, confirmed_only=True)
+    rules, verified = rules_for(acta)
+    findings = evaluate(rules, values, electores=acta.junta.electores if acta.junta else None, repeated=repeated,
+                        verified=verified)
+    fails = [f for f in findings if f["status"] == "falla" and f["severity"] == "error"]
+    if fails and not (motivo and motivo.strip()):
+        raise ReviewError("El acta no cuadra (" + ", ".join(f["rule_id"] for f in fails) +
+                          "). Para confirmarla tal como está escrita registre una observación.")
+    acta.validacion = findings
+    acta.estado = "confirmada"
+    acta.confirmada_en, acta.confirmada_por = datetime.now(), usuario
+    acta.observacion = motivo
+    audit(db, "acta", acta.id, "confirmada", {"fallas": [f["rule_id"] for f in fails], "motivo": motivo}, usuario)
+
+
+def reopen_acta(db: Session, acta: Acta, usuario: str, motivo: Optional[str]) -> None:
+    acta.estado = "requiere_revision"
+    acta.confirmada_en = acta.confirmada_por = None
+    audit(db, "acta", acta.id, "reabierta", {"motivo": motivo}, usuario)
+    recompute(db, acta)
+
+
+def update_pagina_ident(db: Session, pag: Pagina, cambios: dict, usuario: str) -> Acta:
+    """Corrección manual de identificación / paginación: reasigna la página a su acta correcta."""
+    old_acta = pag.acta
+    if old_acta and old_acta.estado == "confirmada":
+        raise ReviewError("El acta está confirmada. Reábrala para modificarla.")
+    ident = dict(pag.ident or {})
+    for k in ("provincia", "canton", "circunscripcion", "parroquia", "zona"):
+        if k in cambios:
+            ident[k] = cambios[k] or None
+    if "junta" in cambios:
+        ident["junta"] = junta_num(cambios["junta"])
+    if "genero" in cambios:
+        ident["genero"] = genero_code(cambios["genero"])
+    pag.ident = ident
+    for k in ("pagina_num", "paginas_total"):
+        if k in cambios:
+            setattr(pag, k, int(cambios[k]) if cambios[k] not in (None, "") else None)
+    if "dignidad_codigo" in cambios and cambios["dignidad_codigo"]:
+        pag.dignidad_codigo = cambios["dignidad_codigo"]
+    campos = [c for c in (old_acta.campos if old_acta else []) if c.pagina_id == pag.id]
+    numeric = [{"key": c.clave, "kind": c.tipo, "group": c.grupo, "label": c.etiqueta, "label_source": c.etiqueta_fuente,
+                "candidate_name": c.nombre_impreso, "raw": c.raw, "value": c.valor_reconocido,
+                "suggested_value": c.valor_sugerido, "conf": c.confianza, "region_text": c.region_texto,
+                "consensus": c.consenso, "digits": c.digitos, "box_norm": c.bbox, "crop_path": c.recorte,
+                "flags": c.flags} for c in campos]
+    if pag.estado == "duplicada":
+        pag.estado, pag.duplicada_de = "procesada", None
+    for c in campos:
+        db.delete(c)
+    pag.acta_id = None
+    db.flush()
+    audit(db, "pagina", pag.id, "identificacion_corregida", cambios, usuario)
+    new = assign_to_acta(db, pag.documento.proceso_id, pag, numeric)
+    if old_acta and old_acta.id != new.id:
+        db.refresh(old_acta)
+        if not old_acta.paginas:
+            db.delete(old_acta)
+        else:
+            recompute(db, old_acta)
+    return new

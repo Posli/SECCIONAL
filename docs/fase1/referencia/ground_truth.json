@@ -1,0 +1,28 @@
+{
+  "descripcion": "Transcripción manual (lectura humana) del documento de referencia actas.pdf. Se usa para medir la precisión del reconocimiento. null = casilla vacía en el documento (no es cero).",
+  "documento": "actas.pdf",
+  "actas": [
+    {
+      "dignidad": "ALCALDE",
+      "ident": {"provincia": "PICHINCHA", "canton": "QUITO", "circunscripcion": "CIRCUNSCRIPCION 1 NORTE", "parroquia": "IÑAQUITO", "zona": "LA CAROLINA", "junta": "001 FEMENINO", "codigo_acta": "012345678"},
+      "valores": {
+        "total_sufragantes": "300", "UNICO.blancos": "007", "UNICO.nulos": "008",
+        "UNICO.cand.A": "084", "UNICO.cand.B": "010", "UNICO.cand.C": "016",
+        "UNICO.cand.D": "045", "UNICO.cand.E": "042", "UNICO.cand.F": "088"
+      }
+    },
+    {
+      "dignidad": "CPCCS",
+      "ident": {"provincia": "PICHINCHA", "canton": "QUITO", "circunscripcion": "CIRCUNSCRIPCION 1 NORTE", "parroquia": "IÑAQUITO", "zona": "LA CAROLINA", "junta": "001 FEMENINO", "codigo_acta": "012345678"},
+      "valores": {
+        "total_sufragantes": "300",
+        "M.blancos": "005", "M.nulos": "006",
+        "M.cand.M1": "023", "M.cand.M2": "117", "M.cand.M3": "079", "M.cand.M4": "092", "M.cand.M5": "156", "M.cand.M6": "090",
+        "H.blancos": null, "H.nulos": null,
+        "H.cand.H1": null, "H.cand.H2": null, "H.cand.H3": null, "H.cand.H4": null, "H.cand.H5": null, "H.cand.H6": null,
+        "P.blancos": null, "P.nulos": null,
+        "P.cand.P1": null, "P.cand.P2": null, "P.cand.P3": null, "P.cand.P4": null, "P.cand.P5": null, "P.cand.P6": null
+      }
+    }
+  ]
+}

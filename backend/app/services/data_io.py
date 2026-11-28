@@ -1,0 +1,330 @@
+"""Importación (padrón de juntas, candidatos), consolidación, reportes Excel y respaldo."""
+from __future__ import annotations
+
+import csv
+import io
+import shutil
+import zipfile
+from collections import defaultdict
+from datetime import datetime
+from pathlib import Path
+from typing import Iterable
+
+from openpyxl import Workbook, load_workbook
+from openpyxl.styles import Font, PatternFill
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from ..config import settings
+from ..models import Acta, Candidato, Dignidad, HistorialCampo, Junta, Organizacion, Pagina
+from .actas import active_campos, values_of
+from .common import compact, genero_code, junta_num, norm
+
+
+# ----------------------------------------------------------------------------- lectura de tablas
+
+def read_table(filename: str, content: bytes) -> list[dict]:
+    """Lee CSV (coma o punto y coma) o XLSX; devuelve filas con encabezados normalizados."""
+    rows: list[dict] = []
+    if filename.lower().endswith((".xlsx", ".xlsm")):
+        wb = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
+        ws = wb.active
+        it = ws.iter_rows(values_only=True)
+        head = [norm(str(h or "")).lower().replace(" ", "_") for h in next(it)]
+        for r in it:
+            if any(v not in (None, "") for v in r):
+                rows.append({h: ("" if v is None else str(v).strip()) for h, v in zip(head, r)})
+    else:
+        text = content.decode("utf-8-sig", errors="replace")
+        dialect = csv.Sniffer().sniff(text[:4096], delimiters=",;\t")
+        rd = csv.reader(io.StringIO(text), dialect)
+        head = [norm(h).lower().replace(" ", "_") for h in next(rd)]
+        for r in rd:
+            if any(v.strip() for v in r):
+                rows.append({h: v.strip() for h, v in zip(head, r)})
+    return rows
+
+
+def _get(r: dict, *names: str) -> str:
+    for n in names:
+        if r.get(n):
+            return r[n]
+    return ""
+
+
+def import_juntas(db: Session, proceso_id: int, rows: list[dict]) -> dict:
+    """Columnas: provincia, canton, circunscripcion, parroquia, zona, junta, genero, electores,
+    dignidades (separadas por coma o punto y coma, p.ej. ALCALDE;CPCCS)."""
+    creadas = actualizadas = 0
+    errores = []
+    for i, r in enumerate(rows, start=2):
+        prov, cant, parr = _get(r, "provincia"), _get(r, "canton"), _get(r, "parroquia")
+        num, gen = junta_num(_get(r, "junta", "numero", "jrv")), genero_code(_get(r, "genero", "sexo"))
+        if not (prov and cant and parr and num and gen):
+            errores.append({"fila": i, "error": "faltan provincia/cantón/parroquia/junta/género"})
+            continue
+        zona = _get(r, "zona")
+        elect = _get(r, "electores", "electores_habilitados")
+        digs = [d.strip().upper() for d in _get(r, "dignidades", "dignidades_esperadas").replace(";", ",").split(",") if d.strip()]
+        j = db.scalar(select(Junta).where(Junta.proceso_id == proceso_id, Junta.provincia == prov.upper(),
+                                          Junta.canton == cant.upper(), Junta.parroquia == parr.upper(),
+                                          Junta.zona == zona.upper(), Junta.numero == num, Junta.genero == gen))
+        if j is None:
+            j = Junta(proceso_id=proceso_id, provincia=prov.upper(), canton=cant.upper(), parroquia=parr.upper(),
+                      zona=zona.upper(), numero=num, genero=gen)
+            db.add(j)
+            creadas += 1
+        else:
+            actualizadas += 1
+        j.circunscripcion = _get(r, "circunscripcion").upper() or None
+        j.electores = int(float(elect)) if elect else None
+        j.dignidades_esperadas = digs
+    db.flush()
+    return {"creadas": creadas, "actualizadas": actualizadas, "errores": errores}
+
+
+def import_candidatos(db: Session, proceso_id: int, rows: list[dict]) -> dict:
+    """Columnas: dignidad, grupo (UNICO/M/H/P...), etiqueta (A, M1...), nombre, organizacion,
+    lista, provincia, canton, circunscripcion, parroquia (ámbito; vacío = todo el país)."""
+    n = 0
+    errores = []
+    for i, r in enumerate(rows, start=2):
+        dig = db.scalar(select(Dignidad).where(Dignidad.proceso_id == proceso_id,
+                                               Dignidad.codigo == _get(r, "dignidad").upper()))
+        if dig is None or not _get(r, "etiqueta") or not _get(r, "nombre"):
+            errores.append({"fila": i, "error": "dignidad inexistente o falta etiqueta/nombre"})
+            continue
+        org = None
+        oname = _get(r, "organizacion", "partido", "movimiento")
+        if oname:
+            org = db.scalar(select(Organizacion).where(Organizacion.proceso_id == proceso_id, Organizacion.nombre == oname))
+            if org is None:
+                org = Organizacion(proceso_id=proceso_id, nombre=oname, lista=_get(r, "lista") or None,
+                                   siglas=_get(r, "siglas") or None)
+                db.add(org)
+                db.flush()
+        db.add(Candidato(proceso_id=proceso_id, dignidad_id=dig.id, grupo_codigo=(_get(r, "grupo") or "UNICO").upper(),
+                         etiqueta=_get(r, "etiqueta").upper(), nombre=_get(r, "nombre"),
+                         organizacion_id=org.id if org else None,
+                         provincia=_get(r, "provincia").upper() or None, canton=_get(r, "canton").upper() or None,
+                         circunscripcion=_get(r, "circunscripcion").upper() or None,
+                         parroquia=_get(r, "parroquia").upper() or None, orden=i))
+        n += 1
+    db.flush()
+    return {"creados": n, "errores": errores}
+
+
+# ----------------------------------------------------------------------------- consolidación
+
+def dashboard(db: Session, proceso_id: int, dignidad_id: int | None = None, filtros: dict | None = None) -> dict:
+    """Indicadores por dignidad. Solo las actas CONFIRMADAS aportan votos. Los sufragantes nunca se
+    suman entre dignidades (cada dignidad se reporta por separado)."""
+    filtros = filtros or {}
+    out = []
+    digs = db.scalars(select(Dignidad).where(Dignidad.proceso_id == proceso_id).order_by(Dignidad.orden, Dignidad.id)).all()
+    juntas = db.scalars(select(Junta).where(Junta.proceso_id == proceso_id)).all()
+    for k in ("provincia", "canton", "parroquia"):
+        if filtros.get(k):
+            juntas = [j for j in juntas if compact(getattr(j, k)) == compact(filtros[k])]
+    for d in digs:
+        if dignidad_id and d.id != dignidad_id:
+            continue
+        exp = [j for j in juntas if d.codigo in (j.dignidades_esperadas or [])]
+        actas = db.scalars(select(Acta).where(Acta.proceso_id == proceso_id, Acta.dignidad_id == d.id)).all()
+        for k in ("provincia", "canton", "parroquia"):
+            if filtros.get(k):
+                actas = [a for a in actas if compact(getattr(a, k)) == compact(filtros[k])]
+        est = defaultdict(int)
+        for a in actas:
+            est[a.estado] += 1
+        recibidas_juntas = {a.junta_id for a in actas if a.junta_id}
+        conf = [a for a in actas if a.estado == "confirmada"]
+        cand_tot: dict[str, int] = defaultdict(int)
+        grupos: dict[str, dict] = defaultdict(lambda: {"blancos": 0, "nulos": 0, "candidatos": 0})
+        sufr = 0
+        electores_conf = 0
+        for a in conf:
+            vals, _ = values_of(a, confirmed_only=True)
+            sufr += vals.get("total_sufragantes") or 0
+            electores_conf += (a.junta.electores or 0) if a.junta else 0
+            for k, v in vals.items():
+                if v is None:
+                    continue
+                parts = k.split(".")
+                if len(parts) == 2:
+                    grupos[parts[0]][parts[1]] += v
+                elif len(parts) == 3:
+                    grupos[parts[0]]["candidatos"] += v
+                    cand_tot[k] += v
+        # nombres y organizaciones de candidatos
+        cands = db.scalars(select(Candidato).where(Candidato.dignidad_id == d.id)).all()
+        by_label = defaultdict(list)
+        for c in cands:
+            by_label[f"{c.grupo_codigo}.cand.{c.etiqueta}"].append(c)
+        resultados = []
+        por_org: dict[str, int] = defaultdict(int)
+        for k, v in sorted(cand_tot.items(), key=lambda kv: -kv[1]):
+            cs = by_label.get(k, [])
+            nombre = cs[0].nombre if len(cs) == 1 else (f"{len(cs)} candidaturas (por circunscripción)" if cs else None)
+            org = cs[0].organizacion.nombre if len(cs) == 1 and cs[0].organizacion else None
+            resultados.append({"clave": k, "grupo": k.split(".")[0], "etiqueta": k.split(".")[2], "nombre": nombre,
+                               "organizacion": org, "votos": v})
+            if org:
+                por_org[org] += v
+        esperadas = len(exp)
+        out.append({
+            "dignidad_id": d.id, "codigo": d.codigo, "nombre": d.nombre, "tipo": d.tipo,
+            "reglas_verificadas": d.reglas_verificadas,
+            "actas_esperadas": esperadas, "actas_recibidas": len(actas), "juntas_con_acta": len(recibidas_juntas),
+            "actas_confirmadas": len(conf), "actas_faltantes": max(0, esperadas - len(recibidas_juntas)) if esperadas else None,
+            "actas_inconsistentes": est["inconsistente"], "actas_pendientes_revision": est["requiere_revision"] + est["procesada"],
+            "actas_error": est["error_procesamiento"], "por_estado": dict(est),
+            "avance": round(len(conf) / esperadas, 4) if esperadas else None,
+            "electores_habilitados": sum(j.electores or 0 for j in exp),
+            "electores_actas_confirmadas": electores_conf,
+            "sufragantes": sufr,
+            "grupos": [{"grupo": g, **v, "validos": v["candidatos"] if d.tipo == "unipersonal" else None} for g, v in grupos.items()],
+            "votos_validos": sum(v["candidatos"] for v in grupos.values()) if d.tipo == "unipersonal" else None,
+            "resultados": resultados,
+            "por_organizacion": [{"organizacion": k, "votos": v} for k, v in sorted(por_org.items(), key=lambda kv: -kv[1])],
+        })
+    return {"dignidades": out, "generado": datetime.now().isoformat(timespec="seconds")}
+
+
+def faltantes(db: Session, proceso_id: int) -> list[dict]:
+    rows = []
+    actas = db.scalars(select(Acta).where(Acta.proceso_id == proceso_id)).all()
+    recibidas = {(a.dignidad_codigo, a.junta_id) for a in actas if a.junta_id}
+    for j in db.scalars(select(Junta).where(Junta.proceso_id == proceso_id)):
+        for dcode in j.dignidades_esperadas or []:
+            if (dcode, j.id) not in recibidas:
+                rows.append({"dignidad": dcode, "provincia": j.provincia, "canton": j.canton, "parroquia": j.parroquia,
+                             "zona": j.zona, "junta": j.numero, "genero": j.genero, "electores": j.electores})
+    return rows
+
+
+# ----------------------------------------------------------------------------- Excel
+
+def _sheet(wb: Workbook, title: str, header: list[str], rows: Iterable[list]) -> None:
+    ws = wb.create_sheet(title[:31])
+    ws.append(header)
+    for c in ws[1]:
+        c.font = Font(bold=True, color="FFFFFF")
+        c.fill = PatternFill("solid", fgColor="1D4ED8")
+    for r in rows:
+        ws.append(r)
+    for col in ws.columns:
+        ws.column_dimensions[col[0].column_letter].width = min(45, max(10, max(len(str(c.value or "")) for c in col) + 2))
+    ws.freeze_panes = "A2"
+
+
+def report_xlsx(db: Session, proceso_id: int, tipo: str) -> bytes:
+    wb = Workbook()
+    wb.remove(wb.active)
+    dash = dashboard(db, proceso_id)
+    if tipo in ("consolidado", "dignidad"):
+        _sheet(wb, "Resumen por dignidad",
+               ["Dignidad", "Tipo", "Esperadas", "Recibidas", "Confirmadas", "Faltantes", "Inconsistentes",
+                "Pendientes revisión", "Avance", "Electores habilitados", "Sufragantes (confirmadas)", "Votos válidos"],
+               [[d["nombre"], d["tipo"], d["actas_esperadas"], d["actas_recibidas"], d["actas_confirmadas"],
+                 d["actas_faltantes"], d["actas_inconsistentes"], d["actas_pendientes_revision"], d["avance"],
+                 d["electores_habilitados"], d["sufragantes"], d["votos_validos"]] for d in dash["dignidades"]])
+        _sheet(wb, "Blancos y nulos por grupo", ["Dignidad", "Grupo", "Votos candidatos", "Blancos", "Nulos"],
+               [[d["nombre"], g["grupo"], g["candidatos"], g["blancos"], g["nulos"]] for d in dash["dignidades"] for g in d["grupos"]])
+    if tipo in ("consolidado", "candidato", "dignidad"):
+        _sheet(wb, "Resultados por candidato", ["Dignidad", "Grupo", "Etiqueta", "Candidato", "Organización", "Votos"],
+               [[d["nombre"], r["grupo"], r["etiqueta"], r["nombre"], r["organizacion"], r["votos"]]
+                for d in dash["dignidades"] for r in d["resultados"]])
+        _sheet(wb, "Resultados por organización", ["Dignidad", "Organización", "Votos"],
+               [[d["nombre"], o["organizacion"], o["votos"]] for d in dash["dignidades"] for o in d["por_organizacion"]])
+    if tipo in ("consolidado", "junta"):
+        rows = []
+        for a in db.scalars(select(Acta).where(Acta.proceso_id == proceso_id).order_by(Acta.dignidad_codigo, Acta.provincia,
+                                                                                         Acta.canton, Acta.parroquia, Acta.junta_numero)):
+            vals, _ = values_of(a, confirmed_only=a.estado == "confirmada")
+            for k, v in sorted(vals.items()):
+                rows.append([a.id, a.dignidad_codigo, a.provincia, a.canton, a.parroquia, a.zona, a.junta_numero, a.genero,
+                             a.estado, k, v, "confirmado" if a.estado == "confirmada" else "preliminar (no consolidado)"])
+        _sheet(wb, "Resultados por junta", ["Acta", "Dignidad", "Provincia", "Cantón", "Parroquia", "Zona", "Junta", "Género",
+                                            "Estado", "Campo", "Valor", "Tipo de valor"], rows)
+    if tipo in ("consolidado", "faltantes"):
+        f = faltantes(db, proceso_id)
+        _sheet(wb, "Actas faltantes", ["Dignidad", "Provincia", "Cantón", "Parroquia", "Zona", "Junta", "Género", "Electores"],
+               [[r["dignidad"], r["provincia"], r["canton"], r["parroquia"], r["zona"], r["junta"], r["genero"], r["electores"]] for r in f])
+    if tipo in ("consolidado", "inconsistentes"):
+        rows = []
+        for a in db.scalars(select(Acta).where(Acta.proceso_id == proceso_id, Acta.estado.in_(("inconsistente", "requiere_revision", "error_procesamiento")))):
+            fails = [f"{x['rule_id']}: {x.get('detail')}" for x in a.validacion or [] if x["status"] == "falla"]
+            rows.append([a.id, a.dignidad_codigo, a.provincia, a.canton, a.parroquia, a.junta_numero, a.genero, a.estado,
+                         "; ".join(fails), "; ".join(i["code"] for i in a.incidencias or [])])
+        _sheet(wb, "Actas inconsistentes", ["Acta", "Dignidad", "Provincia", "Cantón", "Parroquia", "Junta", "Género", "Estado",
+                                            "Reglas fallidas", "Incidencias"], rows)
+    if tipo in ("consolidado", "historial"):
+        rows = []
+        for h in db.scalars(select(HistorialCampo).order_by(HistorialCampo.fecha)):
+            a = db.get(Acta, h.acta_id)
+            if a is None or a.proceso_id != proceso_id:
+                continue
+            rows.append([h.fecha.isoformat(timespec="seconds"), h.usuario, a.id, a.dignidad_codigo, a.junta_numero,
+                         h.clave, h.valor_anterior, h.valor_nuevo, h.accion, h.motivo])
+        _sheet(wb, "Historial de correcciones", ["Fecha", "Usuario", "Acta", "Dignidad", "Junta", "Campo", "Anterior", "Nuevo",
+                                                  "Acción", "Motivo"], rows)
+    if not wb.sheetnames:
+        _sheet(wb, "Vacío", ["Sin datos"], [])
+    bio = io.BytesIO()
+    wb.save(bio)
+    return bio.getvalue()
+
+
+# ----------------------------------------------------------------------------- respaldo
+
+def backup() -> Path:
+    """Copia consistente de la base SQLite + originales + imágenes procesadas en un ZIP."""
+    import sqlite3
+
+    ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+    dest = settings.backups_dir / f"respaldo_{ts}.zip"
+    tmpdb = settings.backups_dir / f"_db_{ts}.db"
+    src = sqlite3.connect(settings.db_path)
+    dst = sqlite3.connect(tmpdb)
+    src.backup(dst)
+    dst.close()
+    src.close()
+    with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as z:
+        z.write(tmpdb, "seccional.db")
+        for folder in (settings.uploads_dir, settings.processed_dir):
+            for p in folder.rglob("*"):
+                if p.is_file():
+                    z.write(p, str(p.relative_to(settings.data_dir)))
+        for p in settings.templates_dir.glob("*.json"):
+            z.write(p, f"plantillas/{p.name}")
+    tmpdb.unlink(missing_ok=True)
+    return dest
+
+
+def restore(zip_path: Path) -> None:
+    """Restaura un respaldo. Antes se crea un respaldo automático del estado actual."""
+    backup()
+    with zipfile.ZipFile(zip_path) as z:
+        names = z.namelist()
+        if "seccional.db" not in names:
+            raise ValueError("El archivo no es un respaldo válido (falta seccional.db)")
+        for n in names:
+            if n.startswith("/") or ".." in Path(n).parts:
+                raise ValueError("Respaldo con rutas no permitidas")
+        from ..db import engine
+        engine.dispose()
+        for folder in (settings.uploads_dir, settings.processed_dir):
+            shutil.rmtree(folder, ignore_errors=True)
+            folder.mkdir(parents=True, exist_ok=True)
+        for n in names:
+            if n == "seccional.db":
+                settings.db_path.write_bytes(z.read(n))
+                for ext in ("-wal", "-shm"):
+                    Path(str(settings.db_path) + ext).unlink(missing_ok=True)
+            elif n.startswith("plantillas/"):
+                (settings.templates_dir / Path(n).name).write_bytes(z.read(n))
+            elif not n.endswith("/"):
+                p = settings.data_dir / n
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_bytes(z.read(n))

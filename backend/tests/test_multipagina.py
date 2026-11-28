@@ -1,0 +1,155 @@
+"""Pruebas de la lógica de agrupación multipágina, duplicados y consolidación.
+
+Usan resultados estructurados (como los que entrega el pipeline) para ejercitar la lógica de
+negocio de forma determinista. NO son evidencia de precisión del OCR: esa se mide con
+tools/phase1_diagnostics.py sobre documentos.
+"""
+import os
+import tempfile
+
+os.environ["SECCIONAL_DATA_DIR"] = tempfile.mkdtemp(prefix="seccional_test_")
+
+import pytest  # noqa: E402
+
+from app.db import SessionLocal, init_db  # noqa: E402
+from app.models import Acta, Documento, Proceso  # noqa: E402
+from app.services import actas as svc  # noqa: E402
+from app.services.data_io import dashboard, import_juntas  # noqa: E402
+
+
+def num(key, kind, value, group=None, label=None):
+    return {"key": key, "kind": kind, "group": group, "label": label, "label_source": "ocr", "raw": f"{value:03d}" if value is not None else "___",
+            "value": value, "suggested_value": value, "conf": 0.99, "digits": [], "box_norm": [0, 0, 0.1, 0.1], "flags": []}
+
+
+def result(dignidad, tpl, junta="001", page=None, total=None, numeric=(), sub=0):
+    return {"status": "procesada", "page_index": 0, "sub_index": sub, "images": {}, "rotation": 0, "flags": [],
+            "template": {"id": tpl, "dignidad": dignidad, "ranking": [{"score": 0.97}]},
+            "ident": {"provincia": {"value": "PICHINCHA"}, "canton": {"value": "QUITO"}, "parroquia": {"value": "IÑAQUITO"},
+                      "zona": {"value": "LA CAROLINA"}, "circunscripcion": {"value": "CIRCUNSCRIPCION 1 NORTE"}},
+            "junta_numero": junta, "genero": "F", "page": {"page": page, "total": total}, "acta_code": "012345678",
+            "numeric": list(numeric)}
+
+
+@pytest.fixture()
+def db():
+    init_db()
+    s = SessionLocal()
+    p = Proceso(nombre="test", activo=True)
+    s.add(p)
+    s.flush()
+    import_juntas(s, p.id, [{"provincia": "PICHINCHA", "canton": "QUITO", "parroquia": "IÑAQUITO", "zona": "LA CAROLINA",
+                             "junta": "1", "genero": "F", "electores": "350", "dignidades": "ALCALDE,CPCCS"}])
+    s.info["pid"] = p.id
+    yield s
+    s.rollback()
+    s.close()
+
+
+_n = [0]
+
+
+def doc(db, name="d.pdf"):
+    _n[0] += 1
+    d = Documento(proceso_id=db.info["pid"], nombre_archivo=name, sha256=f"{_n[0]:064d}", ruta="/x")
+    db.add(d)
+    db.flush()
+    return d
+
+
+def cpccs_page(page, total, cands, total_sufr=300, blancos=5):
+    nums = [num("total_sufragantes", "total_sufragantes", total_sufr), num("M.blancos", "blancos", blancos, "M"),
+            num("M.nulos", "nulos", 6, "M")]
+    nums += [num(f"M.cand.{lab}", "candidato", v, "M", lab) for lab, v in cands]
+    return result("CPCCS", "cpccs_2027_v1", page=page, total=total, numeric=nums)
+
+
+def test_paginas_en_desorden_se_consolidan(db):
+    svc.register_result(db, doc(db), cpccs_page(2, 2, [("M7", 10), ("M8", 20)]))
+    acta = db.query(Acta).one()
+    assert any(i["code"] == "paginas_faltantes" for i in acta.incidencias)
+    svc.register_result(db, doc(db), cpccs_page(1, 2, [("M1", 23), ("M2", 117)]))
+    db.refresh(acta)
+    assert db.query(Acta).count() == 1
+    assert not any(i["code"] == "paginas_faltantes" for i in acta.incidencias)
+    vals, rep = svc.values_of(acta, confirmed_only=False)
+    assert vals["total_sufragantes"] == 300  # repetido en ambas páginas: se toma UNA vez
+    assert set(k for k in vals if ".cand." in k) == {"M.cand.M1", "M.cand.M2", "M.cand.M7", "M.cand.M8"}
+    assert rep["total_sufragantes"] == [300, 300]
+
+
+def test_pagina_faltante_impide_confirmar(db):
+    svc.register_result(db, doc(db), cpccs_page(1, 3, [("M1", 1)]))
+    acta = db.query(Acta).one()
+    acta.dignidad.reglas_verificadas = True
+    for c in acta.campos:
+        svc.update_campo(db, c, "confirmar", None, None, "t")
+    with pytest.raises(svc.ReviewError, match="paginas_faltantes"):
+        svc.confirm_acta(db, acta, "t", None)
+
+
+def test_pagina_duplicada_no_se_cuenta_dos_veces(db):
+    svc.register_result(db, doc(db), cpccs_page(1, 1, [("M1", 23)]))
+    svc.register_result(db, doc(db, "copia.pdf"), cpccs_page(1, 1, [("M1", 23)]))
+    acta = db.query(Acta).one()
+    estados = sorted(p.estado for p in acta.paginas)
+    assert estados == ["duplicada", "procesada"]
+    assert len(svc.active_campos(acta)) == 4
+
+
+def test_duplicada_con_diferencias_requiere_revision(db):
+    svc.register_result(db, doc(db), cpccs_page(1, 1, [("M1", 23)]))
+    svc.register_result(db, doc(db, "otra.jpg"), cpccs_page(1, 1, [("M1", 28)]))
+    acta = db.query(Acta).one()
+    assert any(i["code"] == "pagina_duplicada_con_diferencias" for i in acta.incidencias)
+    assert acta.estado == "requiere_revision"
+
+
+def test_valores_repetidos_distintos_se_detectan(db):
+    svc.register_result(db, doc(db), cpccs_page(1, 2, [("M1", 1)], total_sufr=300))
+    svc.register_result(db, doc(db), cpccs_page(2, 2, [("M2", 2)], total_sufr=310))
+    acta = db.query(Acta).one()
+    vals, _ = svc.values_of(acta, confirmed_only=False)
+    assert vals["total_sufragantes"] is None  # no se elige un valor arbitrario
+    assert any(i["code"] == "valores_repetidos_distintos" for i in acta.incidencias)
+
+
+def test_dignidades_de_una_misma_junta_no_se_mezclan(db):
+    svc.register_result(db, doc(db), cpccs_page(1, 1, [("M1", 23)]))
+    alc = [num("total_sufragantes", "total_sufragantes", 300), num("UNICO.blancos", "blancos", 7, "UNICO"),
+           num("UNICO.nulos", "nulos", 8, "UNICO")] + [num(f"UNICO.cand.{l}", "candidato", v, "UNICO", l)
+                                                       for l, v in zip("ABCDEF", (84, 10, 16, 45, 42, 88))]
+    svc.register_result(db, doc(db), result("ALCALDE", "alcalde_2027_v1", numeric=alc))
+    actas = db.query(Acta).order_by(Acta.dignidad_codigo).all()
+    assert [a.dignidad_codigo for a in actas] == ["ALCALDE", "CPCCS"]
+    assert all(a.junta_id is not None for a in actas)  # ambas vinculadas a la misma junta del padrón
+    a = actas[0]
+    assert next(f for f in a.validacion if f["rule_id"] == "ALC_SUMA")["status"] == "ok"
+
+
+def test_vacios_no_son_ceros_y_solo_confirmadas_consolidan(db):
+    nums = [num("total_sufragantes", "total_sufragantes", 300), num("UNICO.blancos", "blancos", None, "UNICO"),
+            num("UNICO.nulos", "nulos", 8, "UNICO"), num("UNICO.cand.A", "candidato", 292, "UNICO", "A")]
+    svc.register_result(db, doc(db), result("ALCALDE", "alcalde_2027_v1", numeric=nums))
+    acta = db.query(Acta).one()
+    f = next(f for f in acta.validacion if f["rule_id"] == "ALC_SUMA")
+    assert f["status"] == "no_evaluable"  # el vacío no se asume 0
+    d = dashboard(db, db.info["pid"])
+    alc = next(x for x in d["dignidades"] if x["codigo"] == "ALCALDE")
+    assert alc["sufragantes"] == 0 and alc["actas_confirmadas"] == 0  # nada sin confirmar entra al consolidado
+
+
+def test_sufragantes_no_se_suman_entre_dignidades(db):
+    for dig, tpl, nums in (
+        ("ALCALDE", "alcalde_2027_v1", [num("total_sufragantes", "total_sufragantes", 300), num("UNICO.blancos", "blancos", 7, "UNICO"),
+                                        num("UNICO.nulos", "nulos", 8, "UNICO"), num("UNICO.cand.A", "candidato", 285, "UNICO", "A")]),
+    ):
+        svc.register_result(db, doc(db), result(dig, tpl, numeric=nums))
+    svc.register_result(db, doc(db), cpccs_page(1, 1, [("M1", 23)]))
+    for a in db.query(Acta).all():
+        a.dignidad.reglas_verificadas = True
+        for c in svc.active_campos(a):
+            svc.update_campo(db, c, "confirmar", None, None, "t")
+        svc.confirm_acta(db, a, "t", "prueba" if a.dignidad_codigo == "CPCCS" else None)
+    d = {x["codigo"]: x for x in dashboard(db, db.info["pid"])["dignidades"]}
+    assert d["ALCALDE"]["sufragantes"] == 300 and d["CPCCS"]["sufragantes"] == 300  # por dignidad, nunca 600

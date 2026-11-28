@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Actas Seccionales 2027</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="layout">
+  <nav>
+    <div class="brand">Actas Seccionales 2027</div>
+    <div class="sub">Digitalización y consolidación · local</div>
+    <div class="sep">Proceso electoral</div>
+    <select id="proceso"></select>
+    <div class="sep">Operación</div>
+    <a href="#/carga" data-r="carga">Carga de actas</a>
+    <a href="#/revision" data-r="revision">Revisión</a>
+    <a href="#/dashboard" data-r="dashboard">Dashboard</a>
+    <a href="#/reportes" data-r="reportes">Reportes</a>
+    <div class="sep">Configuración</div>
+    <a href="#/procesos" data-r="procesos">Procesos electorales</a>
+    <a href="#/dignidades" data-r="dignidades">Dignidades y reglas</a>
+    <a href="#/catalogo" data-r="catalogo">Organizaciones y candidatos</a>
+    <a href="#/padron" data-r="padron">Padrón de juntas</a>
+    <a href="#/plantillas" data-r="plantillas">Plantillas</a>
+    <a href="#/sistema" data-r="sistema">Sistema y respaldo</a>
+    <div class="foot">
+      Usuario (para el historial)
+      <input id="usuario" placeholder="Nombre del operador">
+    </div>
+  </nav>
+  <main id="view"></main>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

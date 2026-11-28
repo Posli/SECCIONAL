@@ -1,0 +1,340 @@
+{
+  "id": "alcalde_2027_v1",
+  "version": "1.0.0",
+  "dignidad": "ALCALDE",
+  "dignidad_nombre": "Alcaldesa / Alcalde",
+  "tipo_eleccion": "unipersonal",
+  "orientation": "portrait",
+  "reference_size": [
+    1600,
+    2160
+  ],
+  "aspect_ratio": [
+    1.25,
+    1.5
+  ],
+  "classifier_keywords": [
+    "ALCALDESA / ALCALDE"
+  ],
+  "classifier_roi": [
+    0.2,
+    0.0,
+    0.8,
+    0.09
+  ],
+  "exclusion_keywords": [
+    "CONSEJERAS",
+    "CONSEJEROS CPCCS",
+    "CONCEJALES",
+    "PREFECT",
+    "VOCALES"
+  ],
+  "structure_signature": {
+    "numeric_columns": 1
+  },
+  "visual_references": [
+    {
+      "id": "barra_lateral_superior",
+      "kind": "dark_region",
+      "roi": [
+        0.04,
+        0.3,
+        0.06,
+        0.62
+      ],
+      "description": "Franja negra vertical izquierda (CONOCIMIENTO PÚBLICO)"
+    },
+    {
+      "id": "barra_lateral_inferior",
+      "kind": "dark_region",
+      "roi": [
+        0.045,
+        0.68,
+        0.08,
+        0.79
+      ]
+    },
+    {
+      "id": "codigo_barras",
+      "kind": "barcode_region",
+      "roi": [
+        0.61,
+        0.033,
+        0.91,
+        0.062
+      ]
+    },
+    {
+      "id": "zona_blanca_central",
+      "kind": "light_region",
+      "roi": [
+        0.2,
+        0.5,
+        0.9,
+        0.75
+      ],
+      "weight": 0.5
+    }
+  ],
+  "identification": [
+    {
+      "key": "provincia",
+      "anchors": [
+        "PROVINCIA"
+      ],
+      "roi": [
+        0.02,
+        0.07,
+        0.5,
+        0.1
+      ]
+    },
+    {
+      "key": "canton",
+      "anchors": [
+        "CANTÓN",
+        "CANTON"
+      ],
+      "roi": [
+        0.02,
+        0.088,
+        0.5,
+        0.113
+      ]
+    },
+    {
+      "key": "circunscripcion",
+      "anchors": [
+        "CIRCUNSCRIPCIÓN",
+        "CIRCUNSCRIPCION"
+      ],
+      "roi": [
+        0.02,
+        0.104,
+        0.5,
+        0.13
+      ],
+      "required": false
+    },
+    {
+      "key": "parroquia",
+      "anchors": [
+        "PARROQUIA"
+      ],
+      "roi": [
+        0.48,
+        0.07,
+        0.99,
+        0.1
+      ]
+    },
+    {
+      "key": "zona",
+      "anchors": [
+        "ZONA"
+      ],
+      "roi": [
+        0.48,
+        0.088,
+        0.99,
+        0.113
+      ],
+      "required": false
+    },
+    {
+      "key": "junta",
+      "anchors": [
+        "JUNTA N",
+        "JUNTA"
+      ],
+      "roi": [
+        0.48,
+        0.104,
+        0.99,
+        0.13
+      ],
+      "pattern": "\\d{1,4}"
+    }
+  ],
+  "page_number": {
+    "key": "pagina",
+    "anchors": [
+      "PÁGINA",
+      "PAGINA"
+    ],
+    "roi": [
+      0.6,
+      0.0,
+      0.98,
+      0.04
+    ],
+    "required": false
+  },
+  "acta_code": {
+    "key": "codigo_acta",
+    "anchors": [
+      "DIGITANDO EL CÓDIGO",
+      "DIGITANDO EL CODIGO"
+    ],
+    "roi": [
+      0.0,
+      0.18,
+      0.2,
+      0.27
+    ],
+    "direction": "below",
+    "max_gap": 0.03,
+    "pattern": "^\\d{5,}$"
+  },
+  "code_rois": [
+    [
+      0.0,
+      0.13,
+      0.15,
+      0.225
+    ],
+    [
+      0.59,
+      0.02,
+      0.94,
+      0.07
+    ]
+  ],
+  "numeric_format": {
+    "digits": 3,
+    "positions": [
+      "centena",
+      "decena",
+      "unidad"
+    ],
+    "weights": [
+      100,
+      10,
+      1
+    ],
+    "cell_w": [
+      0.015,
+      0.08
+    ],
+    "cell_h": [
+      0.016,
+      0.07
+    ]
+  },
+  "results_roi": [
+    0.1,
+    0.12,
+    0.99,
+    0.86
+  ],
+  "common_fields": [
+    {
+      "key": "total_sufragantes",
+      "kind": "total_sufragantes",
+      "anchors": [
+        "TOTAL DE SUFRAGANTES"
+      ],
+      "roi": [
+        0.14,
+        0.125,
+        0.96,
+        0.165
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "code": "UNICO",
+      "name": "Candidaturas a Alcaldía",
+      "column_roi": [
+        0.14,
+        0.155,
+        0.96,
+        0.86
+      ],
+      "header_anchors": [
+        "VOTACIÓN OBTENIDA POR"
+      ],
+      "summary": [
+        {
+          "key": "blancos",
+          "kind": "blancos",
+          "anchors": [
+            "VOTOS BLANCOS"
+          ],
+          "roi": [
+            0.14,
+            0.158,
+            0.96,
+            0.193
+          ]
+        },
+        {
+          "key": "nulos",
+          "kind": "nulos",
+          "anchors": [
+            "VOTOS NULOS"
+          ],
+          "roi": [
+            0.14,
+            0.188,
+            0.96,
+            0.224
+          ]
+        }
+      ],
+      "candidates": {
+        "header_anchors": [
+          "VOTACIÓN OBTENIDA POR"
+        ],
+        "label_regex": "^[A-Z]{1,2}$",
+        "label_sequence": "letters"
+      },
+      "min_candidates": 1
+    }
+  ],
+  "rules": [
+    {
+      "id": "ALC_REQ",
+      "description": "Total, blancos, nulos y todas las candidaturas deben tener valor",
+      "type": "required",
+      "terms": [
+        "total_sufragantes",
+        "UNICO.blancos",
+        "UNICO.nulos",
+        "UNICO.cand.*"
+      ],
+      "severity": "warning",
+      "requires_verification": false
+    },
+    {
+      "id": "ALC_SUMA",
+      "description": "Votos de candidaturas + blancos + nulos = total de sufragantes (elección unipersonal)",
+      "type": "sum_equals",
+      "terms": [
+        "UNICO.cand.*",
+        "UNICO.blancos",
+        "UNICO.nulos"
+      ],
+      "target": "total_sufragantes"
+    },
+    {
+      "id": "ALC_PADRON",
+      "description": "Total de sufragantes no puede superar a los electores habilitados de la junta",
+      "type": "le_electores",
+      "target": "total_sufragantes"
+    },
+    {
+      "id": "ALC_REPETIDOS",
+      "description": "Valores repetidos entre páginas deben coincidir",
+      "type": "repeated_equal",
+      "terms": [
+        "total_sufragantes",
+        "UNICO.blancos",
+        "UNICO.nulos"
+      ],
+      "requires_verification": false
+    }
+  ],
+  "notes": "Calibrada con el modelo ilustrativo actas.pdf (2027). La cantidad de candidaturas es dinámica: las filas se detectan en la tabla; la plantilla no fija cuántas."
+}

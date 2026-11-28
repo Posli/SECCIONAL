@@ -1,0 +1,667 @@
+{
+  "resumen": [
+    {
+      "variante": "original",
+      "descripcion": "Documento de referencia (PDF original)",
+      "segundos": 1.3,
+      "actas_detectadas": 2,
+      "plantillas": [
+        "cpccs_2027_v1",
+        "alcalde_2027_v1"
+      ],
+      "rotacion": [
+        0,
+        0
+      ],
+      "fuente_texto": [
+        "pdf_text_layer"
+      ],
+      "campos_evaluados": 34,
+      "campos_correctos": 34,
+      "exactitud_campos": 1.0,
+      "campos_sin_valor_a_revision": 0,
+      "errores_de_valor": 0,
+      "errores_no_marcados": 0,
+      "digitos": {
+        "total": 54,
+        "ok": 54
+      },
+      "metodo_region": {
+        "total": 18,
+        "ok": 15,
+        "error": 3
+      },
+      "ident_correctos": "14/14",
+      "estados": {
+        "CPCCS": "requiere_revision",
+        "ALCALDE": "requiere_revision"
+      },
+      "candidatos_por_grupo": {
+        "CPCCS": {
+          "M": 6,
+          "H": 6,
+          "P": 6
+        },
+        "ALCALDE": {
+          "UNICO": 6
+        }
+      },
+      "reglas_fallidas": {
+        "CPCCS": [
+          "CPC_REQ_H",
+          "CPC_REQ_P"
+        ],
+        "ALCALDE": []
+      }
+    },
+    {
+      "variante": "escaneo_300dpi",
+      "descripcion": "Cada acta escaneada en su propia hoja A4 a 300 dpi (sin capa de texto: OCR)",
+      "segundos": 5.6,
+      "actas_detectadas": 2,
+      "plantillas": [
+        "cpccs_2027_v1",
+        "alcalde_2027_v1"
+      ],
+      "rotacion": [
+        0,
+        0
+      ],
+      "fuente_texto": [
+        "rapidocr"
+      ],
+      "campos_evaluados": 34,
+      "campos_correctos": 34,
+      "exactitud_campos": 1.0,
+      "campos_sin_valor_a_revision": 0,
+      "errores_de_valor": 0,
+      "errores_no_marcados": 0,
+      "digitos": {
+        "total": 54,
+        "ok": 54
+      },
+      "metodo_region": {
+        "total": 18,
+        "ok": 16,
+        "error": 2
+      },
+      "ident_correctos": "14/14",
+      "estados": {
+        "CPCCS": "requiere_revision",
+        "ALCALDE": "requiere_revision"
+      },
+      "candidatos_por_grupo": {
+        "CPCCS": {
+          "M": 6,
+          "H": 6,
+          "P": 6
+        },
+        "ALCALDE": {
+          "UNICO": 6
+        }
+      },
+      "reglas_fallidas": {
+        "CPCCS": [
+          "CPC_REQ_H",
+          "CPC_REQ_P"
+        ],
+        "ALCALDE": []
+      }
+    },
+    {
+      "variante": "rotada_90",
+      "descripcion": "Hojas rotadas 90°",
+      "segundos": 5.5,
+      "actas_detectadas": 2,
+      "plantillas": [
+        "cpccs_2027_v1",
+        "alcalde_2027_v1"
+      ],
+      "rotacion": [
+        270,
+        270
+      ],
+      "fuente_texto": [
+        "rapidocr"
+      ],
+      "campos_evaluados": 34,
+      "campos_correctos": 34,
+      "exactitud_campos": 1.0,
+      "campos_sin_valor_a_revision": 0,
+      "errores_de_valor": 0,
+      "errores_no_marcados": 0,
+      "digitos": {
+        "total": 54,
+        "ok": 54
+      },
+      "metodo_region": {
+        "total": 18,
+        "ok": 16,
+        "error": 2
+      },
+      "ident_correctos": "14/14",
+      "estados": {
+        "CPCCS": "requiere_revision",
+        "ALCALDE": "requiere_revision"
+      },
+      "candidatos_por_grupo": {
+        "CPCCS": {
+          "M": 6,
+          "H": 6,
+          "P": 6
+        },
+        "ALCALDE": {
+          "UNICO": 6
+        }
+      },
+      "reglas_fallidas": {
+        "CPCCS": [
+          "CPC_REQ_H",
+          "CPC_REQ_P"
+        ],
+        "ALCALDE": []
+      }
+    },
+    {
+      "variante": "rotada_180",
+      "descripcion": "Hojas rotadas 180°",
+      "segundos": 5.8,
+      "actas_detectadas": 2,
+      "plantillas": [
+        "cpccs_2027_v1",
+        "alcalde_2027_v1"
+      ],
+      "rotacion": [
+        180,
+        180
+      ],
+      "fuente_texto": [
+        "rapidocr"
+      ],
+      "campos_evaluados": 34,
+      "campos_correctos": 34,
+      "exactitud_campos": 1.0,
+      "campos_sin_valor_a_revision": 0,
+      "errores_de_valor": 0,
+      "errores_no_marcados": 0,
+      "digitos": {
+        "total": 54,
+        "ok": 54
+      },
+      "metodo_region": {
+        "total": 18,
+        "ok": 17,
+        "error": 1
+      },
+      "ident_correctos": "14/14",
+      "estados": {
+        "CPCCS": "requiere_revision",
+        "ALCALDE": "requiere_revision"
+      },
+      "candidatos_por_grupo": {
+        "CPCCS": {
+          "M": 6,
+          "H": 6,
+          "P": 6
+        },
+        "ALCALDE": {
+          "UNICO": 6
+        }
+      },
+      "reglas_fallidas": {
+        "CPCCS": [
+          "CPC_REQ_H",
+          "CPC_REQ_P"
+        ],
+        "ALCALDE": []
+      }
+    },
+    {
+      "variante": "rotada_270",
+      "descripcion": "Hojas rotadas 270°",
+      "segundos": 4.9,
+      "actas_detectadas": 2,
+      "plantillas": [
+        "cpccs_2027_v1",
+        "alcalde_2027_v1"
+      ],
+      "rotacion": [
+        90,
+        90
+      ],
+      "fuente_texto": [
+        "rapidocr"
+      ],
+      "campos_evaluados": 34,
+      "campos_correctos": 34,
+      "exactitud_campos": 1.0,
+      "campos_sin_valor_a_revision": 0,
+      "errores_de_valor": 0,
+      "errores_no_marcados": 0,
+      "digitos": {
+        "total": 54,
+        "ok": 54
+      },
+      "metodo_region": {
+        "total": 18,
+        "ok": 16,
+        "error": 2
+      },
+      "ident_correctos": "14/14",
+      "estados": {
+        "CPCCS": "requiere_revision",
+        "ALCALDE": "requiere_revision"
+      },
+      "candidatos_por_grupo": {
+        "CPCCS": {
+          "M": 6,
+          "H": 6,
+          "P": 6
+        },
+        "ALCALDE": {
+          "UNICO": 6
+        }
+      },
+      "reglas_fallidas": {
+        "CPCCS": [
+          "CPC_REQ_H",
+          "CPC_REQ_P"
+        ],
+        "ALCALDE": []
+      }
+    },
+    {
+      "variante": "inclinada_3_5grados",
+      "descripcion": "Inclinación de 3.5°",
+      "segundos": 5.2,
+      "actas_detectadas": 2,
+      "plantillas": [
+        "cpccs_2027_v1",
+        "alcalde_2027_v1"
+      ],
+      "rotacion": [
+        0,
+        0
+      ],
+      "fuente_texto": [
+        "rapidocr"
+      ],
+      "campos_evaluados": 34,
+      "campos_correctos": 34,
+      "exactitud_campos": 1.0,
+      "campos_sin_valor_a_revision": 0,
+      "errores_de_valor": 0,
+      "errores_no_marcados": 0,
+      "digitos": {
+        "total": 54,
+        "ok": 54
+      },
+      "metodo_region": {
+        "total": 18,
+        "ok": 17,
+        "error": 1
+      },
+      "ident_correctos": "14/14",
+      "estados": {
+        "CPCCS": "requiere_revision",
+        "ALCALDE": "requiere_revision"
+      },
+      "candidatos_por_grupo": {
+        "CPCCS": {
+          "M": 6,
+          "H": 6,
+          "P": 6
+        },
+        "ALCALDE": {
+          "UNICO": 6
+        }
+      },
+      "reglas_fallidas": {
+        "CPCCS": [
+          "CPC_REQ_H",
+          "CPC_REQ_P"
+        ],
+        "ALCALDE": []
+      }
+    },
+    {
+      "variante": "perspectiva",
+      "descripcion": "Distorsión de perspectiva (fotografía)",
+      "segundos": 5.5,
+      "actas_detectadas": 2,
+      "plantillas": [
+        "cpccs_2027_v1",
+        "alcalde_2027_v1"
+      ],
+      "rotacion": [
+        0,
+        0
+      ],
+      "fuente_texto": [
+        "rapidocr"
+      ],
+      "campos_evaluados": 34,
+      "campos_correctos": 34,
+      "exactitud_campos": 1.0,
+      "campos_sin_valor_a_revision": 0,
+      "errores_de_valor": 0,
+      "errores_no_marcados": 0,
+      "digitos": {
+        "total": 54,
+        "ok": 54
+      },
+      "metodo_region": {
+        "total": 18,
+        "ok": 17,
+        "error": 1
+      },
+      "ident_correctos": "14/14",
+      "estados": {
+        "CPCCS": "requiere_revision",
+        "ALCALDE": "requiere_revision"
+      },
+      "candidatos_por_grupo": {
+        "CPCCS": {
+          "M": 6,
+          "H": 6,
+          "P": 6
+        },
+        "ALCALDE": {
+          "UNICO": 6
+        }
+      },
+      "reglas_fallidas": {
+        "CPCCS": [
+          "CPC_REQ_H",
+          "CPC_REQ_P"
+        ],
+        "ALCALDE": []
+      }
+    },
+    {
+      "variante": "baja_calidad",
+      "descripcion": "150 dpi + ruido gaussiano + desenfoque + JPEG calidad 35",
+      "segundos": 4.2,
+      "actas_detectadas": 2,
+      "plantillas": [
+        "cpccs_2027_v1",
+        "alcalde_2027_v1"
+      ],
+      "rotacion": [
+        0,
+        0
+      ],
+      "fuente_texto": [
+        "rapidocr"
+      ],
+      "campos_evaluados": 34,
+      "campos_correctos": 34,
+      "exactitud_campos": 1.0,
+      "campos_sin_valor_a_revision": 0,
+      "errores_de_valor": 0,
+      "errores_no_marcados": 0,
+      "digitos": {
+        "total": 54,
+        "ok": 54
+      },
+      "metodo_region": {
+        "total": 18,
+        "ok": 17,
+        "error": 1
+      },
+      "ident_correctos": "12/14",
+      "estados": {
+        "CPCCS": "requiere_revision",
+        "ALCALDE": "requiere_revision"
+      },
+      "candidatos_por_grupo": {
+        "CPCCS": {
+          "M": 6,
+          "H": 6,
+          "P": 6
+        },
+        "ALCALDE": {
+          "UNICO": 6
+        }
+      },
+      "reglas_fallidas": {
+        "CPCCS": [
+          "CPC_REQ_H",
+          "CPC_REQ_P"
+        ],
+        "ALCALDE": []
+      }
+    },
+    {
+      "variante": "tinta_negra_grises",
+      "descripcion": "Escala de grises; dígitos en tinta negra (sin señal de color)",
+      "segundos": 5.7,
+      "actas_detectadas": 2,
+      "plantillas": [
+        "cpccs_2027_v1",
+        "alcalde_2027_v1"
+      ],
+      "rotacion": [
+        0,
+        0
+      ],
+      "fuente_texto": [
+        "rapidocr"
+      ],
+      "campos_evaluados": 34,
+      "campos_correctos": 34,
+      "exactitud_campos": 1.0,
+      "campos_sin_valor_a_revision": 0,
+      "errores_de_valor": 0,
+      "errores_no_marcados": 0,
+      "digitos": {
+        "total": 54,
+        "ok": 54
+      },
+      "metodo_region": {
+        "total": 18,
+        "ok": 18
+      },
+      "ident_correctos": "14/14",
+      "estados": {
+        "CPCCS": "requiere_revision",
+        "ALCALDE": "requiere_revision"
+      },
+      "candidatos_por_grupo": {
+        "CPCCS": {
+          "M": 6,
+          "H": 6,
+          "P": 6
+        },
+        "ALCALDE": {
+          "UNICO": 6
+        }
+      },
+      "reglas_fallidas": {
+        "CPCCS": [
+          "CPC_REQ_H",
+          "CPC_REQ_P"
+        ],
+        "ALCALDE": []
+      }
+    },
+    {
+      "variante": "alcalde_9_candidaturas",
+      "descripcion": "Alcalde con 9 candidaturas (filas G, H, I agregadas): la suma ya no cuadra",
+      "segundos": 2.5,
+      "actas_detectadas": 1,
+      "plantillas": [
+        "alcalde_2027_v1"
+      ],
+      "rotacion": [
+        0
+      ],
+      "fuente_texto": [
+        "rapidocr"
+      ],
+      "campos_evaluados": 12,
+      "campos_correctos": 12,
+      "exactitud_campos": 1.0,
+      "campos_sin_valor_a_revision": 0,
+      "errores_de_valor": 0,
+      "errores_no_marcados": 0,
+      "digitos": {
+        "total": 36,
+        "ok": 36
+      },
+      "metodo_region": {
+        "total": 12,
+        "ok": 9,
+        "error": 3
+      },
+      "ident_correctos": "7/7",
+      "estados": {
+        "ALCALDE": "inconsistente"
+      },
+      "candidatos_por_grupo": {
+        "ALCALDE": {
+          "UNICO": 9
+        }
+      },
+      "reglas_fallidas": {
+        "ALCALDE": [
+          "ALC_SUMA"
+        ]
+      }
+    },
+    {
+      "variante": "cpccs_4_por_grupo",
+      "descripcion": "CPCCS con 4 candidaturas por grupo (en lugar de 6)",
+      "segundos": 2.7,
+      "actas_detectadas": 1,
+      "plantillas": [
+        "cpccs_2027_v1"
+      ],
+      "rotacion": [
+        0
+      ],
+      "fuente_texto": [
+        "rapidocr"
+      ],
+      "campos_evaluados": 19,
+      "campos_correctos": 19,
+      "exactitud_campos": 1.0,
+      "campos_sin_valor_a_revision": 0,
+      "errores_de_valor": 0,
+      "errores_no_marcados": 0,
+      "digitos": {
+        "total": 21,
+        "ok": 21
+      },
+      "metodo_region": {
+        "total": 7,
+        "ok": 6,
+        "error": 1
+      },
+      "ident_correctos": "7/7",
+      "estados": {
+        "CPCCS": "requiere_revision"
+      },
+      "candidatos_por_grupo": {
+        "CPCCS": {
+          "M": 4,
+          "H": 4,
+          "P": 4
+        }
+      },
+      "reglas_fallidas": {
+        "CPCCS": [
+          "CPC_REQ_H",
+          "CPC_REQ_P"
+        ]
+      }
+    },
+    {
+      "variante": "dos_actas_una_hoja",
+      "descripcion": "Dos actas en una misma hoja (detección y separación)",
+      "segundos": 6.1,
+      "actas_detectadas": 2,
+      "plantillas": [
+        "cpccs_2027_v1",
+        "alcalde_2027_v1"
+      ],
+      "rotacion": [
+        0,
+        0
+      ],
+      "fuente_texto": [
+        "rapidocr"
+      ],
+      "campos_evaluados": 34,
+      "campos_correctos": 34,
+      "exactitud_campos": 1.0,
+      "campos_sin_valor_a_revision": 0,
+      "errores_de_valor": 0,
+      "errores_no_marcados": 0,
+      "digitos": {
+        "total": 54,
+        "ok": 54
+      },
+      "metodo_region": {
+        "total": 18,
+        "ok": 15,
+        "error": 3
+      },
+      "ident_correctos": "14/14",
+      "estados": {
+        "CPCCS": "requiere_revision",
+        "ALCALDE": "requiere_revision"
+      },
+      "candidatos_por_grupo": {
+        "CPCCS": {
+          "M": 6,
+          "H": 6,
+          "P": 6
+        },
+        "ALCALDE": {
+          "UNICO": 6
+        }
+      },
+      "reglas_fallidas": {
+        "CPCCS": [
+          "CPC_REQ_H",
+          "CPC_REQ_P"
+        ],
+        "ALCALDE": []
+      }
+    }
+  ],
+  "errores": [
+    {
+      "variante": "baja_calidad",
+      "campo": "ident.codigo_acta",
+      "dignidad": "CPCCS",
+      "esperado": "012345678",
+      "obtenido_raw": null,
+      "resultado": "ident_error",
+      "flags": []
+    },
+    {
+      "variante": "baja_calidad",
+      "campo": "ident.codigo_acta",
+      "dignidad": "ALCALDE",
+      "esperado": "012345678",
+      "obtenido_raw": null,
+      "resultado": "ident_error",
+      "flags": []
+    }
+  ],
+  "modelo_digitos": {
+    "modelo": "digits_cnn.onnx",
+    "sha256": "d7ef04f47e784e1f2ea2170b7eec96d21007fea8391dba9b3a738ec040a1b714",
+    "entrada": "1x28x28 float32, fondo 0, trazo 1, dígito centrado por centro de masa en caja 20x20 (formato MNIST)",
+    "salida": "logits de 10 clases (0-9); aplicar softmax",
+    "entrenamiento": "MNIST + aumentos",
+    "exactitud_test_mnist": 0.9963,
+    "epocas": 6,
+    "semilla": 2027,
+    "fecha": "2026-11-28 18:31:36",
+    "estado_validacion": "BASE - pendiente de validación con actas reales (tools/phase1_diagnostics.py)"
+  },
+  "motor_ocr": "rapidocr"
+}
