@@ -64,7 +64,9 @@ En *Procesos electorales* indique también los **electores habilitados** del ter
 - muestra el promedio de electores por mesa y avisa si el número de mesas no es coherente
   (una JRV suele tener entre 150 y 450 electores: 20 921 electores ≈ 60 mesas);
 - marca toda acta cuyo total de sufragantes supere el máximo por mesa (o los electores del padrón);
-- calcula la participación y avisa si los sufragantes confirmados superan a los electores habilitados.
+- calcula la participación y avisa si los sufragantes confirmados superan a los electores habilitados;
+- muestra una **proyección de sufragantes** (promedio por acta confirmada × mesas esperadas), orientativa
+  mientras llegan las actas. El tope de votos posible es siempre el número de electores habilitados.
 
 ## Carpeta de entrada (actas que llegan por un repositorio)
 
@@ -74,6 +76,9 @@ actualiza el repositorio y pone en cola solo los archivos nuevos (PDF/JPG/PNG, e
 Un archivo se identifica por su contenido: renombrarlo o subirlo dos veces no lo duplica. La carpeta de
 entrada nunca se modifica. *Carga de actas → Revisar ahora* fuerza la revisión inmediata.
 Requiere Git instalado y con acceso al repositorio ya configurado en el PC (no se guardan contraseñas).
+No hacen falta carpetas de "procesadas" o "erróneas": el sistema no mueve archivos (moverlos dentro de un
+repositorio git provocaría conflictos); el estado de cada archivo se ve en *Carga de actas* y en *Revisión*.
+La carpeta `ACTAS/` dentro del proyecto está excluida del repositorio del sistema (`.gitignore`).
 
 ## Compartir el avance con compañeros (fuera de la provincia)
 

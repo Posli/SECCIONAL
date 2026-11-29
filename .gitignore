@@ -5,3 +5,6 @@ __pycache__/
 data/
 config.json
 docs/fase1/resultados/**/_variantes/
+# actas recibidas (carpeta de entrada): nunca se suben al repositorio del sistema
+/ACTAS/
+/actas/

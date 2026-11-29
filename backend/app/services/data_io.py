@@ -212,6 +212,11 @@ def dashboard(db: Session, proceso_id: int, dignidad_id: int | None = None, filt
             g["avisos"].append(f"Los sufragantes confirmados ({g['sufragantes']:,}) superan a los electores habilitados ({el:,}): revise actas.".replace(",", "."))
         if g["actas_confirmadas"]:
             g["sufragantes_promedio_mesa"] = round(g["sufragantes"] / g["actas_confirmadas"], 1)
+        # proyección: promedio de sufragantes por acta confirmada × actas esperadas (orientativa)
+        g["proyeccion_sufragantes"] = (round(g["sufragantes"] / g["actas_confirmadas"] * g["actas_esperadas"])
+                                       if g["actas_confirmadas"] and g["actas_esperadas"] else None)
+        if g["proyeccion_sufragantes"] and el and g["proyeccion_sufragantes"] > el:
+            g["avisos"].append("La proyección de sufragantes supera a los electores habilitados: revise el total de mesas o las actas confirmadas.")
         # matriz junta x dignidad (estado de cada acta)
     matriz: dict[tuple, dict] = {}
     for a in db.scalars(select(Acta).where(Acta.proceso_id == proceso_id)):
@@ -403,6 +408,10 @@ def avance_html(db: Session, proceso_id: int) -> str:
         kpis = [("Actas esperadas", n(g["actas_esperadas"])), ("Recibidas", n(g["juntas_con_acta"])),
                 ("Confirmadas", n(g["actas_confirmadas"])), ("Faltantes", n(g["actas_faltantes"])),
                 ("Avance", pct(g["avance"])), ("Sufragantes", n(g["sufragantes"]))]
+        kpis.append(("Electores habilitados", n(g["electores_habilitados"])))
+        kpis.append(("Participación", pct(g.get("participacion"))))
+        if g.get("proyeccion_sufragantes"):
+            kpis.append(("Proyección sufragantes", n(g["proyeccion_sufragantes"])))
         if g["votos_validos"] is not None:
             kpis.append(("Votos válidos", n(g["votos_validos"])))
         grupos = {}
