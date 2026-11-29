@@ -3,7 +3,7 @@ chcp 65001 >nul
 title Instalacion - Actas Seccionales 2027
 cd /d "%~dp0"
 echo ================================================================
-echo  Instalacion del sistema local de actas (solo se hace una vez)
+echo  Instalacion del sistema local de actas
 echo ================================================================
 where py >nul 2>nul
 if %errorlevel%==0 (set PY=py -3) else (set PY=python)
@@ -21,11 +21,25 @@ if not exist ".venv\Scripts\python.exe" (
 call ".venv\Scripts\activate.bat"
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt || (echo [ERROR] fallo la instalacion de dependencias & pause & exit /b 1)
-echo.
-set /p PADDLE="Instalar tambien PaddleOCR oficial (opcional, ~1 GB)? [s/N]: "
-if /i "%PADDLE%"=="s" python -m pip install -r requirements-paddle.txt
 if not exist config.json copy config.example.json config.json >nul
 if not exist data mkdir data
+echo.
+echo Verificando componentes ...
+python check_install.py
+if errorlevel 1 (
+  echo.
+  echo Intentando instalar "Microsoft Visual C++ Redistributable" con winget ...
+  winget install -e --id Microsoft.VCRedist.2015+.x64 --accept-package-agreements --accept-source-agreements
+  python check_install.py
+  if errorlevel 1 (
+    echo.
+    echo [ACCION NECESARIA] Descargue e instale Microsoft Visual C++ Redistributable x64:
+    echo     https://aka.ms/vs/17/release/vc_redist.x64.exe
+    echo Luego vuelva a ejecutar install.bat
+    pause
+    exit /b 1
+  )
+)
 echo.
 echo Verificando el motor OCR con el documento de referencia ...
 cd backend

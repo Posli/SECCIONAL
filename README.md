@@ -6,6 +6,13 @@ No usa servicios en la nube, APIs de IA externas ni suscripciones; tampoco Docke
 
 ## Instalación (una sola vez)
 
+> Si aparece `DLL load failed while importing onnxruntime_pybind11_state`: instale
+> **Microsoft Visual C++ Redistributable x64** (https://aka.ms/vs/17/release/vc_redist.x64.exe) y vuelva a
+> ejecutar `install.bat`. No instale PaddleOCR (`requirements-paddle.txt`): no es necesario (RapidOCR usa los
+> mismos modelos PP-OCR) y sus dependencias pueden chocar con OpenCV/numpy. Si ya lo instaló, borre la carpeta
+> `.venv` y ejecute `install.bat` de nuevo.
+
+
 1. Instale **Python 3.11 o 3.12** desde python.org (marque *Add python.exe to PATH*).
 2. Doble clic en **`install.bat`**. Crea un entorno `.venv`, instala dependencias y ejecuta las pruebas
    (incluida la lectura del acta de referencia).

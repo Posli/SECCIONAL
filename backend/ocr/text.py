@@ -123,11 +123,11 @@ _ENGINE_CACHE: dict[str, Optional[OCREngine]] = {}
 
 
 def get_ocr_engine(preferred: str = "auto", model_dir: Optional[str] = None) -> Optional[OCREngine]:
-    """Obtiene el motor OCR configurado. Devuelve None si no hay ninguno instalado."""
+    """Obtiene el motor OCR configurado (auto: RapidOCR primero, probado y sin internet). None si no hay ninguno."""
     key = f"{preferred}|{model_dir}"
     if key in _ENGINE_CACHE:
         return _ENGINE_CACHE[key]
-    order = {"auto": ["paddleocr", "rapidocr"], "paddleocr": ["paddleocr"], "rapidocr": ["rapidocr"],
+    order = {"auto": ["rapidocr", "paddleocr"], "paddleocr": ["paddleocr"], "rapidocr": ["rapidocr"],
              "none": []}.get(preferred, ["paddleocr", "rapidocr"])
     eng: Optional[OCREngine] = None
     for name in order:

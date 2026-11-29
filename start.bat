@@ -8,6 +8,13 @@ if not exist ".venv\Scripts\python.exe" (
   exit /b 1
 )
 call ".venv\Scripts\activate.bat"
+python check_install.py
+if errorlevel 1 (
+  echo.
+  echo [ERROR] Faltan componentes. Lea los mensajes de arriba y ejecute install.bat
+  pause
+  exit /b 1
+)
 set PORT=8027
 for /f "usebackq tokens=2 delims=:, " %%p in (`findstr /c:"\"port\"" config.json 2^>nul`) do set PORT=%%p
 echo ================================================================
