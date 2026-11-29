@@ -148,6 +148,8 @@ def register_result(db: Session, doc: Documento, data: dict) -> Pagina:
 
 def assign_to_acta(db: Session, proceso_id: int, pag: Pagina, numeric: list[dict]) -> Acta:
     dig = ensure_dignidad(db, proceso_id, pag.dignidad_codigo)
+    if pag.plantilla_id and dig.plantilla_id != pag.plantilla_id:
+        dig.plantilla_id = pag.plantilla_id  # la dignidad muestra las reglas del formato que realmente llega
     ident = dict(pag.ident)
     junta = find_junta(db, proceso_id, ident)
     if junta:  # nombres canónicos del padrón
@@ -287,7 +289,9 @@ def digits_context(acta: Acta) -> tuple[dict, set]:
 
 
 def rules_for(acta: Acta):
-    t = template_for(acta.dignidad_codigo, acta.dignidad.plantilla_id if acta.dignidad else None)
+    # reglas de la plantilla con la que realmente se leyó el acta (formato real o modelo)
+    page_tpl = next((p.plantilla_id for p in acta.paginas if p.plantilla_id and p.estado != "duplicada"), None)
+    t = template_for(acta.dignidad_codigo, page_tpl or (acta.dignidad.plantilla_id if acta.dignidad else None))
     if t is None:
         return [], False
     cfg = (acta.dignidad.reglas_config or {}) if acta.dignidad else {}
@@ -317,12 +321,15 @@ def _recompute(db: Session, acta: Acta) -> None:
     acta.paginas_esperadas = expected
     nums = {p.pagina_num for p in pages if p.pagina_num}
     if expected > 1:
-        missing = sorted(set(range(1, expected + 1)) - nums)
         unnumbered = [p.id for p in pages if not p.pagina_num]
-        if missing:
-            inc.append({"code": "paginas_faltantes", "faltan": missing})
+        # páginas sin número legible (p. ej. encabezado cortado por el escáner) cubren los huecos de numeración:
+        # solo falta una página si llegaron MENOS páginas de las esperadas
+        missing = sorted(set(range(1, expected + 1)) - nums)
+        if len(pages) < expected and missing:
+            inc.append({"code": "paginas_faltantes", "faltan": missing[: expected - len(pages)] if not unnumbered else
+                        f"{expected - len(pages)} de {expected}"})
         if unnumbered:
-            inc.append({"code": "paginas_sin_numero", "paginas": unnumbered})
+            inc.append({"code": "paginas_sin_numero", "paginas": unnumbered})  # informativo, no bloquea
     if len({p.paginas_total for p in pages if p.paginas_total}) > 1:
         inc.append({"code": "total_paginas_inconsistente"})
     if acta.clave.split("|")[1] == "SIN_IDENTIFICAR":
@@ -412,7 +419,7 @@ def confirm_acta(db: Session, acta: Acta, usuario: str, motivo: Optional[str]) -
     if not acta.dignidad or not acta.dignidad.reglas_verificadas:
         raise ReviewError("Las reglas de validación de esta dignidad aún no han sido verificadas (módulo Dignidades).")
     blockers = [i for i in acta.incidencias if i["code"] in (
-        "paginas_faltantes", "paginas_sin_numero", "identificacion_incompleta", "valores_repetidos_distintos",
+        "paginas_faltantes", "identificacion_incompleta", "valores_repetidos_distintos",
         "pagina_duplicada_con_diferencias", "candidatura_en_varias_paginas", "total_paginas_inconsistente")]
     if blockers:
         raise ReviewError("El acta tiene incidencias que impiden confirmarla: " + ", ".join(b["code"] for b in blockers))

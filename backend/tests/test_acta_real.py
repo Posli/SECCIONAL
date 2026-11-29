@@ -24,7 +24,7 @@ def pipe():
 @pytest.mark.parametrize("acta", GT, ids=[a["documento"] for a in GT])
 def test_acta_real(pipe, acta, tmp_path):
     res = [r.data for r in pipe.process_file(REAL / acta["documento"], tmp_path)]
-    assert all(r["template"]["id"] == "alcalde_2027_real_v1" for r in res)
+    assert all(r["template"]["id"] == acta["plantilla"] for r in res)
     assert [[r["page"]["page"], r["page"]["total"]] for r in res] == acta["paginas"]
     gi = acta["ident"]
     for r in res:
@@ -36,7 +36,7 @@ def test_acta_real(pipe, acta, tmp_path):
         for n in r["numeric"]:
             got[n["label"] if n["key"].startswith("UNICO.cand.") else n["key"]] = n["value"]
     for k, v in acta["valores"].items():
-        key = k if k in got else norm_text(k)[:40]
+        key = k if k in got else next((g for g in got if g.startswith(norm_text(k)[:14])), norm_text(k)[:40])
         assert key in got, f"no se encontró la fila {k}"
         assert got[key] == v, f"{k}: leído {got[key]}, esperado {v}"
     assert len(got) == len(acta["valores"])

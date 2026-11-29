@@ -100,6 +100,9 @@ def _digit_rows(gray: np.ndarray, t: Template, printed: Optional[list[Word]] = N
             continue
         if a > 0.8 * w * h and w > 2.5 * h:
             continue  # barra impresa negra
+        cx = (x + x0 + w / 2) / W
+        if min(abs(cx - c) for c in f.digit_centers_x) > 1.4 * f.center_tolerance:
+            continue  # fuera de las columnas de dígitos (p. ej. el final de un total en letras muy largo)
         comps.append({"x0": x + x0, "y0": y + y0, "x1": x + w + x0, "y1": y + h + y0})
     comps.sort(key=lambda c: (c["y0"] + c["y1"]) / 2)
     rows: list[dict] = []
@@ -118,7 +121,7 @@ def _digit_rows(gray: np.ndarray, t: Template, printed: Optional[list[Word]] = N
             continue  # sin trazos de altura de dígito: ruido
         r["cy"] = (r["y0"] + r["y1"]) / 2 / H
         # texto IMPRESO que cruza la zona de números (p. ej. "VOTACIÓN OBTENIDA POR..."): no son votos
-        if printed and any(w.box.x0 < f.digits_zone_x[0] - 0.02 and w.box.x1 > f.digits_zone_x[0] + 0.01 and
+        if printed and any(w.box.x0 < f.digits_zone_x[0] - 0.02 and w.box.x1 > f.digit_centers_x[0] - 0.01 and
                            min(w.box.y1, r["y1"] / H) - max(w.box.y0, r["y0"] / H) > 0.3 * (r["y1"] - r["y0"]) / H
                            for w in printed):
             continue
@@ -251,7 +254,7 @@ def _label_entries(words: list[Word], t: Template, y_from: float, y_to: float) -
 def candidate_key(nombre: Optional[str], lista: Optional[str]) -> str:
     """Clave estable de una candidatura: su nombre impreso normalizado (igual en todas las actas del
     cantón). Si el nombre no se leyó, el número de lista."""
-    n = norm_text(nombre or "")
+    n = re.sub(r"\d+", "", norm_text(nombre or ""))  # sin números de lista pegados por el OCR
     if len(n) >= 6:
         return n[:40]
     return norm_text(lista or "") or "SIN_ETIQUETA"
@@ -377,12 +380,12 @@ def extract_free(t: Template, img: np.ndarray, words: list[Word], digits: DigitR
         seen.add(key)
         numeric.append(nf)
 
-    is_first = page_num in (None, 1)
+    # falta un campo fijo solo si su etiqueta impresa está en la página (si no, es página de continuación)
     found = {n.key for n in numeric}
-    if is_first:
-        for fx in t.common_fields:
-            if fx.key not in found:
-                res["issues"].append({"code": "campo_no_encontrado", "field": fx.key, "severity": "error"})
+    labels_here = {f["key"] for f in fixed}
+    for fx in t.common_fields:
+        if fx.key in labels_here and fx.key not in found:
+            res["issues"].append({"code": "campo_no_encontrado", "field": fx.key, "severity": "error"})
     res["numeric"] = numeric
     res["groups"] = {group: {"candidatos_detectados": sum(1 for n in numeric if n.kind == "candidato"),
                              "encabezado": start_anc.text if start_anc is not None else None}}

@@ -454,7 +454,8 @@ def acta_summary(a: Acta) -> dict:
     camp = svc.active_campos(a)
     x["campos"] = len(camp)
     x["campos_confirmados"] = sum(1 for c in camp if c.valor_confirmado is not None)
-    x["campos_alerta"] = sum(1 for c in camp if set(c.flags or []) - {"celda_inferida"})
+    x["campos_alerta"] = sum(1 for c in camp if {f for f in (c.flags or []) if not f.startswith("letras:")}
+                             - {"celda_inferida", "nombre_unificado"})
     x["electores"] = a.junta.electores if a.junta else None
     return x
 

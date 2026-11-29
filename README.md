@@ -94,14 +94,14 @@ candidatura), **4 cuadrados negros** en las esquinas y varias páginas ("Página
 
 Si llega un acta del formato real cuyo título no corresponde a una plantilla configurada (p. ej. el CPCCS o
 concejales reales), **no se asigna a ninguna dignidad**: queda como "formato no soportado" en *Carga de actas*.
-Envíe una muestra para configurarla. Prueba con el acta real: `docs/real/` (páginas 1-2).
+Envíe una muestra para configurarla. Pruebas con 4 actas reales (alcalde Loja, Puyo y Quito; concejales rurales Ambuquí): `docs/real/` (solo páginas sin firmas), 37/37 valores correctos.
 
 ## Dignidades que se procesan
 
-- **Alcalde** (`alcalde_2027_v1`): 1 marca por papeleta; candidaturas + blancos + nulos = sufragantes.
-- **Concejales** (`concejales_2027_v1`, **provisional**): votación en plancha, 1 voto por lista →
-  votos de listas + blancos + nulos = sufragantes (regla activa). Se asume el mismo formato que el acta CPCCS;
-  si el formato real es distinto, se crea una nueva versión de la plantilla con un acta de ejemplo.
+- **Alcalde** (`alcalde_2027_real_v1`; `alcalde_2027_v1` es el modelo ilustrativo): 1 marca por papeleta;
+  candidaturas + blancos + nulos = sufragantes.
+- **Concejales** (`concejales_2027_real_v1`): mismo formato real que el acta de alcalde, con filas por
+  partido/movimiento (voto en plancha, 1 voto por lista) → votos de listas + blancos + nulos = sufragantes.
 - **CPCCS** mujeres y hombres (`cpccs_2027_v1`): hasta 3 marcas; el grupo P se ignora.
 
 ## Actas de otras dignidades (prefectura, vocales, representantes…)
