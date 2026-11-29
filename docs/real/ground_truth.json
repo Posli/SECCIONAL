@@ -1,0 +1,10 @@
+{
+  "descripcion": "Acta REAL de alcalde (Loja, San Sebastián, voto en casa, JRV 0001 masculino, acta 30324). Transcripción manual. Se conservan solo las páginas 1-2 (la página 3 contiene firmas y cédulas de miembros de la junta).",
+  "documento": "alcalde_loja_vc_0001M_p1-2.pdf",
+  "ident": {"provincia": "LOJA", "canton": "LOJA", "parroquia": "SAN SEBASTIAN", "junta": "0001", "genero": "M", "codigo_acta": "30324"},
+  "valores": {
+    "total_sufragantes": 1, "UNICO.blancos": 0, "UNICO.nulos": 0,
+    "JOSE BOLIVAR CASTILLO VIVANCO": 0, "JORGE REYES JARAMILLO": 0, "PATRICIA PICOITA": 0, "HENRY CARRION JUMBO": 0,
+    "PATRICIO VALDIVIESO ESPINOSA": 1, "JESUS CARDENAS LOPEZ": 0, "FRANCO QUEZADA": 0, "DANIEL FERNANDO AGUIRRE REYES": 0
+  }
+}

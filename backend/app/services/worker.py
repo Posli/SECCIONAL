@@ -42,11 +42,13 @@ def _process(doc_id: int) -> None:
             register_result(db, doc, r.data)
         errors = sum(1 for r in results if r.data.get("status") == "error")
         ign = [r.data for r in results if r.data.get("status") == "ignorada"]
+        nosop = [r.data for r in results if r.data.get("status") == "no_soportada"]
         doc.estado = "error" if results and errors == len(results) else ("ignorado" if results and len(ign) == len(results) else "procesado")
         doc.progreso, doc.procesado_en = 1.0, datetime.now()
-        validas = len(results) - errors - len(ign)
+        validas = len(results) - errors - len(ign) - len(nosop)
         doc.mensaje = f"{validas} acta(s) procesada(s)" + (f", {errors} con error" if errors else "") + \
-            (f", {len(ign)} de otras dignidades ignorada(s): {ign[0].get('titulo', '')[:80]}" if ign else "")
+            (f", {len(ign)} de otras dignidades ignorada(s): {ign[0].get('titulo', '')[:80]}" if ign else "") + \
+            (f" · ATENCIÓN: {len(nosop)} con formato sin plantilla (no se suman): {nosop[0].get('titulo', '')[:80]}" if nosop else "")
         audit(db, "documento", doc.id, "procesado", {"actas": len(results), "errores": errors}, doc.usuario)
         db.commit()
     except Exception as e:  # noqa: BLE001

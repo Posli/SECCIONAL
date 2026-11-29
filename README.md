@@ -77,6 +77,25 @@ En *Procesos electorales* indique también los **electores habilitados** del ter
 - muestra una **proyección de sufragantes** (promedio por acta confirmada × mesas esperadas), orientativa
   mientras llegan las actas. El tope de votos posible es siempre el número de electores habilitados.
 
+## Formato real de las actas 2027 (dígitos a mano libre)
+
+Las actas reales (p. ej. alcalde de Loja, 29-nov-2026) **no tienen casillas**: los números se escriben a mano
+libre en tres posiciones (centena, decena, unidad), con el **total en letras** al lado, filas identificadas por
+el texto impreso (TOTAL DE SUFRAGANTES, VOTOS BLANCOS, VOTOS NULOS, número de lista + nombre de cada
+candidatura), **4 cuadrados negros** en las esquinas y varias páginas ("Página 1 de 3"). La plantilla
+`alcalde_2027_real_v1` (modo `free`):
+- endereza cada página con los 4 cuadrados (también si viene rotada o inclinada);
+- ubica las filas por el texto impreso y lee los 3 dígitos por posición;
+- lee también el total **en letras** y lo convierte a número: si no coincide con los dígitos, el campo
+  queda marcado `discrepancia_letras_numeros` para revisión;
+- identifica cada candidatura por su **nombre impreso** (igual en todas las actas del cantón) y unifica
+  variantes de lectura del mismo nombre, para que los votos se sumen al mismo candidato;
+- junta las páginas por junta y código de acta; la página de firmas se reconoce y no aporta votos.
+
+Si llega un acta del formato real cuyo título no corresponde a una plantilla configurada (p. ej. el CPCCS o
+concejales reales), **no se asigna a ninguna dignidad**: queda como "formato no soportado" en *Carga de actas*.
+Envíe una muestra para configurarla. Prueba con el acta real: `docs/real/` (páginas 1-2).
+
 ## Dignidades que se procesan
 
 - **Alcalde** (`alcalde_2027_v1`): 1 marca por papeleta; candidaturas + blancos + nulos = sufragantes.

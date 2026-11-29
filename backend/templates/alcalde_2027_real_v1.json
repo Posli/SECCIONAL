@@ -1,0 +1,353 @@
+{
+  "id": "alcalde_2027_real_v1",
+  "version": "1.0.0",
+  "dignidad": "ALCALDE",
+  "dignidad_nombre": "Alcaldesa / Alcalde",
+  "tipo_eleccion": "unipersonal",
+  "orientation": "portrait",
+  "reference_size": [
+    1600,
+    2318
+  ],
+  "aspect_ratio": [
+    1.35,
+    1.55
+  ],
+  "classifier_keywords": [
+    "ALCALDESA / ALCALDE",
+    "ALCALDESA/ALCALDE"
+  ],
+  "classifier_roi": [
+    0.2,
+    0.0,
+    0.75,
+    0.08
+  ],
+  "exclusion_keywords": [
+    "CONSEJERAS",
+    "CONSEJEROS",
+    "CONCEJAL",
+    "PREFECT",
+    "VOCALES"
+  ],
+  "structure_signature": {},
+  "layout": "free",
+  "fiducials": true,
+  "visual_references": [
+    {
+      "id": "esquina_si",
+      "kind": "dark_region",
+      "roi": [
+        0.0,
+        0.0,
+        0.02,
+        0.012
+      ],
+      "weight": 0.5
+    },
+    {
+      "id": "banda_titulo",
+      "kind": "dark_region",
+      "roi": [
+        0.33,
+        0.021,
+        0.52,
+        0.031
+      ],
+      "weight": 2,
+      "description": "Banda negra ACTA DE ESCRUTINIO (arriba al centro)"
+    },
+    {
+      "id": "codigo_barras_sup",
+      "kind": "barcode_region",
+      "roi": [
+        0.63,
+        0.006,
+        0.95,
+        0.048
+      ],
+      "weight": 2
+    },
+    {
+      "id": "zona_blanca",
+      "kind": "light_region",
+      "roi": [
+        0.4,
+        0.86,
+        0.6,
+        0.92
+      ],
+      "weight": 0.5
+    }
+  ],
+  "identification": [
+    {
+      "key": "provincia",
+      "anchors": [
+        "PROVINCIA"
+      ],
+      "roi": [
+        0.03,
+        0.06,
+        0.55,
+        0.092
+      ]
+    },
+    {
+      "key": "canton",
+      "anchors": [
+        "CANTÓN",
+        "CANTON"
+      ],
+      "roi": [
+        0.03,
+        0.08,
+        0.55,
+        0.104
+      ]
+    },
+    {
+      "key": "circunscripcion",
+      "anchors": [
+        "CIRCUNSCRIPCIÓN",
+        "CIRCUNSCRIPCION"
+      ],
+      "roi": [
+        0.03,
+        0.094,
+        0.55,
+        0.12
+      ],
+      "required": false
+    },
+    {
+      "key": "parroquia",
+      "anchors": [
+        "PARROQUIA"
+      ],
+      "roi": [
+        0.55,
+        0.06,
+        0.99,
+        0.092
+      ]
+    },
+    {
+      "key": "zona",
+      "anchors": [
+        "ZONA"
+      ],
+      "roi": [
+        0.55,
+        0.08,
+        0.99,
+        0.104
+      ],
+      "required": false
+    },
+    {
+      "key": "junta",
+      "anchors": [
+        "JUNTA N",
+        "JUNTA"
+      ],
+      "roi": [
+        0.55,
+        0.094,
+        0.99,
+        0.12
+      ],
+      "pattern": "\\d{1,4}"
+    }
+  ],
+  "page_number": {
+    "key": "pagina",
+    "anchors": [
+      "PÁGINA",
+      "PAGINA"
+    ],
+    "roi": [
+      0.6,
+      0.0,
+      0.92,
+      0.03
+    ],
+    "required": false
+  },
+  "acta_code": {
+    "key": "codigo_acta",
+    "anchors": [
+      "ACTA N"
+    ],
+    "roi": [
+      0.55,
+      0.04,
+      0.8,
+      0.075
+    ],
+    "direction": "right",
+    "max_gap": 0.1,
+    "pattern": "\\d{4,}"
+  },
+  "numeric_format": {
+    "digits": 3,
+    "positions": [
+      "centena",
+      "decena",
+      "unidad"
+    ],
+    "weights": [
+      100,
+      10,
+      1
+    ]
+  },
+  "results_roi": [
+    0.0,
+    0.15,
+    1.0,
+    0.94
+  ],
+  "common_fields": [
+    {
+      "key": "total_sufragantes",
+      "kind": "total_sufragantes",
+      "anchors": [
+        "TOTAL DE SUFRAGANTES"
+      ],
+      "roi": [
+        0.05,
+        0.15,
+        0.5,
+        0.26
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "code": "UNICO",
+      "name": "Candidaturas a Alcaldía",
+      "column_roi": [
+        0.0,
+        0.15,
+        1.0,
+        0.94
+      ],
+      "summary": [
+        {
+          "key": "blancos",
+          "kind": "blancos",
+          "anchors": [
+            "VOTOS BLANCOS"
+          ],
+          "roi": [
+            0.05,
+            0.22,
+            0.5,
+            0.33
+          ]
+        },
+        {
+          "key": "nulos",
+          "kind": "nulos",
+          "anchors": [
+            "VOTOS NULOS"
+          ],
+          "roi": [
+            0.05,
+            0.29,
+            0.5,
+            0.4
+          ]
+        }
+      ],
+      "candidates": {
+        "label_regex": ".*",
+        "label_sequence": "numbers"
+      },
+      "min_candidates": 0
+    }
+  ],
+  "free": {
+    "label_zone_x": [
+      0.1,
+      0.4
+    ],
+    "letters_zone_x": [
+      0.38,
+      0.7
+    ],
+    "digits_zone_x": [
+      0.7,
+      0.965
+    ],
+    "digit_centers_x": [
+      0.797,
+      0.864,
+      0.93
+    ],
+    "center_tolerance": 0.035,
+    "content_y": [
+      0.17,
+      0.935
+    ],
+    "candidates_start_anchors": [
+      "VOTACIÓN OBTENIDA POR",
+      "VOTACION OBTENIDA POR"
+    ],
+    "list_number_regex": "^\\d{1,3}(-\\d{1,3})*$",
+    "row_match_max_dist": 0.05,
+    "min_digit_height": 0.016,
+    "content_end_anchors": [
+      "QUIENES SUSCRIBIMOS",
+      "FIRMAS DE LAS",
+      "FIRMAS DE DELEGADAS",
+      "OBSERVACIONES",
+      "FIRMA PRESIDENTA"
+    ]
+  },
+  "rules": [
+    {
+      "id": "ALC_REQ",
+      "description": "Total, blancos, nulos y todas las candidaturas deben tener valor",
+      "type": "required",
+      "terms": [
+        "total_sufragantes",
+        "UNICO.blancos",
+        "UNICO.nulos",
+        "UNICO.cand.*"
+      ],
+      "severity": "warning",
+      "requires_verification": false
+    },
+    {
+      "id": "ALC_SUMA",
+      "description": "Votos de candidaturas + blancos + nulos = total de sufragantes (elección unipersonal)",
+      "type": "sum_equals",
+      "terms": [
+        "UNICO.cand.*",
+        "UNICO.blancos",
+        "UNICO.nulos"
+      ],
+      "target": "total_sufragantes"
+    },
+    {
+      "id": "ALC_PADRON",
+      "description": "Total de sufragantes no puede superar a los electores habilitados de la junta",
+      "type": "le_electores",
+      "target": "total_sufragantes"
+    },
+    {
+      "id": "ALC_REPETIDOS",
+      "description": "Valores repetidos entre páginas deben coincidir",
+      "type": "repeated_equal",
+      "terms": [
+        "total_sufragantes",
+        "UNICO.blancos",
+        "UNICO.nulos"
+      ],
+      "requires_verification": false
+    }
+  ],
+  "notes": "Formato REAL CNE 2027 (calibrado con acta de alcalde de Loja, voto en casa, 3 páginas): dígitos a mano libre sin casillas, total en letras, 4 cuadrados de referencia en las esquinas. Cantidad de candidatos y páginas dinámica."
+}

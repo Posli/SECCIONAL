@@ -86,6 +86,26 @@ def _acta_key(dig: str, ident: dict) -> Optional[str]:
                      compact(ident.get("zona")), ident["junta"], ident["genero"]])
 
 
+def _canonical_keys(db: Session, acta: Acta) -> set:
+    """Etiquetas de candidaturas (por nombre impreso) ya registradas en la misma dignidad y cantón."""
+    rows = db.execute(select(Campo.etiqueta).join(Acta, Campo.acta_id == Acta.id).where(
+        Acta.proceso_id == acta.proceso_id, Acta.dignidad_codigo == acta.dignidad_codigo, Acta.canton == acta.canton,
+        Campo.tipo == "candidato", Campo.etiqueta_fuente == "nombre_impreso")).scalars().all()
+    return {r for r in rows if r}
+
+
+def _canonical_label(label: str, existing: set) -> str:
+    """Si el nombre leído es casi igual (OCR) a uno ya registrado, usa el registrado."""
+    if label in existing or len(label) < 8:
+        return label
+    best, score = None, 0.0
+    for e in existing:
+        sc = similar(label, e)
+        if sc > score:
+            best, score = e, sc
+    return best if best is not None and score >= 0.88 else label
+
+
 def register_result(db: Session, doc: Documento, data: dict) -> Pagina:
     pag = Pagina(documento_id=doc.id, page_index=data.get("page_index", 0), sub_index=data.get("sub_index", 0))
     db.add(pag)
@@ -93,8 +113,8 @@ def register_result(db: Session, doc: Documento, data: dict) -> Pagina:
         pag.estado, pag.error = "error", data.get("error")
         db.flush()
         return pag
-    if data.get("status") == "ignorada":  # otra dignidad (p. ej. prefecto): queda registrada, no se suma
-        pag.estado, pag.error = "ignorada", data.get("motivo")
+    if data.get("status") in ("ignorada", "no_soportada"):  # otra dignidad o formato sin plantilla: no se suma
+        pag.estado, pag.error = data["status"], data.get("motivo")
         pag.imagen_original = (data.get("images") or {}).get("original")
         pag.imagen_normalizada = (data.get("images") or {}).get("normalized")
         db.flush()
@@ -107,9 +127,14 @@ def register_result(db: Session, doc: Documento, data: dict) -> Pagina:
     pag.dignidad_codigo = data["template"]["dignidad"]
     pag.confianza_plantilla = data["template"]["ranking"][0]["score"]
     pag.rotacion = data.get("rotation", 0)
-    pag.flags = data.get("flags", [])
     page = data.get("page") or {}
+    pag.flags = data.get("flags", [])
     pag.pagina_num, pag.paginas_total = page.get("page"), page.get("total")
+    if pag.pagina_num is None and any(n.get("kind") == "total_sufragantes" for n in data.get("numeric", [])) \
+            and "PAGINA" in (str(page.get("text") or "").upper().replace("Á", "A")):
+        # el número de página no se leyó, pero el total de sufragantes solo está en la página 1
+        pag.pagina_num = 1
+        pag.flags = list(data.get("flags", [])) + ["pagina_inferida"]
     pag.codigo_acta = data.get("acta_code")
     raw = {k: (v or {}).get("value") for k, v in data.get("ident", {}).items()}
     ident = {"provincia": raw.get("provincia"), "canton": raw.get("canton"), "circunscripcion": raw.get("circunscripcion"),
@@ -155,7 +180,14 @@ def assign_to_acta(db: Session, proceso_id: int, pag: Pagina, numeric: list[dict
         audit(db, "pagina", pag.id, "duplicada", {"de": dup.id, "acta": acta.id})
         recompute(db, acta)
         return acta
+    canon = _canonical_keys(db, acta)
     for n in numeric:
+        if n.get("label_source") == "nombre_impreso" and n.get("label"):
+            lab = _canonical_label(n["label"], canon)  # unifica variantes de OCR del mismo nombre
+            if lab != n["label"]:
+                n = {**n, "label": lab, "key": f"{n.get('group') or 'UNICO'}.cand.{lab}",
+                     "flags": list(n.get("flags", [])) + ["nombre_unificado"]}
+            canon.add(lab)
         c = Campo(acta_id=acta.id, pagina_id=pag.id, clave=n["key"], tipo=n["kind"], grupo=n.get("group"),
                   etiqueta=n.get("label"), etiqueta_fuente=n.get("label_source"), nombre_impreso=n.get("candidate_name"),
                   raw=n.get("raw"), valor_reconocido=n.get("value"), valor_sugerido=n.get("suggested_value"),
@@ -324,7 +356,7 @@ def _recompute(db: Session, acta: Acta) -> None:
     blocking = {"mismos_votos_que_otra_acta", "paginas_faltantes", "valores_repetidos_distintos", "pagina_duplicada_con_diferencias",
                 "identificacion_incompleta", "candidatura_en_varias_paginas", "total_paginas_inconsistente"}
     if st == "procesada" and (any(i["code"] in blocking for i in inc) or
-                              any(set(c.flags or []) - {"celda_inferida"} for c in camp)):
+                              any({f for f in (c.flags or []) if not f.startswith("letras:")} - {"celda_inferida", "nombre_unificado"} for c in camp)):
         st = "requiere_revision"
     acta.estado = st
 

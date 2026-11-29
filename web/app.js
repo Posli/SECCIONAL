@@ -147,7 +147,8 @@ async function reviewDetail(v, id) {
   let sel = 0, zoom = 1, pageId = null;
   const active = () => a.campos_detalle.filter((c) => !c.inactivo);
   const pages = () => a.paginas;
-  const fieldName = (c) => c.tipo === "candidato" ? `${c.grupo !== "UNICO" ? c.grupo + " · " : ""}${c.etiqueta}` : ({ total_sufragantes: "Total de sufragantes", blancos: "Votos blancos", nulos: "Votos nulos" }[c.tipo] + (c.grupo && c.grupo !== "UNICO" ? ` (${c.grupo})` : ""));
+  const realFlags = (c) => (c.flags || []).filter((f) => f !== "celda_inferida" && !f.startsWith("letras:") && f !== "nombre_unificado");
+  const fieldName = (c) => c.tipo === "candidato" ? (c.etiqueta_fuente === "nombre_impreso" ? (c.nombre_impreso || c.etiqueta) : `${c.grupo !== "UNICO" ? c.grupo + " · " : ""}${c.etiqueta}`) : ({ total_sufragantes: "Total de sufragantes", blancos: "Votos blancos", nulos: "Votos nulos" }[c.tipo] + (c.grupo && c.grupo !== "UNICO" ? ` (${c.grupo})` : ""));
 
   function drawImage() {
     const p = pages().find((x) => x.id === pageId) || pages()[0];
@@ -156,7 +157,7 @@ async function reviewDetail(v, id) {
     const fs = a.campos_detalle.filter((c) => c.pagina_id === p.id && c.bbox);
     $("#viewer").innerHTML = `<div class="wrap" style="width:${zoom * 100}%"><img src="${img(p.imagen_normalizada || p.imagen_original)}">
       ${fs.map((c) => { const [x0, y0, x1, y1] = c.bbox; const i = a.campos_detalle.indexOf(c);
-        return `<div class="fx ${c.valor_reconocido === null || (c.flags || []).some((f) => f !== "celda_inferida") ? "bad" : ""}" data-i="${i}" title="${esc(fieldName(c))}" style="left:${x0 * 100}%;top:${y0 * 100}%;width:${(x1 - x0) * 100}%;height:${(y1 - y0) * 100}%"></div>`; }).join("")}
+        return `<div class="fx ${c.valor_reconocido === null || realFlags(c).length ? "bad" : ""}" data-i="${i}" title="${esc(fieldName(c))}" style="left:${x0 * 100}%;top:${y0 * 100}%;width:${(x1 - x0) * 100}%;height:${(y1 - y0) * 100}%"></div>`; }).join("")}
       <div class="hl" id="hl" style="display:none"></div></div>`;
     $("#viewer").querySelectorAll(".fx").forEach((d) => (d.onclick = () => { const k = active().indexOf(a.campos_detalle[d.dataset.i]); if (k >= 0) select(k); }));
     $("#ptabs").innerHTML = pages().map((x) => `<a href="javascript:void 0" data-p="${x.id}" class="${x.id === pageId ? "active" : ""}">Pág. ${x.pagina_num ?? "?"}${x.paginas_total ? "/" + x.paginas_total : ""} ${x.estado === "duplicada" ? "(duplicada)" : ""}</a>`).join("") +
@@ -183,10 +184,11 @@ async function reviewDetail(v, id) {
   function drawFields() {
     const locked = a.estado === "confirmada";
     const rows = active().map((c, k) => {
-      const fl = (c.flags || []).filter((f) => f !== "celda_inferida");
-      return `<tr data-k="${k}"><td>${esc(fieldName(c))}<div class="small muted">${esc(c.candidato || c.nombre_impreso || "")}${c.organizacion ? " · " + esc(c.organizacion) : ""}</div>${fl.length ? `<div class="flags">${esc(fl.join(", "))}</div>` : ""}</td>
+      const fl = realFlags(c);
+      const sub = c.candidato || (c.etiqueta_fuente === "nombre_impreso" ? "" : c.nombre_impreso || "");
+      return `<tr data-k="${k}"><td>${esc(fieldName(c))}<div class="small muted">${esc(sub)}${c.organizacion ? " · " + esc(c.organizacion) : ""}</div>${fl.length ? `<div class="flags">${esc(fl.join(", "))}</div>` : ""}</td>
         <td>${c.recorte ? `<img class="crop" src="${img(c.recorte)}">` : ""}</td>
-        <td class="mono">${esc(c.raw ?? "")}${c.region_texto !== null && c.region_texto !== undefined ? `<div class="small muted">reg: ${esc(c.region_texto)}</div>` : ""}</td>
+        <td class="mono">${esc(c.raw ?? "")}${c.region_texto !== null && c.region_texto !== undefined ? `<div class="small muted">${(c.flags || []).some((f) => f.startsWith("letras:")) ? "letras" : "reg"}: ${esc(c.region_texto)}</div>` : ""}</td>
         <td class="num">${c.valor_reconocido ?? "<span class='muted'>—</span>"}<div class="small muted">${c.confianza ? (c.confianza * 100).toFixed(0) + "%" : ""}</div></td>
         <td><input class="val" data-id="${c.id}" value="${c.valor_confirmado ?? ""}" placeholder="${c.valor_reconocido ?? c.valor_sugerido ?? ""}" ${locked ? "disabled" : ""}></td>
         <td>${c.estado_revision === "pendiente" ? "" : badge(c.estado_revision === "confirmado" ? "ok" : "requiere_revision").replace(/>.*</, ">" + (c.estado_revision === "confirmado" ? "✓" : "corregido") + "<")}</td></tr>`;
@@ -307,7 +309,7 @@ routes.dashboard = async (v) => {
       ${g.fuente_esperadas ? `<div class="small muted">Actas esperadas según ${{ proceso: "total de juntas del proceso", padron: "padrón de juntas", dignidad: "valor fijado en la dignidad" }[g.fuente_esperadas]}</div>` : '<div class="small" style="color:var(--amber)">Configure las juntas esperadas en Procesos electorales para calcular faltantes y avance.</div>'}
       ${(g.avisos || []).map((x) => `<div class="small" style="color:var(--red)">⚠ ${esc(x)}</div>`).join("")}
       <div class="bar" style="margin:4px 0 12px"><div style="width:${(g.avance || 0) * 100}%"></div></div>
-      <div class="grid2"><div><h2>Resultados por candidato</h2>${g.resultados.length ? bars(g.resultados, (r) => `${r.grupo !== "UNICO" ? r.grupo + " · " : ""}${r.etiqueta} ${r.nombre || ""}`, (r) => r.votos) : '<p class="muted">Sin actas confirmadas.</p>'}</div>
+      <div class="grid2"><div><h2>Resultados por candidato</h2>${g.resultados.length ? bars(g.resultados, (r) => `${r.grupo !== "UNICO" ? r.grupo + " · " : ""}${r.etiqueta.length > 6 && r.nombre ? "" : r.etiqueta + " "}${r.nombre || ""}`, (r) => r.votos) : '<p class="muted">Sin actas confirmadas.</p>'}</div>
       <div><h2>Blancos y nulos${g.tipo === "pluripersonal" ? " por grupo" : ""}</h2><table><thead><tr><th>Grupo</th><th class="num">Votos candidatos</th><th class="num">Blancos</th><th class="num">Nulos</th></tr></thead><tbody>${g.grupos.map((x) => `<tr><td>${esc(x.grupo)}</td><td class="num">${fmt(x.candidatos)}</td><td class="num">${fmt(x.blancos)}</td><td class="num">${fmt(x.nulos)}</td></tr>`).join("") || '<tr><td colspan="4" class="muted">—</td></tr>'}</tbody></table>
       ${g.por_organizacion.length ? `<h2>Resultados por organización / lista</h2>${bars(g.por_organizacion, (r) => r.organizacion, (r) => r.votos)}` : ""}</div></div></div>`).join("") || "<p class='muted'>Sin dignidades.</p>") + juntaMatrix(d);
   v.querySelectorAll("[data-acta]").forEach((x) => (x.onclick = () => (location.hash = `#/revision/${x.dataset.acta}`)));

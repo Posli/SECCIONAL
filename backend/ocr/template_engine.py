@@ -107,6 +107,23 @@ class ValidationRule(BaseModel):
     requires_verification: bool = True
 
 
+class FreeLayout(BaseModel):
+    """Formato real del CNE 2027: dígitos manuscritos a mano libre (sin casillas), total en letras al lado,
+    filas identificadas por el texto impreso a la izquierda. Coordenadas normalizadas a la página
+    enderezada con los 4 cuadrados de las esquinas."""
+    label_zone_x: tuple[float, float] = (0.10, 0.40)
+    letters_zone_x: tuple[float, float] = (0.38, 0.70)
+    digits_zone_x: tuple[float, float] = (0.70, 0.955)
+    digit_centers_x: list[float] = [0.787, 0.851, 0.915]
+    center_tolerance: float = 0.035
+    content_y: tuple[float, float] = (0.17, 0.93)
+    candidates_start_anchors: list[str] = []  # en la página 1 los candidatos empiezan bajo este encabezado
+    content_end_anchors: list[str] = []  # la zona de votos termina antes de estos textos (firmas, observaciones)
+    list_number_regex: str = "^\\d{1,3}(-\\d{1,3})*$"
+    row_match_max_dist: float = 0.05
+    min_digit_height: float = 0.016
+
+
 class Template(BaseModel):
     id: str
     version: str
@@ -130,6 +147,9 @@ class Template(BaseModel):
     common_fields: list[AnchoredNumeric] = []
     groups: list[Group]
     rules: list[ValidationRule] = []
+    layout: Literal["cells", "free"] = "cells"
+    fiducials: bool = False  # 4 cuadrados negros en las esquinas de la página
+    free: Optional[FreeLayout] = None
     notes: str = ""
 
     @field_validator("groups")

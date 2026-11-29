@@ -40,7 +40,7 @@ class Box:
         return Box(self.x0 * sx, self.y0 * sy, self.x1 * sx, self.y1 * sy)
 
     def to_list(self, nd: int = 5) -> list[float]:
-        return [round(self.x0, nd), round(self.y0, nd), round(self.x1, nd), round(self.y1, nd)]
+        return [round(float(self.x0), nd), round(float(self.y0), nd), round(float(self.x1), nd), round(float(self.y1), nd)]
 
     def contains_pt(self, x: float, y: float) -> bool:
         return self.x0 <= x <= self.x1 and self.y0 <= y <= self.y1
@@ -136,6 +136,8 @@ def to_jsonable(obj: Any) -> Any:
         return [to_jsonable(v) for v in obj]
     if isinstance(obj, np.generic):
         return obj.item()
-    if isinstance(obj, float):
-        return round(obj, 5)
+    if isinstance(obj, (float, np.floating)):
+        return round(float(obj), 5)
+    if isinstance(obj, np.integer):
+        return int(obj)
     return obj

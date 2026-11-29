@@ -158,6 +158,11 @@ def dashboard(db: Session, proceso_id: int, dignidad_id: int | None = None, filt
                     cand_tot[k] += v
         # nombres y organizaciones de candidatos
         cands = db.scalars(select(Candidato).where(Candidato.dignidad_id == d.id)).all()
+        nombres_impresos: dict[str, str] = {}
+        for a in conf:
+            for c in active_campos(a):
+                if c.tipo == "candidato" and c.nombre_impreso and c.clave not in nombres_impresos:
+                    nombres_impresos[c.clave] = c.nombre_impreso
         by_label = defaultdict(list)
         for c in cands:
             by_label[f"{c.grupo_codigo}.cand.{c.etiqueta}"].append(c)
@@ -166,6 +171,8 @@ def dashboard(db: Session, proceso_id: int, dignidad_id: int | None = None, filt
         for k, v in sorted(cand_tot.items(), key=lambda kv: -kv[1]):
             cs = by_label.get(k, [])
             nombre = cs[0].nombre if len(cs) == 1 else (f"{len(cs)} candidaturas (por circunscripción)" if cs else None)
+            if nombre is None:  # sin catálogo: nombre impreso en el acta (formato real)
+                nombre = nombres_impresos.get(k)
             org = cs[0].organizacion.nombre if len(cs) == 1 and cs[0].organizacion else None
             resultados.append({"clave": k, "grupo": k.split(".")[0], "etiqueta": k.split(".")[2], "nombre": nombre,
                                "organizacion": org, "votos": v})
@@ -416,7 +423,7 @@ def avance_html(db: Session, proceso_id: int) -> str:
             kpis.append(("Votos válidos", n(g["votos_validos"])))
         grupos = {}
         for r in g["resultados"]:
-            label = f"{r['etiqueta']} {r['nombre'] or ''}".strip() + (f" · {r['organizacion']}" if r["organizacion"] else "")
+            label = (r['nombre'] if (r['nombre'] and len(r['etiqueta']) > 6) else f"{r['etiqueta']} {r['nombre'] or ''}").strip() + (f" · {r['organizacion']}" if r["organizacion"] else "")
             grupos.setdefault(r["grupo"], []).append((label, r["votos"]))
         res_html = ""
         for gr in g["grupos"]:

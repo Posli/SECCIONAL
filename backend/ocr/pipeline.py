@@ -21,6 +21,7 @@ import numpy as np
 from .diagnostics import acta_overlay, page_overlay
 from .digits import DigitRecognizer
 from .extract import FieldReader, extract, parse_junta
+from .freeform import detect_fiducials, extract_free
 from .geometry import detect_acta_quads, find_quad_in_crop, map_points, normalize_acta, order_quad
 from .loader import file_sha256, imwrite_unicode, load_pages, render_pdf_clip
 from .tables import cluster_columns, detect_numeric_fields
@@ -34,6 +35,19 @@ log = logging.getLogger(__name__)
 # por el usuario se conserva sin modificar en data/originales.
 JPG_WORK = [cv2.IMWRITE_JPEG_QUALITY, 92]
 JPG_DIAG = [cv2.IMWRITE_JPEG_QUALITY, 80]
+
+
+def _fuzzy_contains(text: str, kw: str, min_ratio: float = 0.86) -> bool:
+    """¿Aparece kw dentro de text tolerando errores de OCR? (p. ej. 'ALCALDESAIALCALDE')."""
+    import difflib
+    if not kw or len(text) < len(kw) - 2:
+        return False
+    n = len(kw)
+    for i in range(0, max(1, len(text) - n + 2)):
+        for L in (n - 1, n, n + 1):
+            if difflib.SequenceMatcher(None, text[i:i + L], kw).ratio() >= min_ratio:
+                return True
+    return False
 
 
 @dataclass
@@ -79,7 +93,7 @@ class Pipeline:
             roi = Box.from_list(t.classifier_roi)
             title = " ".join(w.text for w in words if roi.contains_pt(w.box.cx, w.box.cy))
             nt = norm_text(title)
-            kw = 1.0 if any(norm_text(k) in nt for k in t.classifier_keywords) else 0.0
+            kw = 1.0 if any(norm_text(k) in nt or _fuzzy_contains(nt, norm_text(k)) for k in t.classifier_keywords) else 0.0
             excl = any(norm_text(k) in nt for k in t.exclusion_keywords if norm_text(k))
             exp_cols = t.structure_signature.get("numeric_columns")
             struct = 1.0 if exp_cols is None else max(0.0, 1.0 - abs(n_columns - exp_cols) / max(1, exp_cols))
@@ -108,8 +122,13 @@ class Pipeline:
         for page in pages:
             if progress:
                 progress(f"página {page.page_index + 1}/{len(pages)}", page.page_index / max(1, len(pages)))
-            quads = detect_acta_quads(page.image, aspect=aspect)
             page_flags = []
+            fid = detect_fiducials(page.image) if any(t.fiducials for t in templates) else None
+            if fid is not None:  # formato real: página completa con 4 cuadrados de referencia
+                quads = [fid]
+                page_flags.append("fiduciales")
+            else:
+                quads = detect_acta_quads(page.image, aspect=aspect)
             if not quads:
                 page_flags.append("borde_no_detectado")
                 h, w = page.image.shape[:2]
@@ -149,6 +168,8 @@ class Pipeline:
             crop, _, text_px = render_pdf_clip(page.pdf_path, page.page_index, clip, self.cfg.work_width_px)
             if "borde_no_detectado" in page_flags:
                 quad = None
+            elif "fiduciales" in page_flags:
+                quad = detect_fiducials(crop)
             else:
                 quad = find_quad_in_crop(crop, aspect)
         else:
@@ -162,7 +183,9 @@ class Pipeline:
         imwrite_unicode(p_orig, crop, ".jpg", JPG_WORK)
         imgs["original"] = str(p_orig)
 
-        norm = normalize_acta(crop, quad, templates)
+        fid_mode = "fiduciales" in page_flags
+        cand_templates = [t for t in templates if t.fiducials == fid_mode] or templates
+        norm = normalize_acta(crop, quad, cand_templates)
         nimg = norm["image"]
         H, W = nimg.shape[:2]
         p_norm = out_dir / f"{stem}_normalizada.jpg"
@@ -188,13 +211,17 @@ class Pipeline:
             words = words_from_ocr(self.ocr, nimg)
             text_source = self.ocr.name
 
-        # casillas
-        fmt = templates[0].numeric_format
-        roi_union = Box(min(t.results_roi[0] for t in templates), min(t.results_roi[1] for t in templates),
-                        max(t.results_roi[2] for t in templates), max(t.results_roi[3] for t in templates))
-        fields, dbg = detect_numeric_fields(nimg, fmt.digits, fmt.cell_w, fmt.cell_h, roi_union)
-        ncols = len(cluster_columns([f.cells for f in fields], 0.06 * W))
-        ranking = self.classify(words, ncols, norm["visual_scores"])
+        # casillas (solo formato con cuadrículas)
+        fmt = cand_templates[0].numeric_format
+        roi_union = Box(min(t.results_roi[0] for t in cand_templates), min(t.results_roi[1] for t in cand_templates),
+                        max(t.results_roi[2] for t in cand_templates), max(t.results_roi[3] for t in cand_templates))
+        if fid_mode:
+            fields, dbg, ncols = [], {"cells": []}, 0
+        else:
+            fields, dbg = detect_numeric_fields(nimg, fmt.digits, fmt.cell_w, fmt.cell_h, roi_union)
+            ncols = len(cluster_columns([f.cells for f in fields], 0.06 * W))
+        ranking = [r for r in self.classify(words, ncols, norm["visual_scores"])
+                   if r["template_id"] in {t.id for t in cand_templates}]
         title = " ".join(w.text for w in words if w.box.cy < 0.12)
         ntitle = norm_text(title)
         if words and ranking[0]["keyword"] == 0:
@@ -207,8 +234,16 @@ class Pipeline:
                                                            "REPRESENTANT": "representantes", "ASAMBLEIST": "asambleístas",
                                                            "PARLAMENT": "parlamentarios"}.get(hit, hit.lower()) + "): no se procesa",
                     "titulo": title[:200], "rotation": norm["rotation"], "images": imgs}), imgs)
+        if fid_mode and ranking[0]["keyword"] == 0:
+            # formato real con un título que no corresponde a ninguna plantilla configurada (p. ej. CPCCS o
+            # concejales reales): NUNCA se asigna a otra dignidad; queda registrada para revisión manual.
+            return ActaResult(to_jsonable({
+                "source_file": path.name, "file_sha256": sha, "page_index": page.page_index, "sub_index": k,
+                "status": "no_soportada", "motivo": "Formato de acta sin plantilla configurada (título: "
+                + (title[:80] or "ilegible") + "): no se suma. Envíe una muestra para configurarla.",
+                "titulo": title[:200], "rotation": norm["rotation"], "images": imgs}), imgs)
         tpl = self.registry.get(ranking[0]["template_id"])
-        flags = list(page_flags)
+        flags = [f for f in page_flags if f != "fiduciales"]
         if words and ranking[0]["keyword"] == 0:
             flags.append("titulo_no_reconocido")
         if len(ranking) > 1 and ranking[0]["score"] - ranking[1]["score"] < 0.15:
@@ -217,12 +252,14 @@ class Pipeline:
             flags.append("plantilla_baja_confianza")
         if norm.get("orientation_margin") is not None and norm["orientation_margin"] < 0.05:
             flags.append("orientacion_dudosa")
-        if tpl.numeric_format != fmt or tpl.results_roi != list(roi_union.to_list()):
-            fields, dbg = detect_numeric_fields(nimg, tpl.numeric_format.digits, tpl.numeric_format.cell_w,
-                                                tpl.numeric_format.cell_h, Box.from_list(tpl.results_roi))
-
-        reader = FieldReader(tpl, self.digits, self.ocr if self.cfg.region_method else None)
-        ext = extract(tpl, nimg, words, fields, reader)
+        if tpl.layout == "free":
+            ext = extract_free(tpl, nimg, words, self.digits, self.ocr)
+        else:
+            if tpl.numeric_format != fmt or tpl.results_roi != list(roi_union.to_list()):
+                fields, dbg = detect_numeric_fields(nimg, tpl.numeric_format.digits, tpl.numeric_format.cell_w,
+                                                    tpl.numeric_format.cell_h, Box.from_list(tpl.results_roi))
+            reader = FieldReader(tpl, self.digits, self.ocr if self.cfg.region_method else None)
+            ext = extract(tpl, nimg, words, fields, reader)
 
         # recortes de campos (para revisión humana y para dataset de afinamiento)
         crops_dir = out_dir / f"{stem}_recortes"

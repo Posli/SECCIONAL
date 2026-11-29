@@ -409,7 +409,8 @@ def list_docs(pid: int, limit: int = 300, db: Session = Depends(get_db)):
     items = []
     for d in docs:
         x = to_dict(d, "ruta")
-        x["actas"] = len([p for p in d.paginas if p.estado != "ignorada"])
+        x["actas"] = len([p for p in d.paginas if p.estado not in ("ignorada", "no_soportada")])
+        x["no_soportadas"] = len([p for p in d.paginas if p.estado == "no_soportada"])
         x["ignoradas"] = len([p for p in d.paginas if p.estado == "ignorada"])
         items.append(x)
     return {"items": items, "conteo": cnt}
@@ -487,8 +488,12 @@ def get_acta(aid: int, db: Session = Depends(get_db)):
     x["paginas"] = [{**to_dict(p), "documento": p.documento.nombre_archivo} for p in sorted(a.paginas, key=lambda p: (p.pagina_num or 0, p.id))]
     order = {"total_sufragantes": 0, "blancos": 1, "nulos": 2, "candidato": 3}
     gorder = {g.codigo: g.orden for g in (a.dignidad.grupos if a.dignidad else [])}
-    campos = sorted(a.campos, key=lambda c: (c.pagina_id or 0, c.tipo != "total_sufragantes", gorder.get(c.grupo or "", 99),
-                                             order.get(c.tipo, 9), len(c.etiqueta or ""), c.etiqueta or ""))
+    pnum = {p.id: (p.pagina_num or 0, p.id) for p in a.paginas}
+    campos = sorted(a.campos, key=lambda c: (pnum.get(c.pagina_id, (0, 0)), c.tipo != "total_sufragantes",
+                                             gorder.get(c.grupo or "", 99), order.get(c.tipo, 9),
+                                             # formato real: orden de aparición en el acta; formato con letras: A, B, C...
+                                             (c.bbox or [0, 0])[1] if c.etiqueta_fuente == "nombre_impreso" else 0,
+                                             len(c.etiqueta or ""), c.etiqueta or ""))
     dup_pages = {p.id for p in a.paginas if p.estado == "duplicada"}
     ign = svc.ignored_groups(a)
     x["campos_detalle"] = [{**to_dict(c), "candidato": c.candidato.nombre if c.candidato else None,
