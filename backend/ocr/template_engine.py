@@ -121,7 +121,7 @@ class FreeLayout(BaseModel):
     content_end_anchors: list[str] = []  # la zona de votos termina antes de estos textos (firmas, observaciones)
     list_number_regex: str = "^\\d{1,3}(-\\d{1,3})*$"
     row_match_max_dist: float = 0.05
-    min_digit_height: float = 0.016
+    min_digit_height: float = 0.007
 
 
 class Template(BaseModel):

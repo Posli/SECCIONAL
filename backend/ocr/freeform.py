@@ -37,7 +37,9 @@ def detect_fiducials(img: np.ndarray) -> Optional[np.ndarray]:
     n, _, st, _ = cv2.connectedComponentsWithStats(bw, connectivity=8)
     best: dict[str, tuple] = {}
     for x, y, w, h, a in st[1:]:
-        if not (0.010 * W <= w <= 0.06 * W and 0.7 <= w / max(1, h) <= 1.4 and a >= 0.85 * w * h):
+        # cuadrado sólido; se tolera que el escaneo lo haya recortado contra el borde (más ancho que alto)
+        if not (0.008 * W <= w <= 0.07 * W and 0.006 * W <= h <= 0.07 * W and 0.4 <= w / max(1, h) <= 2.6
+                and a >= 0.8 * w * h):
             continue
         cx, cy = x + w / 2, y + h / 2
         if cx < 0.15 * W and cy < 0.12 * H:
@@ -52,16 +54,38 @@ def detect_fiducials(img: np.ndarray) -> Optional[np.ndarray]:
             continue
         if k not in best or a > best[k][4]:
             best[k] = (x, y, w, h, a)
-    if len(best) != 4:
+    # Se reconstruye la esquina EXTERIOR del cuadrado completo con su lado real (s = lado mayor), usando los
+    # bordes que el escaneo no corta (los que miran al centro de la página).
+    pts = {}
+    if "tl" in best:
+        x, y, w, h, _ = best["tl"]
+        s_ = max(w, h)
+        pts["tl"] = (x + w - s_, y + h - s_)
+    if "tr" in best:
+        x, y, w, h, _ = best["tr"]
+        s_ = max(w, h)
+        pts["tr"] = (x + s_, y + h - s_)
+    if "br" in best:
+        x, y, w, h, _ = best["br"]
+        s_ = max(w, h)
+        pts["br"] = (x + s_, y + s_)
+    if "bl" in best:
+        x, y, w, h, _ = best["bl"]
+        s_ = max(w, h)
+        pts["bl"] = (x + w - s_, y + s_)
+    if len(pts) == 3:  # se deduce el cuarto (paralelogramo)
+        miss = ({"tl", "tr", "br", "bl"} - set(pts)).pop()
+        opp = {"tl": ("tr", "bl", "br"), "tr": ("tl", "br", "bl"), "br": ("tr", "bl", "tl"), "bl": ("tl", "br", "tr")}[miss]
+        a_, b_, c_ = (np.array(pts[k], float) for k in opp)
+        pts[miss] = tuple(a_ + b_ - c_)
+    if len(pts) != 4:
         return None
-    tl, tr, br, bl = best["tl"], best["tr"], best["br"], best["bl"]
-    return np.array([[tl[0], tl[1]], [tr[0] + tr[2], tr[1]], [br[0] + br[2], br[1] + br[3]], [bl[0], bl[1] + bl[3]]],
-                    dtype=np.float32)
+    return np.array([pts["tl"], pts["tr"], pts["br"], pts["bl"]], dtype=np.float32)
 
 
 # ----------------------------------------------------------------------------- filas de dígitos
 
-def _digit_rows(gray: np.ndarray, t: Template) -> list[dict]:
+def _digit_rows(gray: np.ndarray, t: Template, printed: Optional[list[Word]] = None) -> list[dict]:
     f = t.free
     H, W = gray.shape
     x0, x1 = int(f.digits_zone_x[0] * W), int(f.digits_zone_x[1] * W)
@@ -72,7 +96,7 @@ def _digit_rows(gray: np.ndarray, t: Template) -> list[dict]:
     for x, y, w, h, a in st[1:]:
         if h < f.min_digit_height * H * 0.5 and w < 0.01 * W:
             continue  # motas
-        if a < 0.00002 * H * W:
+        if a < 0.000008 * H * W:
             continue
         if a > 0.8 * w * h and w > 2.5 * h:
             continue  # barra impresa negra
@@ -93,6 +117,13 @@ def _digit_rows(gray: np.ndarray, t: Template) -> list[dict]:
         if r["y1"] - r["y0"] < f.min_digit_height * H:
             continue  # sin trazos de altura de dígito: ruido
         r["cy"] = (r["y0"] + r["y1"]) / 2 / H
+        # texto IMPRESO que cruza la zona de números (p. ej. "VOTACIÓN OBTENIDA POR..."): no son votos
+        if printed and any(w.box.x0 < f.digits_zone_x[0] - 0.02 and w.box.x1 > f.digits_zone_x[0] + 0.01 and
+                           min(w.box.y1, r["y1"] / H) - max(w.box.y0, r["y0"] / H) > 0.3 * (r["y1"] - r["y0"]) / H
+                           for w in printed):
+            continue
+        if len(r["comps"]) > 6:  # demasiados trazos alineados: texto, no 3 dígitos
+            continue
         out.append(r)
     return out
 
@@ -186,9 +217,9 @@ def _letters_vs_digits(txt: Optional[str], letters_val: Optional[int], val: Opti
         cands.add(letters_val)
     if val is not None and val in cands:
         return val, True
-    if val is not None and cands:
-        return letters_val if letters_val is not None else min(cands), False
-    return letters_val, None
+    if val is not None and letters_val is not None:
+        return letters_val, False  # las letras se entienden y dicen otro número
+    return letters_val, None  # letras ilegibles: no se usan para alertar
 
 
 # ----------------------------------------------------------------------------- etiquetas de filas
@@ -262,7 +293,7 @@ def extract_free(t: Template, img: np.ndarray, words: list[Word], digits: DigitR
         res["acta_code"] = m.group(0) if m else None
         res["acta_codes"] = [tf] if m else []
 
-    rows = _digit_rows(gray, t)
+    rows = _digit_rows(gray, t, words)
     # fin de la zona de votos: firmas / "Quienes suscribimos" / observaciones
     y_end = t.free.content_y[1]
     for a in t.free.content_end_anchors:

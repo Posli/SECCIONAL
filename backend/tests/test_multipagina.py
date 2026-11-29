@@ -216,3 +216,18 @@ def test_votos_multiples_cpccs_hasta_3_marcas():
     assert demasiados["status"] == "falla" and "sobran" in demasiados["detail"]["mensaje"]
     pocos = evaluate([r], {**base, "M.cand.M1": 100})[0]  # 100 < 289 papeletas válidas
     assert pocos["status"] == "falla" and "faltan" in pocos["detail"]["mensaje"]
+
+
+def test_paginas_sin_numero_con_distintas_filas_no_son_duplicadas(db):
+    """Si el escaneo cortó 'Página X de Y', una página con otras candidaturas no debe tratarse como duplicada."""
+    p1 = [num("total_sufragantes", "total_sufragantes", 116), num("UNICO.blancos", "blancos", 2, "UNICO"),
+          num("UNICO.nulos", "nulos", 5, "UNICO"), num("UNICO.cand.JIMMYGARCES", "candidato", 43, "UNICO", "JIMMYGARCES")]
+    p2 = [num("UNICO.cand.JAIMEGUEVARA", "candidato", 66, "UNICO", "JAIMEGUEVARA")]
+    svc.register_result(db, doc(db), result("ALCALDE", "alcalde_2027_real_v1", numeric=p1))
+    svc.register_result(db, doc(db), result("ALCALDE", "alcalde_2027_real_v1", numeric=p2))
+    svc.register_result(db, doc(db), result("ALCALDE", "alcalde_2027_real_v1", numeric=[]))  # página de firmas
+    acta = db.query(Acta).one()
+    assert sorted(p.estado for p in acta.paginas) == ["procesada"] * 3
+    vals, _ = svc.values_of(acta, confirmed_only=False)
+    assert vals["UNICO.cand.JAIMEGUEVARA"] == 66 and vals["total_sufragantes"] == 116
+    assert next(f for f in acta.validacion if f["rule_id"] == "ALC_SUMA")["status"] == "ok"

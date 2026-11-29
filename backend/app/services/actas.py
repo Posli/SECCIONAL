@@ -130,8 +130,7 @@ def register_result(db: Session, doc: Documento, data: dict) -> Pagina:
     page = data.get("page") or {}
     pag.flags = data.get("flags", [])
     pag.pagina_num, pag.paginas_total = page.get("page"), page.get("total")
-    if pag.pagina_num is None and any(n.get("kind") == "total_sufragantes" for n in data.get("numeric", [])) \
-            and "PAGINA" in (str(page.get("text") or "").upper().replace("Á", "A")):
+    if pag.pagina_num is None and any(n.get("kind") == "total_sufragantes" for n in data.get("numeric", [])):
         # el número de página no se leyó, pero el total de sufragantes solo está en la página 1
         pag.pagina_num = 1
         pag.flags = list(data.get("flags", [])) + ["pagina_inferida"]
@@ -167,8 +166,19 @@ def assign_to_acta(db: Session, proceso_id: int, pag: Pagina, numeric: list[dict
     pag.acta_id = acta.id
     # ¿página duplicada? (mismo número de página, o acta de una sola página ya registrada)
     others = [p for p in acta.paginas if p.id != pag.id and p.estado not in ("duplicada", "error")]
-    dup = next((p for p in others if p.pagina_num == pag.pagina_num or
-                (p.pagina_num is None and pag.pagina_num is None and (pag.paginas_total or 1) == 1)), None)
+    new_keys = {n["key"] for n in numeric}
+
+    def same_page(p: Pagina) -> bool:
+        if p.pagina_num is not None and pag.pagina_num is not None:
+            return p.pagina_num == pag.pagina_num
+        # sin número de página (p. ej. el escaneo cortó "Página X de Y"): es la misma página solo si
+        # contiene las mismas filas; una página con otras candidaturas o sin votos (firmas) es OTRA página
+        old_keys = {c.clave for c in acta.campos if c.pagina_id == p.id}
+        if not new_keys or not old_keys:
+            return False
+        return len(new_keys & old_keys) >= 0.6 * min(len(new_keys), len(old_keys))
+
+    dup = next((p for p in others if same_page(p)), None)
     if dup is not None:
         pag.estado, pag.duplicada_de = "duplicada", dup.id
         same_file = dup.documento.sha256 == pag.documento.sha256
@@ -302,7 +312,8 @@ def _recompute(db: Session, acta: Acta) -> None:
     pages = [p for p in acta.paginas if p.estado != "duplicada"]
     inc = [i for i in (acta.incidencias or []) if i.get("code") == "pagina_duplicada_con_diferencias"]
     totals = [p.paginas_total for p in pages if p.paginas_total]
-    expected = max(totals) if totals else (acta.dignidad.paginas_por_acta if acta.dignidad and acta.dignidad.paginas_por_acta else 1)
+    expected = max(totals) if totals else max(
+        acta.dignidad.paginas_por_acta if acta.dignidad and acta.dignidad.paginas_por_acta else 1, len(pages))
     acta.paginas_esperadas = expected
     nums = {p.pagina_num for p in pages if p.pagina_num}
     if expected > 1:
@@ -319,6 +330,7 @@ def _recompute(db: Session, acta: Acta) -> None:
     if acta.junta_id is None and db.scalar(select(Junta.id).where(Junta.proceso_id == acta.proceso_id).limit(1)):
         inc.append({"code": "junta_no_encontrada_en_padron"})
     codes = {p.codigo_acta for p in pages if p.codigo_acta}
+    codes = {c for c in codes if not any(o != c and o.endswith(c) for o in codes)}  # "8682" leído de "38682" cortado
     if len(codes) > 1:
         inc.append({"code": "codigos_de_acta_distintos", "codigos": sorted(codes)})
     values, repeated = values_of(acta, confirmed_only=False)

@@ -184,7 +184,8 @@ class Pipeline:
         imgs["original"] = str(p_orig)
 
         fid_mode = "fiduciales" in page_flags
-        cand_templates = [t for t in templates if t.fiducials == fid_mode] or templates
+        cand_templates = [t for t in templates if t.fiducials] if fid_mode else templates
+        cand_templates = cand_templates or templates
         norm = normalize_acta(crop, quad, cand_templates)
         nimg = norm["image"]
         H, W = nimg.shape[:2]

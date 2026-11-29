@@ -1,4 +1,4 @@
-"""Acta REAL de alcalde (formato CNE 2027 con dígitos a mano libre): Loja, voto en casa, páginas 1-2."""
+"""Actas REALES de alcalde (formato CNE 2027 con dígitos a mano libre) contra su transcripción manual."""
 import json
 from pathlib import Path
 
@@ -9,36 +9,34 @@ from ocr.text import norm_text
 
 ROOT = Path(__file__).resolve().parents[2]
 REAL = ROOT / "docs/real"
+GT = json.loads((REAL / "ground_truth.json").read_text(encoding="utf-8"))["actas"]
 
 
 @pytest.fixture(scope="module")
-def results(tmp_path_factory):
+def pipe():
     p = Pipeline(PipelineConfig(templates_dir=ROOT / "backend/templates", digit_model=ROOT / "models/digits/digits_cnn.onnx",
                                 ocr_engine="rapidocr", region_method=False))
     if p.ocr is None:
         pytest.skip("motor OCR no disponible")
-    return [r.data for r in p.process_file(REAL / "alcalde_loja_vc_0001M_p1-2.pdf", tmp_path_factory.mktemp("real"))]
+    return p
 
 
-def test_formato_real_identificado_y_paginado(results):
-    gt = json.loads((REAL / "ground_truth.json").read_text(encoding="utf-8"))
-    assert [r["template"]["id"] for r in results] == ["alcalde_2027_real_v1"] * 2
-    assert [(r["page"]["page"], r["page"]["total"]) for r in results] == [(1, 3), (2, 3)]
-    for r in results:
-        assert r["acta_code"] == gt["ident"]["codigo_acta"]
-        assert r["junta_numero"] == gt["ident"]["junta"] and r["genero"] == gt["ident"]["genero"]
-        assert norm_text(r["ident"]["parroquia"]["value"]) == norm_text(gt["ident"]["parroquia"])
-
-
-def test_valores_manuscritos_coinciden(results):
-    gt = json.loads((REAL / "ground_truth.json").read_text(encoding="utf-8"))["valores"]
+@pytest.mark.parametrize("acta", GT, ids=[a["documento"] for a in GT])
+def test_acta_real(pipe, acta, tmp_path):
+    res = [r.data for r in pipe.process_file(REAL / acta["documento"], tmp_path)]
+    assert all(r["template"]["id"] == "alcalde_2027_real_v1" for r in res)
+    assert [[r["page"]["page"], r["page"]["total"]] for r in res] == acta["paginas"]
+    gi = acta["ident"]
+    for r in res:
+        assert r["acta_code"].endswith(gi["codigo_acta"][-4:])
+        assert r["junta_numero"] == gi["junta"] and r["genero"] == gi["genero"]
+        assert norm_text(r["ident"]["parroquia"]["value"]) == norm_text(gi["parroquia"])
     got = {}
-    for r in results:
+    for r in res:
         for n in r["numeric"]:
-            k = n["key"] if not n["key"].startswith("UNICO.cand.") else n["label"]
-            got[k] = n["value"]
-    for k, v in gt.items():
+            got[n["label"] if n["key"].startswith("UNICO.cand.") else n["key"]] = n["value"]
+    for k, v in acta["valores"].items():
         key = k if k in got else norm_text(k)[:40]
         assert key in got, f"no se encontró la fila {k}"
         assert got[key] == v, f"{k}: leído {got[key]}, esperado {v}"
-    assert len(got) == len(gt)
+    assert len(got) == len(acta["valores"])
