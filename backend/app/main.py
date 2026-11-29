@@ -83,7 +83,7 @@ def create_proceso(body: ProcesoIn, db: Session = Depends(get_db), u: str = Depe
     db.add(p)
     db.flush()
     # dignidades iniciales a partir de las plantillas disponibles (editables luego)
-    for t in registry().all():
+    for t in registry().active():
         svc.ensure_dignidad(db, p.id, t.dignidad)
     audit(db, "proceso", p.id, "creado", body.model_dump(), u)
     db.commit()

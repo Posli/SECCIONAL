@@ -79,11 +79,27 @@ def match_candidato(db: Session, acta: Acta, grupo: Optional[str], etiqueta: Opt
 # ----------------------------------------------------------------------------- registro
 
 def _acta_key(dig: str, ident: dict) -> Optional[str]:
-    parts = [ident.get("provincia"), ident.get("canton"), ident.get("parroquia"), ident.get("junta"), ident.get("genero")]
-    if not all(parts):
+    """Clave del acta: dignidad + número de junta + género (lo más confiable del encabezado), más la
+    parroquia para distinguir juntas con el mismo número en parroquias distintas."""
+    if not ident.get("junta") or not ident.get("genero"):
         return None
-    return "|".join([dig, compact(ident["provincia"]), compact(ident["canton"]), compact(ident["parroquia"]),
-                     compact(ident.get("zona")), ident["junta"], ident["genero"]])
+    return "|".join([dig, ident["junta"], ident["genero"], compact(ident.get("parroquia"))])
+
+
+def _find_acta(db: Session, proceso_id: int, dig: str, ident: dict, codigo: Optional[str]) -> Optional[Acta]:
+    """Busca el acta de la misma dignidad, junta y género. La parroquia solo se usa para separar juntas
+    con igual número en parroquias claramente distintas (tolera errores de lectura del OCR)."""
+    if not ident.get("junta") or not ident.get("genero"):
+        return None
+    cands = db.scalars(select(Acta).where(Acta.proceso_id == proceso_id, Acta.dignidad_codigo == dig,
+                                          Acta.junta_numero == ident["junta"], Acta.genero == ident["genero"])).all()
+    for a in cands:
+        if codigo and a.codigo_acta and (codigo.endswith(a.codigo_acta[-4:]) or a.codigo_acta.endswith(codigo[-4:])):
+            return a  # mismo código de acta
+    for a in cands:
+        if not ident.get("parroquia") or not a.parroquia or similar(ident["parroquia"], a.parroquia) >= 0.7:
+            return a
+    return None
 
 
 def _canonical_keys(db: Session, acta: Acta) -> set:
@@ -137,7 +153,7 @@ def register_result(db: Session, doc: Documento, data: dict) -> Pagina:
     pag.codigo_acta = data.get("acta_code")
     raw = {k: (v or {}).get("value") for k, v in data.get("ident", {}).items()}
     ident = {"provincia": raw.get("provincia"), "canton": raw.get("canton"), "circunscripcion": raw.get("circunscripcion"),
-             "parroquia": raw.get("parroquia"), "zona": raw.get("zona"), "junta": data.get("junta_numero"),
+             "parroquia": raw.get("parroquia"), "zona": raw.get("zona"), "junta": junta_num(data.get("junta_numero")),
              "genero": data.get("genero")}
     pag.ident = ident
     pag.estado = data.get("status", "procesada")
@@ -155,8 +171,9 @@ def assign_to_acta(db: Session, proceso_id: int, pag: Pagina, numeric: list[dict
     if junta:  # nombres canónicos del padrón
         ident.update(provincia=junta.provincia, canton=junta.canton, parroquia=junta.parroquia, zona=junta.zona,
                      junta=junta.numero, genero=junta.genero, circunscripcion=junta.circunscripcion or ident.get("circunscripcion"))
-    key = _acta_key(dig.codigo, ident) or f"{dig.codigo}|SIN_IDENTIFICAR|doc{pag.documento_id}|p{pag.page_index}|a{pag.sub_index}"
-    acta = db.scalar(select(Acta).where(Acta.proceso_id == proceso_id, Acta.clave == key))
+    acta = _find_acta(db, proceso_id, dig.codigo, ident, pag.codigo_acta)
+    key = acta.clave if acta is not None else (
+        _acta_key(dig.codigo, ident) or f"{dig.codigo}|SIN_IDENTIFICAR|doc{pag.documento_id}|p{pag.page_index}|a{pag.sub_index}")
     if acta is None:
         acta = Acta(proceso_id=proceso_id, dignidad_id=dig.id, dignidad_codigo=dig.codigo, clave=key,
                     junta_id=junta.id if junta else None, codigo_acta=pag.codigo_acta,

@@ -40,7 +40,7 @@ def junta_num(v: Optional[str]) -> Optional[str]:
     if not v:
         return None
     m = re.search(r"\d+", str(v))
-    return m.group(0).zfill(3) if m else None
+    return str(int(m.group(0))).zfill(3) if m else None  # "0001", "001" y "1" -> "001"
 
 
 def genero_code(v: Optional[str]) -> Optional[str]:

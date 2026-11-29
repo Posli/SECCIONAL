@@ -231,3 +231,24 @@ def test_paginas_sin_numero_con_distintas_filas_no_son_duplicadas(db):
     vals, _ = svc.values_of(acta, confirmed_only=False)
     assert vals["UNICO.cand.JAIMEGUEVARA"] == 66 and vals["total_sufragantes"] == 116
     assert next(f for f in acta.validacion if f["rule_id"] == "ALC_SUMA")["status"] == "ok"
+
+
+def test_identificacion_por_junta_y_genero(db):
+    """El acta se identifica por junta + género; la parroquia solo separa parroquias claramente distintas."""
+    def res_parr(parr, junta, gen, nums, codigo):
+        r = result("ALCALDE", "alcalde_2027_real_v1", junta=junta, numeric=nums)
+        r["ident"]["parroquia"] = {"value": parr}
+        r["genero"] = gen
+        r["acta_code"] = codigo
+        return r
+    a = [num("total_sufragantes", "total_sufragantes", 10), num("UNICO.blancos", "blancos", 1, "UNICO"),
+         num("UNICO.nulos", "nulos", 1, "UNICO"), num("UNICO.cand.ANA", "candidato", 8, "UNICO", "ANA")]
+    b = [num("UNICO.cand.LUIS", "candidato", 0, "UNICO", "LUIS")]
+    svc.register_result(db, doc(db), res_parr("SAN SEBASTIAN", "0001", "M", a, "30324"))
+    svc.register_result(db, doc(db), res_parr("SANSEBASTlAN", "1", "M", b, None))      # OCR distinto, misma junta
+    svc.register_result(db, doc(db), res_parr("SAN JACINTO", "0001", "M", a[:1], "41111"))  # otra parroquia
+    svc.register_result(db, doc(db), res_parr("SAN SEBASTIAN", "0001", "F", a[:1], "52222"))  # mismo número, femenina
+    actas = db.query(Acta).order_by(Acta.id).all()
+    assert len(actas) == 3
+    assert {c.clave for c in actas[0].campos} >= {"UNICO.cand.ANA", "UNICO.cand.LUIS"}
+    assert [(x.junta_numero, x.genero) for x in actas] == [("001", "M"), ("001", "M"), ("001", "F")]

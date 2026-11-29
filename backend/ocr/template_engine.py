@@ -147,6 +147,7 @@ class Template(BaseModel):
     common_fields: list[AnchoredNumeric] = []
     groups: list[Group]
     rules: list[ValidationRule] = []
+    activa: bool = True  # una plantilla inactiva no se usa para clasificar ni crea dignidades
     layout: Literal["cells", "free"] = "cells"
     fiducials: bool = False  # 4 cuadrados negros en las esquinas de la página
     free: Optional[FreeLayout] = None
@@ -183,6 +184,9 @@ class TemplateRegistry:
 
     def all(self) -> list[Template]:
         return list(self.templates.values())
+
+    def active(self) -> list[Template]:
+        return [t for t in self.templates.values() if t.activa]
 
     def save(self, t: Template) -> Path:
         p = self.folder / f"{t.id}.json"

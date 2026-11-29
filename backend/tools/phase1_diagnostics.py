@@ -276,7 +276,7 @@ def main() -> None:
 
     out = Path(args.out)
     cfg = PipelineConfig(templates_dir=ROOT / "backend/templates", digit_model=ROOT / "models/digits/digits_cnn.onnx",
-                         ocr_engine=args.ocr, ocr_model_dir=ROOT / "models/paddleocr")
+                         ocr_engine=args.ocr, ocr_model_dir=ROOT / "models/paddleocr", incluir_inactivas=True)
     pipe = Pipeline(cfg)
     truth = json.loads(Path(args.truth).read_text(encoding="utf-8")) if args.truth and Path(args.truth).exists() else None
 

@@ -126,9 +126,13 @@ def dashboard(db: Session, proceso_id: int, dignidad_id: int | None = None, filt
     for k in ("provincia", "canton", "parroquia"):
         if filtros.get(k):
             juntas = [j for j in juntas if compact(getattr(j, k)) == compact(filtros[k])]
+    from .engine import registry
+    activos = {t.dignidad for t in registry().active()}
     for d in digs:
         if dignidad_id and d.id != dignidad_id:
             continue
+        if d.codigo not in activos and not db.scalar(select(Acta.id).where(Acta.dignidad_id == d.id).limit(1)):
+            continue  # dignidad desactivada (p. ej. CPCCS por ahora) y sin actas: no se muestra
         exp = [j for j in juntas if d.codigo in (j.dignidades_esperadas or [])]
         actas = db.scalars(select(Acta).where(Acta.proceso_id == proceso_id, Acta.dignidad_id == d.id)).all()
         for k in ("provincia", "canton", "parroquia"):

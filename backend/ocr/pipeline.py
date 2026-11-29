@@ -60,8 +60,9 @@ class PipelineConfig:
     work_width_px: int = 1900  # ancho de renderizado del acta antes de normalizar
     region_method: bool = True  # leer también la región numérica completa (comparación de métodos)
     use_pdf_text_layer: bool = True
+    incluir_inactivas: bool = False  # pruebas con el documento de referencia
     # actas de estas dignidades se reconocen por su título y se IGNORAN (no se suman ni se revisan)
-    ignorar_dignidades: tuple = ("PREFECT", "VICEPREFECT", "VOCAL", "JUNTA PARROQUIAL", "REPRESENTANT",
+    ignorar_dignidades: tuple = ("CONSEJERAS", "CONSEJEROS", "PREFECT", "VICEPREFECT", "VOCAL", "JUNTA PARROQUIAL", "REPRESENTANT",
                                  "ASAMBLEIST", "PARLAMENT")
 
 
@@ -86,10 +87,13 @@ class Pipeline:
             self._ocr_loaded = True
         return self._ocr
 
+    def templates(self):
+        return self.registry.all() if self.cfg.incluir_inactivas else self.registry.active()
+
     # ------------------------------------------------------------------ clasificación
     def classify(self, words: list[Word], n_columns: int, visual: dict[str, float]) -> list[dict]:
         ranking = []
-        for t in self.registry.all():
+        for t in self.templates():
             roi = Box.from_list(t.classifier_roi)
             title = " ".join(w.text for w in words if roi.contains_pt(w.box.cx, w.box.cy))
             nt = norm_text(title)
@@ -116,7 +120,7 @@ class Pipeline:
         out_dir.mkdir(parents=True, exist_ok=True)
         sha = file_sha256(path)
         results: list[ActaResult] = []
-        templates = self.registry.all()
+        templates = self.templates()
         aspect = (min(t.aspect_ratio[0] for t in templates) - 0.1, max(t.aspect_ratio[1] for t in templates) + 0.25)
         pages = list(load_pages(path, dpi=self.cfg.detect_dpi))
         for page in pages:
@@ -155,7 +159,7 @@ class Pipeline:
 
     def _process_acta(self, path: Path, sha: str, page, k: int, q: np.ndarray, page_flags: list[str],
                       out_dir: Path, stem: str) -> ActaResult:
-        templates = self.registry.all()
+        templates = self.templates()
         aspect = (1.1, 1.8)
         text_px: list[tuple[str, float, float, float, float]] = []
         if page.pdf_path:
@@ -230,7 +234,7 @@ class Pipeline:
             if hit:  # acta de una dignidad que no se procesa (p. ej. prefecto): se registra como ignorada
                 return ActaResult(to_jsonable({
                     "source_file": path.name, "file_sha256": sha, "page_index": page.page_index, "sub_index": k,
-                    "status": "ignorada", "motivo": "Acta de otra dignidad (" + {"PREFECT": "prefectura", "VICEPREFECT": "viceprefectura", "CONCEJAL": "concejales",
+                    "status": "ignorada", "motivo": "Acta de otra dignidad (" + {"CONSEJERAS": "CPCCS", "CONSEJEROS": "CPCCS", "PREFECT": "prefectura", "VICEPREFECT": "viceprefectura", "CONCEJAL": "concejales",
                                                            "VOCAL": "vocales", "JUNTA PARROQUIAL": "junta parroquial",
                                                            "REPRESENTANT": "representantes", "ASAMBLEIST": "asambleístas",
                                                            "PARLAMENT": "parlamentarios"}.get(hit, hit.lower()) + "): no se procesa",

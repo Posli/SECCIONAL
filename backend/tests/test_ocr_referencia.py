@@ -13,7 +13,7 @@ REF = ROOT / "docs/fase1/referencia"
 @pytest.fixture(scope="module")
 def results(tmp_path_factory):
     p = Pipeline(PipelineConfig(templates_dir=ROOT / "backend/templates", digit_model=ROOT / "models/digits/digits_cnn.onnx",
-                                ocr_engine="none", region_method=False))
+                                ocr_engine="none", region_method=False, incluir_inactivas=True))
     return [r.data for r in p.process_file(REF / "actas.pdf", tmp_path_factory.mktemp("ref"))]
 
 

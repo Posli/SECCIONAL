@@ -104,6 +104,18 @@ Envíe una muestra para configurarla. Pruebas con 4 actas reales (alcalde Loja, 
   partido/movimiento (voto en plancha, 1 voto por lista) → votos de listas + blancos + nulos = sufragantes.
 - **CPCCS** mujeres y hombres (`cpccs_2027_v1`): hasta 3 marcas; el grupo P se ignora.
 
+### CPCCS (desactivado por ahora)
+
+La plantilla `cpccs_2027_v1` está **inactiva** (`"activa": false`): las actas del CPCCS se reconocen por su título
+y se ignoran, y la dignidad no aparece en el dashboard. Para reactivarla: `"activa": true` en la plantilla
+(y crear una plantilla del formato real con un acta de muestra).
+
+### Identificación de cada acta
+
+Cada acta se identifica por **dignidad + número de junta + género** (masculino/femenino), lo más confiable
+del encabezado. La parroquia solo separa juntas con el mismo número en parroquias claramente distintas, y el
+código de acta (ACTA N°) une las páginas del mismo acta aunque el OCR lea la parroquia con errores.
+
 ## Actas de otras dignidades (prefectura, vocales, representantes…)
 
 Las demás dignidades no se procesan. Si llega un acta de otra dignidad, el sistema
