@@ -47,7 +47,7 @@ class PipelineConfig:
     region_method: bool = True  # leer también la región numérica completa (comparación de métodos)
     use_pdf_text_layer: bool = True
     # actas de estas dignidades se reconocen por su título y se IGNORAN (no se suman ni se revisan)
-    ignorar_dignidades: tuple = ("PREFECT", "VICEPREFECT", "CONCEJAL", "VOCAL", "JUNTA PARROQUIAL", "REPRESENTANT",
+    ignorar_dignidades: tuple = ("PREFECT", "VICEPREFECT", "VOCAL", "JUNTA PARROQUIAL", "REPRESENTANT",
                                  "ASAMBLEIST", "PARLAMENT")
 
 

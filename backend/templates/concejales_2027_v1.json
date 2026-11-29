@@ -1,0 +1,530 @@
+{
+  "id": "concejales_2027_v1",
+  "version": "0.1.0",
+  "dignidad": "CONCEJALES",
+  "dignidad_nombre": "Concejalas / Concejales",
+  "tipo_eleccion": "pluripersonal",
+  "orientation": "portrait",
+  "reference_size": [
+    1600,
+    2160
+  ],
+  "aspect_ratio": [
+    1.25,
+    1.5
+  ],
+  "classifier_keywords": [
+    "CONCEJALAS / CONCEJALES",
+    "CONCEJALES",
+    "CONCEJALAS",
+    "CONCEJAL"
+  ],
+  "classifier_roi": [
+    0.2,
+    0.04,
+    0.8,
+    0.08
+  ],
+  "exclusion_keywords": [
+    "ALCALDESA",
+    "CONSEJERAS",
+    "CONSEJEROS CPCCS",
+    "PREFECT",
+    "VOCALES"
+  ],
+  "structure_signature": {
+    "numeric_columns": 3
+  },
+  "visual_references": [
+    {
+      "id": "barra_lateral_superior",
+      "kind": "dark_region",
+      "roi": [
+        0.03,
+        0.3,
+        0.05,
+        0.62
+      ],
+      "description": "Franja negra vertical izquierda"
+    },
+    {
+      "id": "barra_lateral_inferior",
+      "kind": "dark_region",
+      "roi": [
+        0.035,
+        0.68,
+        0.07,
+        0.8
+      ]
+    },
+    {
+      "id": "codigo_barras",
+      "kind": "barcode_region",
+      "roi": [
+        0.6,
+        0.035,
+        0.89,
+        0.065
+      ]
+    },
+    {
+      "id": "zona_blanca_central",
+      "kind": "light_region",
+      "roi": [
+        0.2,
+        0.55,
+        0.9,
+        0.8
+      ],
+      "weight": 0.5
+    }
+  ],
+  "identification": [
+    {
+      "key": "provincia",
+      "anchors": [
+        "PROVINCIA"
+      ],
+      "roi": [
+        0.15,
+        0.07,
+        0.6,
+        0.1
+      ]
+    },
+    {
+      "key": "canton",
+      "anchors": [
+        "CANTÓN",
+        "CANTON"
+      ],
+      "roi": [
+        0.15,
+        0.088,
+        0.6,
+        0.113
+      ]
+    },
+    {
+      "key": "circunscripcion",
+      "anchors": [
+        "CIRCUNSCRIPCIÓN",
+        "CIRCUNSCRIPCION"
+      ],
+      "roi": [
+        0.15,
+        0.104,
+        0.6,
+        0.13
+      ],
+      "required": false
+    },
+    {
+      "key": "parroquia",
+      "anchors": [
+        "PARROQUIA"
+      ],
+      "roi": [
+        0.6,
+        0.07,
+        0.99,
+        0.1
+      ]
+    },
+    {
+      "key": "zona",
+      "anchors": [
+        "ZONA"
+      ],
+      "roi": [
+        0.6,
+        0.088,
+        0.99,
+        0.113
+      ],
+      "required": false
+    },
+    {
+      "key": "junta",
+      "anchors": [
+        "JUNTA N",
+        "JUNTA"
+      ],
+      "roi": [
+        0.6,
+        0.104,
+        0.83,
+        0.13
+      ],
+      "pattern": "\\d{1,4}"
+    }
+  ],
+  "page_number": {
+    "key": "pagina",
+    "anchors": [
+      "PÁGINA",
+      "PAGINA"
+    ],
+    "roi": [
+      0.6,
+      0.0,
+      0.98,
+      0.04
+    ],
+    "required": false
+  },
+  "acta_code": {
+    "key": "codigo_acta",
+    "anchors": [
+      "DIGITANDO EL CÓDIGO",
+      "DIGITANDO EL CODIGO"
+    ],
+    "roi": [
+      0.05,
+      0.44,
+      0.98,
+      0.52
+    ],
+    "direction": "below",
+    "max_gap": 0.03,
+    "pattern": "^\\d{5,}$"
+  },
+  "code_rois": [
+    [
+      0.15,
+      0.41,
+      0.3,
+      0.465
+    ],
+    [
+      0.44,
+      0.41,
+      0.59,
+      0.465
+    ],
+    [
+      0.73,
+      0.41,
+      0.88,
+      0.465
+    ],
+    [
+      0.58,
+      0.02,
+      0.92,
+      0.07
+    ]
+  ],
+  "numeric_format": {
+    "digits": 3,
+    "positions": [
+      "centena",
+      "decena",
+      "unidad"
+    ],
+    "weights": [
+      100,
+      10,
+      1
+    ],
+    "cell_w": [
+      0.015,
+      0.08
+    ],
+    "cell_h": [
+      0.016,
+      0.07
+    ]
+  },
+  "results_roi": [
+    0.05,
+    0.12,
+    0.99,
+    0.86
+  ],
+  "common_fields": [
+    {
+      "key": "total_sufragantes",
+      "kind": "total_sufragantes",
+      "anchors": [
+        "TOTAL DE SUFRAGANTES"
+      ],
+      "roi": [
+        0.15,
+        0.125,
+        0.97,
+        0.166
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "code": "C1",
+      "name": "Bloque 1",
+      "column_roi": [
+        0.06,
+        0.16,
+        0.365,
+        0.86
+      ],
+      "header_anchors": [],
+      "summary": [
+        {
+          "key": "blancos",
+          "kind": "blancos",
+          "anchors": [
+            "VOTOS BLANCOS"
+          ],
+          "roi": [
+            0.06,
+            0.164,
+            0.365,
+            0.191
+          ]
+        },
+        {
+          "key": "nulos",
+          "kind": "nulos",
+          "anchors": [
+            "VOTOS NULOS"
+          ],
+          "roi": [
+            0.06,
+            0.19,
+            0.365,
+            0.216
+          ]
+        }
+      ],
+      "candidates": {
+        "header_anchors": [],
+        "label_regex": "^(?=[A-Z0-9])[A-Z]{0,2}\\d{0,3}$",
+        "label_sequence": "prefixed_numbers",
+        "label_prefix": ""
+      },
+      "min_candidates": 0
+    },
+    {
+      "code": "C2",
+      "name": "Bloque 2",
+      "column_roi": [
+        0.365,
+        0.16,
+        0.655,
+        0.86
+      ],
+      "header_anchors": [],
+      "summary": [
+        {
+          "key": "blancos",
+          "kind": "blancos",
+          "anchors": [
+            "VOTOS BLANCOS"
+          ],
+          "roi": [
+            0.365,
+            0.164,
+            0.655,
+            0.191
+          ]
+        },
+        {
+          "key": "nulos",
+          "kind": "nulos",
+          "anchors": [
+            "VOTOS NULOS"
+          ],
+          "roi": [
+            0.365,
+            0.19,
+            0.655,
+            0.216
+          ]
+        }
+      ],
+      "candidates": {
+        "header_anchors": [],
+        "label_regex": "^(?=[A-Z0-9])[A-Z]{0,2}\\d{0,3}$",
+        "label_sequence": "prefixed_numbers",
+        "label_prefix": ""
+      },
+      "min_candidates": 0
+    },
+    {
+      "code": "C3",
+      "name": "Bloque 3",
+      "column_roi": [
+        0.655,
+        0.16,
+        0.97,
+        0.86
+      ],
+      "header_anchors": [],
+      "summary": [
+        {
+          "key": "blancos",
+          "kind": "blancos",
+          "anchors": [
+            "VOTOS BLANCOS"
+          ],
+          "roi": [
+            0.655,
+            0.164,
+            0.97,
+            0.191
+          ]
+        },
+        {
+          "key": "nulos",
+          "kind": "nulos",
+          "anchors": [
+            "VOTOS NULOS"
+          ],
+          "roi": [
+            0.655,
+            0.19,
+            0.97,
+            0.216
+          ]
+        }
+      ],
+      "candidates": {
+        "header_anchors": [],
+        "label_regex": "^(?=[A-Z0-9])[A-Z]{0,2}\\d{0,3}$",
+        "label_sequence": "prefixed_numbers",
+        "label_prefix": ""
+      },
+      "min_candidates": 0
+    }
+  ],
+  "rules": [
+    {
+      "id": "CON_REQ_TOTAL",
+      "description": "El total de sufragantes debe tener valor",
+      "type": "required",
+      "terms": [
+        "total_sufragantes"
+      ],
+      "severity": "warning",
+      "requires_verification": false
+    },
+    {
+      "id": "CON_BN_C1",
+      "description": "Bloque 1: blancos + nulos no pueden superar el total de sufragantes",
+      "type": "sum_le",
+      "terms": [
+        "C1.blancos",
+        "C1.nulos"
+      ],
+      "target": "total_sufragantes",
+      "group": "C1"
+    },
+    {
+      "id": "CON_CAND_C1",
+      "description": "Bloque 1: ninguna lista/candidatura puede superar el total de sufragantes",
+      "type": "each_le",
+      "terms": [
+        "C1.cand.*"
+      ],
+      "target": "total_sufragantes",
+      "group": "C1"
+    },
+    {
+      "id": "CON_SUMA_C1",
+      "description": "Bloque 1: votos por LISTA + blancos + nulos = total de sufragantes (activar si el acta trae votos por lista en plancha: 1 lista por papeleta)",
+      "type": "sum_equals",
+      "terms": [
+        "C1.cand.*",
+        "C1.blancos",
+        "C1.nulos"
+      ],
+      "target": "total_sufragantes",
+      "group": "C1",
+      "enabled": false
+    },
+    {
+      "id": "CON_BN_C2",
+      "description": "Bloque 2: blancos + nulos no pueden superar el total de sufragantes",
+      "type": "sum_le",
+      "terms": [
+        "C2.blancos",
+        "C2.nulos"
+      ],
+      "target": "total_sufragantes",
+      "group": "C2"
+    },
+    {
+      "id": "CON_CAND_C2",
+      "description": "Bloque 2: ninguna lista/candidatura puede superar el total de sufragantes",
+      "type": "each_le",
+      "terms": [
+        "C2.cand.*"
+      ],
+      "target": "total_sufragantes",
+      "group": "C2"
+    },
+    {
+      "id": "CON_SUMA_C2",
+      "description": "Bloque 2: votos por LISTA + blancos + nulos = total de sufragantes (activar si el acta trae votos por lista en plancha: 1 lista por papeleta)",
+      "type": "sum_equals",
+      "terms": [
+        "C2.cand.*",
+        "C2.blancos",
+        "C2.nulos"
+      ],
+      "target": "total_sufragantes",
+      "group": "C2",
+      "enabled": false
+    },
+    {
+      "id": "CON_BN_C3",
+      "description": "Bloque 3: blancos + nulos no pueden superar el total de sufragantes",
+      "type": "sum_le",
+      "terms": [
+        "C3.blancos",
+        "C3.nulos"
+      ],
+      "target": "total_sufragantes",
+      "group": "C3"
+    },
+    {
+      "id": "CON_CAND_C3",
+      "description": "Bloque 3: ninguna lista/candidatura puede superar el total de sufragantes",
+      "type": "each_le",
+      "terms": [
+        "C3.cand.*"
+      ],
+      "target": "total_sufragantes",
+      "group": "C3"
+    },
+    {
+      "id": "CON_SUMA_C3",
+      "description": "Bloque 3: votos por LISTA + blancos + nulos = total de sufragantes (activar si el acta trae votos por lista en plancha: 1 lista por papeleta)",
+      "type": "sum_equals",
+      "terms": [
+        "C3.cand.*",
+        "C3.blancos",
+        "C3.nulos"
+      ],
+      "target": "total_sufragantes",
+      "group": "C3",
+      "enabled": false
+    },
+    {
+      "id": "CON_PADRON",
+      "description": "Total de sufragantes no puede superar a los electores habilitados",
+      "type": "le_electores",
+      "target": "total_sufragantes"
+    },
+    {
+      "id": "CON_REPETIDOS",
+      "description": "Valores repetidos entre páginas deben coincidir",
+      "type": "repeated_equal",
+      "terms": [
+        "total_sufragantes"
+      ],
+      "requires_verification": false
+    }
+  ],
+  "notes": "PROVISIONAL: se asume el mismo formato que el acta CPCCS (tres bloques de columnas). Debe validarse con un acta real de concejales; si el formato difiere, crear una nueva versión de esta plantilla. Votación en plancha (1 lista por papeleta)."
+}

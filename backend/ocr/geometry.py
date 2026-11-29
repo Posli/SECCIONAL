@@ -170,7 +170,12 @@ def normalize_acta(img: np.ndarray, quad: Optional[np.ndarray], templates: list[
             if best is None or s > best[0]:
                 best = (s, k, cand)
     assert best is not None
-    rot_scores = sorted({k: v for k, v in scores.items()}.values(), reverse=True)
+    # margen entre la mejor ROTACIÓN y la segunda (no entre plantillas: varias pueden compartir diseño)
+    by_rot: dict[str, float] = {}
+    for key, v in scores.items():
+        rot = key.rsplit("@", 1)[1]
+        by_rot[rot] = max(by_rot.get(rot, 0.0), v)
+    rot_scores = sorted(by_rot.values(), reverse=True)
     return {
         "image": best[2],
         "rotation": best[1] * 90,

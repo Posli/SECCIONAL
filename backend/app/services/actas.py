@@ -33,7 +33,8 @@ def ensure_dignidad(db: Session, proceso_id: int, codigo: str) -> Dignidad:
     t = template_for(codigo)
     d = Dignidad(proceso_id=proceso_id, codigo=codigo, nombre=t.dignidad_nombre if t else codigo,
                  tipo=t.tipo_eleccion if t else "unipersonal", plantilla_id=t.id if t else None,
-                 ambito="nacional" if t and t.tipo_eleccion == "pluripersonal" else "canton")
+                 ambito="nacional" if codigo == "CPCCS" else "canton",
+                 orden={"ALCALDE": 0, "CONCEJALES": 1, "CPCCS": 2}.get(codigo, 9))
     db.add(d)
     db.flush()
     for i, g in enumerate(t.groups if t else []):

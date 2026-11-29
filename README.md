@@ -77,9 +77,18 @@ En *Procesos electorales* indique también los **electores habilitados** del ter
 - muestra una **proyección de sufragantes** (promedio por acta confirmada × mesas esperadas), orientativa
   mientras llegan las actas. El tope de votos posible es siempre el número de electores habilitados.
 
-## Actas de otras dignidades (prefectura, concejales, vocales, representantes…)
+## Dignidades que se procesan
 
-Solo se procesan las dignidades con plantilla (Alcalde y CPCCS). Si llega un acta de otra dignidad, el sistema
+- **Alcalde** (`alcalde_2027_v1`): 1 marca por papeleta; candidaturas + blancos + nulos = sufragantes.
+- **Concejales** (`concejales_2027_v1`, **provisional**): se asume el mismo formato que el acta CPCCS (tres
+  bloques). La regla "listas + blancos + nulos = sufragantes" viene desactivada hasta ver un acta real; si
+  el acta trae votos por lista (plancha), actívela en *Dignidades y reglas*. Si el formato real es distinto,
+  se crea una nueva versión de la plantilla con un acta de ejemplo.
+- **CPCCS** mujeres y hombres (`cpccs_2027_v1`): hasta 3 marcas; el grupo P se ignora.
+
+## Actas de otras dignidades (prefectura, vocales, representantes…)
+
+Las demás dignidades no se procesan. Si llega un acta de otra dignidad, el sistema
 la reconoce por su título impreso y la marca como **ignorada**: no se suma ni aparece para revisión
 (en *Carga de actas* se indica cuántas se ignoraron). Si el título no se puede leer, el acta no se ignora:
 queda para revisión con la alerta `titulo_no_reconocido`, para que una persona decida.
