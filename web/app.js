@@ -232,7 +232,9 @@ async function reviewDetail(v, id) {
   }
   function drawStatus() {
     const vrows = (a.validacion || []).map((f) => `<tr><td>${badge(f.status)}</td><td class="small">${esc(f.description)}${f.requires_verification ? ' <span class="badge b-requiere_revision">regla sin verificar</span>' : ""}</td><td class="small mono">${f.detail ? esc(JSON.stringify(f.detail)) : ""}</td></tr>`).join("");
-    const inc = (a.incidencias || []).map((i) => `<span class="badge b-requiere_revision">${esc(i.code)}</span>`).join(" ");
+    const inc = (a.incidencias || []).map((i) => i.code === "mismos_votos_que_otra_acta"
+      ? `<div style="margin:4px 0;padding:6px 8px;border:1px solid #fecaca;background:var(--red-soft);border-radius:6px" class="small"><b style="color:var(--red)">Posible acta duplicada:</b> ${esc(i.detalle)}. Si es la misma acta subida dos veces con la mesa mal leída, corrija la identificación abajo; no la confirme. <a href="#/revision/${i.acta}">Ver la otra acta</a></div>`
+      : `<span class="badge b-requiere_revision">${esc(i.code)}</span>`).join(" ");
     $("#status").innerHTML = `<div class="row"><b>Acta #${a.id}</b> ${badge(a.estado)} <span class="muted">${esc(a.dignidad_codigo)} · ${esc(a.provincia || "?")} / ${esc(a.canton || "?")} / ${esc(a.parroquia || "?")} · ${esc(a.zona || "")} · Junta ${esc(a.junta_numero || "?")} ${esc(a.genero || "")}</span>
       <span class="muted">· Código ${esc(a.codigo_acta || "—")} · Electores ${fmt(a.electores)}</span><span class="grow"></span>
       <span class="small">${a.campos_confirmados}/${a.campos} confirmados</span>
@@ -253,7 +255,7 @@ async function reviewDetail(v, id) {
   async function confirmActa() {
     try { await api(`/actas/${a.id}/confirmar`, { method: "POST", json: {} }); }
     catch (e) {
-      if (!/no cuadra/.test(e.message)) throw e;
+      if (!/no cuadra|mismos votos/.test(e.message)) throw e;
       const m = prompt(e.message + "\n\nObservación (obligatoria) para confirmar el acta tal como está escrita:");
       if (!m) return;
       await api(`/actas/${a.id}/confirmar`, { method: "POST", json: { motivo: m } });

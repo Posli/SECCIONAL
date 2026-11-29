@@ -167,3 +167,19 @@ def test_diagnostico_sugiere_casilla_mal_leida():
     vals["nu"] = None
     vals["A"] = 84
     assert diagnose_sum(list("ABCDEF") + ["bl", "nu"], "T", vals)["valor_deducido"]["valor"] == 8
+
+
+def test_mismos_votos_en_otra_mesa_se_marca_como_posible_duplicado(db):
+    nums = [num("total_sufragantes", "total_sufragantes", 300), num("UNICO.blancos", "blancos", 7, "UNICO"),
+            num("UNICO.nulos", "nulos", 8, "UNICO"), num("UNICO.cand.A", "candidato", 285, "UNICO", "A")]
+    svc.register_result(db, doc(db), result("ALCALDE", "alcalde_2027_v1", junta="001", numeric=nums))
+    svc.register_result(db, doc(db), result("ALCALDE", "alcalde_2027_v1", junta="007", numeric=nums))  # mesa mal leída
+    actas = db.query(Acta).order_by(Acta.id).all()
+    assert len(actas) == 2
+    assert all(any(i["code"] == "mismos_votos_que_otra_acta" for i in a.incidencias) for a in actas)
+    a = actas[1]
+    a.dignidad.reglas_verificadas = True
+    for c in svc.active_campos(a):
+        svc.update_campo(db, c, "confirmar", None, None, "t")
+    with pytest.raises(svc.ReviewError, match="mismos votos"):
+        svc.confirm_acta(db, a, "t", None)

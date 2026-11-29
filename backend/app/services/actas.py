@@ -186,6 +186,29 @@ def values_of(acta: Acta, confirmed_only: bool) -> tuple[dict, dict]:
     return values, repeated
 
 
+def _signature(values: dict) -> Optional[frozenset]:
+    vals = {k: v for k, v in values.items() if v is not None}
+    if len(vals) < 4 or not any(vals.values()):
+        return None
+    return frozenset(vals.items())
+
+
+def identical_votes(db: Session, acta: Acta, values: dict) -> Optional[Acta]:
+    """Otra acta de la MISMA dignidad pero de otra mesa con exactamente los mismos votos en todos los
+    campos. Es prácticamente imposible entre mesas distintas: casi siempre es la misma acta escaneada
+    dos veces con el número de mesa/parroquia mal leído. Se marca para revisión; no se descarta sola."""
+    sig = _signature(values)
+    if sig is None:
+        return None
+    others = db.scalars(select(Acta).where(Acta.proceso_id == acta.proceso_id, Acta.dignidad_codigo == acta.dignidad_codigo,
+                                           Acta.id != acta.id)).all()
+    for o in others:
+        ov, _ = values_of(o, confirmed_only=False)
+        if _signature(ov) == sig:
+            return o
+    return None
+
+
 def electores_de(db: Session, acta: Acta) -> Optional[int]:
     """Electores de la mesa según el padrón; si no hay padrón, el máximo por mesa configurado en el proceso."""
     if acta.junta and acta.junta.electores:
@@ -251,6 +274,15 @@ def _recompute(db: Session, acta: Acta) -> None:
         inc.append({"code": "codigos_de_acta_distintos", "codigos": sorted(codes)})
     values, repeated = values_of(acta, confirmed_only=False)
     conflicts = {k: v for k, v in repeated.items() if len(set(v)) > 1}
+    twin = identical_votes(db, acta, values)
+    if twin is not None:
+        inc.append({"code": "mismos_votos_que_otra_acta", "acta": twin.id,
+                    "detalle": f"Votos idénticos al acta #{twin.id} (junta {twin.junta_numero} {twin.genero or ''}, {twin.parroquia or ''})"})
+        if not any(i.get("code") == "mismos_votos_que_otra_acta" for i in (twin.incidencias or [])):
+            twin.incidencias = list(twin.incidencias or []) + [{"code": "mismos_votos_que_otra_acta", "acta": acta.id,
+                                                                 "detalle": f"Votos idénticos al acta #{acta.id} (junta {acta.junta_numero} {acta.genero or ''}, {acta.parroquia or ''})"}]
+            if twin.estado not in ("confirmada", "inconsistente", "error_procesamiento"):
+                twin.estado = "requiere_revision"
     if conflicts:
         inc.append({"code": "valores_repetidos_distintos", "detalle": conflicts})
     camp = active_campos(acta)
@@ -272,7 +304,7 @@ def _recompute(db: Session, acta: Acta) -> None:
         acta.estado = "error_procesamiento"
         return
     st = summarize(acta.validacion)
-    blocking = {"paginas_faltantes", "valores_repetidos_distintos", "pagina_duplicada_con_diferencias",
+    blocking = {"mismos_votos_que_otra_acta", "paginas_faltantes", "valores_repetidos_distintos", "pagina_duplicada_con_diferencias",
                 "identificacion_incompleta", "candidatura_en_varias_paginas", "total_paginas_inconsistente"}
     if st == "procesada" and (any(i["code"] in blocking for i in inc) or
                               any(set(c.flags or []) - {"celda_inferida"} for c in camp)):
@@ -323,6 +355,11 @@ def confirm_acta(db: Session, acta: Acta, usuario: str, motivo: Optional[str]) -
         "pagina_duplicada_con_diferencias", "candidatura_en_varias_paginas", "total_paginas_inconsistente")]
     if blockers:
         raise ReviewError("El acta tiene incidencias que impiden confirmarla: " + ", ".join(b["code"] for b in blockers))
+    twins = [i for i in acta.incidencias if i["code"] == "mismos_votos_que_otra_acta"]
+    if twins and not (motivo and motivo.strip()):
+        raise ReviewError("Esta acta tiene exactamente los mismos votos que otra mesa (" + "; ".join(t["detalle"] for t in twins) +
+                          "). Si es la misma acta subida dos veces, corrija la identificación o no la confirme. "
+                          "Si de verdad son mesas distintas, registre una observación para confirmar.")
     pend = [c.clave for c in active_campos(acta) if c.valor_confirmado is None]
     if pend:
         raise ReviewError(f"Faltan {len(pend)} campos por confirmar: " + ", ".join(pend[:8]))
