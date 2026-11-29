@@ -578,6 +578,15 @@ def get_report(pid: int, tipo: str, db: Session = Depends(get_db)):
                     headers={"Content-Disposition": f'attachment; filename="{tipo}_proceso{pid}.xlsx"'})
 
 
+@app.get("/api/procesos/{pid}/avance.html")
+def get_avance(pid: int, ver: bool = False, db: Session = Depends(get_db)):
+    from datetime import datetime
+    html = data_io.avance_html(db, pid)
+    name = f"avance_{datetime.now().strftime('%Y%m%d_%H%M')}.html"
+    disp = "inline" if ver else f'attachment; filename="{name}"'
+    return Response(html, media_type="text/html; charset=utf-8", headers={"Content-Disposition": disp})
+
+
 # ============================================================================ plantillas y sistema
 @app.get("/api/plantillas")
 def list_templates():

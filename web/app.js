@@ -320,6 +320,11 @@ function juntaMatrix(d) {
 routes.reportes = async (v) => {
   const tipos = [["consolidado", "Consolidado general"], ["dignidad", "Resultados por dignidad"], ["candidato", "Resultados por candidato"], ["junta", "Resultados por junta"], ["faltantes", "Actas faltantes"], ["inconsistentes", "Actas inconsistentes"], ["historial", "Historial de correcciones"]];
   v.innerHTML = `<h1>Reportes</h1><p class="hint">Exportación a Excel (.xlsx). Los resultados solo incluyen actas confirmadas.</p>
+    <div class="box" style="max-width:760px"><h2 style="margin-top:0">Compartir el avance con compañeros</h2>
+      <p class="small">Genera <b>un solo archivo</b> (HTML) con el avance por dignidad, los resultados y la tabla de actas por junta. Es de solo lectura, incluye únicamente actas confirmadas y se abre en cualquier celular o computadora sin instalar nada.
+      Súbalo a Google Drive / OneDrive o envíelo por WhatsApp o correo. Para actualizar, vuelva a exportarlo (el nombre lleva la fecha y hora del corte).</p>
+      <div class="row"><a href="/api/procesos/${pid()}/avance.html"><button class="primary">Exportar avance para compartir</button></a>
+      <a href="/api/procesos/${pid()}/avance.html?ver=true" target="_blank"><button>Vista previa</button></a></div></div>
     <table style="max-width:600px">${tipos.map(([k, t]) => `<tr><td>${t}</td><td><a href="/api/procesos/${pid()}/reportes/${k}"><button>Descargar</button></a></td></tr>`).join("")}</table>`;
 };
 

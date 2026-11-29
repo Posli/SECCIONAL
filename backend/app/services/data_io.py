@@ -354,3 +354,84 @@ def restore(zip_path: Path) -> None:
                 p = settings.data_dir / n
                 p.parent.mkdir(parents=True, exist_ok=True)
                 p.write_bytes(z.read(n))
+
+
+# ----------------------------------------------------------------------------- avance para compartir
+
+def avance_html(db: Session, proceso_id: int) -> str:
+    """Archivo HTML autocontenido y de solo lectura con el avance y los resultados (solo actas
+    confirmadas). Se puede subir a Drive o enviar por WhatsApp/correo; se abre sin instalar nada."""
+    from html import escape as e
+
+    proc = db.get(Proceso, proceso_id)
+    d = dashboard(db, proceso_id)
+    ESTADO = {"confirmada": ("Confirmada", "#15803d", "#f0fdf4"), "inconsistente": ("Inconsistente", "#b91c1c", "#fef2f2"),
+              "requiere_revision": ("En revisión", "#b45309", "#fffbeb"), "procesada": ("En revisión", "#b45309", "#fffbeb"),
+              "error_procesamiento": ("Error", "#b91c1c", "#fef2f2")}
+
+    def n(v):
+        return "—" if v is None else f"{v:,}".replace(",", ".")
+
+    def pct(v):
+        return "—" if v is None else f"{v * 100:.1f} %"
+
+    def bars(rows):
+        mx = max([r[1] for r in rows] + [1])
+        tot = sum(r[1] for r in rows) or 1
+        return "".join(f'<div class="hb"><span class="t">{e(str(lab))}</span><span class="b"><i style="width:{100 * v / mx:.1f}%"></i></span>'
+                       f'<span class="n">{n(v)} <small>({100 * v / tot:.1f} %)</small></span></div>' for lab, v in rows)
+
+    secciones = []
+    for g in d["dignidades"]:
+        kpis = [("Actas esperadas", n(g["actas_esperadas"])), ("Recibidas", n(g["juntas_con_acta"])),
+                ("Confirmadas", n(g["actas_confirmadas"])), ("Faltantes", n(g["actas_faltantes"])),
+                ("Avance", pct(g["avance"])), ("Sufragantes", n(g["sufragantes"]))]
+        if g["votos_validos"] is not None:
+            kpis.append(("Votos válidos", n(g["votos_validos"])))
+        grupos = {}
+        for r in g["resultados"]:
+            label = f"{r['etiqueta']} {r['nombre'] or ''}".strip() + (f" · {r['organizacion']}" if r["organizacion"] else "")
+            grupos.setdefault(r["grupo"], []).append((label, r["votos"]))
+        res_html = ""
+        for gr in g["grupos"]:
+            nombre = {"UNICO": "", "M": "Mujeres (M)", "H": "Hombres (H)", "P": "Pueblos y nacionalidades / exterior (P)"}.get(gr["grupo"], gr["grupo"])
+            res_html += (f"<h3>{e(nombre)}</h3>" if nombre else "") + bars(grupos.get(gr["grupo"], [])) + \
+                f'<p class="m">Blancos: <b>{n(gr["blancos"])}</b> · Nulos: <b>{n(gr["nulos"])}</b> · Votos a candidaturas: <b>{n(gr["candidatos"])}</b></p>'
+        if not g["grupos"]:
+            res_html = '<p class="m">Aún no hay actas confirmadas.</p>'
+        secciones.append(
+            f'<section><h2>{e(g["nombre"])}</h2><div class="k">' +
+            "".join(f'<div><small>{e(a)}</small><b>{b}</b></div>' for a, b in kpis) +
+            f'</div><div class="bar"><i style="width:{(g["avance"] or 0) * 100:.1f}%"></i></div>{res_html}</section>')
+
+    digs = [g["codigo"] for g in d["dignidades"]]
+    filas = []
+    for j in d["juntas"]:
+        celdas = ""
+        for c in digs:
+            a = j["actas"].get(c)
+            lab, col, bg = ESTADO.get(a["estado"], (a["estado"], "#475569", "#f1f5f9")) if a else ("Falta", "#64748b", "#f1f5f9")
+            celdas += f'<td><span class="s" style="color:{col};background:{bg}">{e(lab)}</span></td>'
+        filas.append(f'<tr><td>{e(j["parroquia"])}</td><td>{e(j["zona"])}</td><td>{e(j["junta"])} {e(j["genero"])}</td>{celdas}</tr>')
+    tabla = (f'<section><h2>Actas por junta</h2><div class="sc"><table><tr><th>Parroquia</th><th>Zona</th><th>Junta</th>'
+             + "".join(f"<th>{e(c)}</th>" for c in digs) + "</tr>" + "".join(filas) + "</table></div></section>") if filas else ""
+
+    return f"""<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Avance — {e(proc.nombre if proc else '')}</title><style>
+body{{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#fff;color:#0f172a;font-size:14px}}
+main{{max-width:980px;margin:auto;padding:16px}}h1{{font-size:20px;margin:0}}h2{{font-size:16px;margin:0 0 10px}}h3{{font-size:13px;margin:14px 0 6px;color:#334155}}
+.m{{color:#64748b;font-size:12px;margin:6px 0}}section{{border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin:14px 0}}
+.k{{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}}.k div{{border:1px solid #e2e8f0;border-radius:8px;padding:6px 8px}}
+.k small{{display:block;color:#64748b;font-size:11px}}.k b{{font-size:18px}}.bar{{height:8px;background:#f1f5f9;border-radius:4px;margin:10px 0;overflow:hidden}}
+.bar i{{display:block;height:100%;background:#1d4ed8}}.hb{{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 120px;gap:8px;align-items:center;margin:3px 0}}
+.hb .t{{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}.hb .b{{height:12px;background:#f1f5f9;border-radius:3px;overflow:hidden}}.hb .b i{{display:block;height:100%;background:#1d4ed8}}
+.hb .n{{text-align:right;font-variant-numeric:tabular-nums}}.hb small{{color:#64748b}}.sc{{overflow-x:auto}}table{{border-collapse:collapse;width:100%;font-size:12px}}
+th,td{{border-bottom:1px solid #e2e8f0;padding:5px 6px;text-align:left;white-space:nowrap}}th{{color:#64748b;font-size:11px;text-transform:uppercase}}
+.s{{padding:1px 7px;border-radius:9px;font-weight:600;font-size:11px}}footer{{color:#64748b;font-size:11px;margin:20px 0}}
+@media(max-width:600px){{.hb{{grid-template-columns:1fr 90px}}.hb .b{{grid-column:1/3;grid-row:2}}}}
+</style></head><body><main>
+<h1>{e(proc.nombre if proc else 'Proceso electoral')}</h1>
+<p class="m">Corte: <b>{e(d['generado'].replace('T', ' '))}</b> · Los resultados incluyen solo actas revisadas y confirmadas. Documento de solo lectura.</p>
+{''.join(secciones)}{tabla}
+<footer>Generado por el sistema local de actas. Las cifras pueden cambiar a medida que se confirman nuevas actas.</footer>
+</main></body></html>"""

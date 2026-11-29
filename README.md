@@ -56,6 +56,17 @@ CPCCS;M;M1;APELLIDOS NOMBRES;;;;;;
 `etiqueta` es el identificador de la fila impreso en el acta (A, B… / M1, H1, P1…). El ámbito territorial
 evita confundir la lista A de un cantón con la de otro. No hay límite de candidatos, listas ni grupos.
 
+## Compartir el avance con compañeros (fuera de la provincia)
+
+**Reportes → Exportar avance para compartir** genera un único archivo `avance_AAAAMMDD_HHMM.html`:
+avance por dignidad (esperadas, recibidas, confirmadas, faltantes, %), resultados por candidato y grupo,
+blancos y nulos, y la tabla de actas por junta. Es de solo lectura, incluye solo actas **confirmadas** y se
+abre en cualquier celular o computadora sin instalar nada. Súbalo a Google Drive/OneDrive (compartido con
+"cualquier persona con el enlace") o envíelo por WhatsApp/correo; para actualizar, exporte de nuevo.
+Los Excel de *Reportes* sirven para el detalle por junta.
+
+No se recomienda publicar el sistema completo en internet: daría acceso a editar y confirmar actas.
+
 ## Respaldo y restauración
 
 - Desde la interfaz: **Sistema y respaldo → Crear y descargar respaldo** (ZIP con base de datos, originales,
