@@ -91,6 +91,12 @@ def register_result(db: Session, doc: Documento, data: dict) -> Pagina:
         pag.estado, pag.error = "error", data.get("error")
         db.flush()
         return pag
+    if data.get("status") == "ignorada":  # otra dignidad (p. ej. prefecto): queda registrada, no se suma
+        pag.estado, pag.error = "ignorada", data.get("motivo")
+        pag.imagen_original = (data.get("images") or {}).get("original")
+        pag.imagen_normalizada = (data.get("images") or {}).get("normalized")
+        db.flush()
+        return pag
     imgs = data.get("images", {})
     pag.imagen_original, pag.imagen_normalizada, pag.imagen_diagnostico = (imgs.get("original"), imgs.get("normalized"),
                                                                            imgs.get("diagnostic"))

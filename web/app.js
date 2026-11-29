@@ -8,7 +8,7 @@ const pct = (n) => (n === null || n === undefined ? "—" : (n * 100).toFixed(1)
 const ESTADOS = {
   pendiente: "Pendiente", procesando: "Procesando", procesada: "Procesada", requiere_revision: "Requiere revisión",
   inconsistente: "Inconsistente", confirmada: "Confirmada", duplicada: "Duplicada", duplicado: "Duplicado",
-  error_procesamiento: "Error de procesamiento", error: "Error", procesado: "Procesado",
+  error_procesamiento: "Error de procesamiento", error: "Error", procesado: "Procesado", ignorado: "Otra dignidad (ignorado)",
 };
 const pretty = (t) => String(t ?? "").replace(/UNICO\.cand\.([A-Z0-9]+)/g, "Lista $1").replace(/\b([A-Z]+)\.cand\.([A-Z0-9]+)/g, "$2")
   .replace(/UNICO\.(blancos|nulos)/g, "$1").replace(/\b([A-Z])\.(blancos|nulos)/g, "$2 ($1)").replace(/total_sufragantes/g, "total de sufragantes");

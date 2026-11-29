@@ -403,7 +403,8 @@ def list_docs(pid: int, limit: int = 300, db: Session = Depends(get_db)):
     items = []
     for d in docs:
         x = to_dict(d, "ruta")
-        x["actas"] = len(d.paginas)
+        x["actas"] = len([p for p in d.paginas if p.estado != "ignorada"])
+        x["ignoradas"] = len([p for p in d.paginas if p.estado == "ignorada"])
         items.append(x)
     return {"items": items, "conteo": cnt}
 

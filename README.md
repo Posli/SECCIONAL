@@ -68,6 +68,13 @@ En *Procesos electorales* indique también los **electores habilitados** del ter
 - muestra una **proyección de sufragantes** (promedio por acta confirmada × mesas esperadas), orientativa
   mientras llegan las actas. El tope de votos posible es siempre el número de electores habilitados.
 
+## Actas de otras dignidades (prefectura, concejales, vocales, representantes…)
+
+Solo se procesan las dignidades con plantilla (Alcalde y CPCCS). Si llega un acta de otra dignidad, el sistema
+la reconoce por su título impreso y la marca como **ignorada**: no se suma ni aparece para revisión
+(en *Carga de actas* se indica cuántas se ignoraron). Si el título no se puede leer, el acta no se ignora:
+queda para revisión con la alerta `titulo_no_reconocido`, para que una persona decida.
+
 ## Carpeta de entrada (actas que llegan por un repositorio)
 
 Si las personas de cada junta suben sus actas a un repositorio git, clónelo en este PC e indique esa

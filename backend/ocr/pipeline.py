@@ -46,6 +46,9 @@ class PipelineConfig:
     work_width_px: int = 1900  # ancho de renderizado del acta antes de normalizar
     region_method: bool = True  # leer también la región numérica completa (comparación de métodos)
     use_pdf_text_layer: bool = True
+    # actas de estas dignidades se reconocen por su título y se IGNORAN (no se suman ni se revisan)
+    ignorar_dignidades: tuple = ("PREFECT", "VICEPREFECT", "CONCEJAL", "VOCAL", "JUNTA PARROQUIAL", "REPRESENTANT",
+                                 "ASAMBLEIST", "PARLAMENT")
 
 
 @dataclass
@@ -192,8 +195,22 @@ class Pipeline:
         fields, dbg = detect_numeric_fields(nimg, fmt.digits, fmt.cell_w, fmt.cell_h, roi_union)
         ncols = len(cluster_columns([f.cells for f in fields], 0.06 * W))
         ranking = self.classify(words, ncols, norm["visual_scores"])
+        title = " ".join(w.text for w in words if w.box.cy < 0.12)
+        ntitle = norm_text(title)
+        if words and ranking[0]["keyword"] == 0:
+            hit = next((k for k in self.cfg.ignorar_dignidades if norm_text(k) in ntitle), None)
+            if hit:  # acta de una dignidad que no se procesa (p. ej. prefecto): se registra como ignorada
+                return ActaResult(to_jsonable({
+                    "source_file": path.name, "file_sha256": sha, "page_index": page.page_index, "sub_index": k,
+                    "status": "ignorada", "motivo": "Acta de otra dignidad (" + {"PREFECT": "prefectura", "VICEPREFECT": "viceprefectura", "CONCEJAL": "concejales",
+                                                           "VOCAL": "vocales", "JUNTA PARROQUIAL": "junta parroquial",
+                                                           "REPRESENTANT": "representantes", "ASAMBLEIST": "asambleístas",
+                                                           "PARLAMENT": "parlamentarios"}.get(hit, hit.lower()) + "): no se procesa",
+                    "titulo": title[:200], "rotation": norm["rotation"], "images": imgs}), imgs)
         tpl = self.registry.get(ranking[0]["template_id"])
         flags = list(page_flags)
+        if words and ranking[0]["keyword"] == 0:
+            flags.append("titulo_no_reconocido")
         if len(ranking) > 1 and ranking[0]["score"] - ranking[1]["score"] < 0.15:
             flags.append("plantilla_ambigua")
         if ranking[0]["score"] < 0.5:

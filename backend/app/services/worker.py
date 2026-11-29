@@ -41,9 +41,12 @@ def _process(doc_id: int) -> None:
             r.data["_json_path"] = str(jp)
             register_result(db, doc, r.data)
         errors = sum(1 for r in results if r.data.get("status") == "error")
-        doc.estado = "error" if results and errors == len(results) else "procesado"
+        ign = [r.data for r in results if r.data.get("status") == "ignorada"]
+        doc.estado = "error" if results and errors == len(results) else ("ignorado" if results and len(ign) == len(results) else "procesado")
         doc.progreso, doc.procesado_en = 1.0, datetime.now()
-        doc.mensaje = f"{len(results)} acta(s) detectada(s)" + (f", {errors} con error" if errors else "")
+        validas = len(results) - errors - len(ign)
+        doc.mensaje = f"{validas} acta(s) procesada(s)" + (f", {errors} con error" if errors else "") + \
+            (f", {len(ign)} de otras dignidades ignorada(s): {ign[0].get('titulo', '')[:80]}" if ign else "")
         audit(db, "documento", doc.id, "procesado", {"actas": len(results), "errores": errors}, doc.usuario)
         db.commit()
     except Exception as e:  # noqa: BLE001
