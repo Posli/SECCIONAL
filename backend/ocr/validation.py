@@ -129,6 +129,9 @@ def evaluate(rules: list[ValidationRule], values: dict[str, Optional[int]], elec
                 findings.append({**base, "status": "ok" if tv <= electores else "falla",
                                  "detail": {"total": tv, "electores": electores}})
             continue
+        if r.type == "votos_multiples":
+            findings.append({**base, **_votos_multiples(r, keys, values)})
+            continue
         tv = values.get(r.target or "")
         term_vals = [values.get(k) for k in keys]
         if tv is None or not keys or any(v is None for v in term_vals):
@@ -160,6 +163,33 @@ def evaluate(rules: list[ValidationRule], values: dict[str, Optional[int]], elec
             ok, det = True, {}
         findings.append({**base, "status": "ok" if ok else "falla", "detail": det})
     return findings
+
+
+def _votos_multiples(r: ValidationRule, keys: list[str], values: dict) -> dict:
+    """Papeletas válidas = sufragantes - blancos - nulos. Cada papeleta válida tiene entre 1 y N marcas,
+    por lo tanto: válidas <= suma de votos de candidatos <= N x válidas."""
+    need = [r.target, r.blancos, r.nulos] + keys
+    vac = [k for k in need if k and values.get(k) is None]
+    if vac or not keys:
+        return {"status": "no_evaluable", "detail": {"vacios": vac}}
+    tot, bl, nu = values[r.target], values[r.blancos], values[r.nulos]
+    validas = tot - bl - nu
+    s = sum(values[k] for k in keys)
+    n = int(r.factor)
+    det = {"suma": s, "validas": validas, "minimo": validas, "maximo": n * validas, "marcas_max": n}
+    if validas < 0:
+        det["mensaje"] = f"Blancos ({bl}) + nulos ({nu}) superan el total de sufragantes ({tot}): revise esas casillas."
+        return {"status": "falla", "detail": det}
+    if s > n * validas:
+        det["mensaje"] = (f"Los votos de candidaturas suman {s}, pero con {validas} papeletas válidas y hasta {n} marcas "
+                          f"el máximo posible es {n * validas}: sobran {s - n * validas}. Revise casillas de candidatos, "
+                          f"blancos/nulos o el total de sufragantes.")
+        return {"status": "falla", "detail": det}
+    if s < validas:
+        det["mensaje"] = (f"Los votos de candidaturas suman {s}, pero hay {validas} papeletas válidas y cada una tiene al "
+                          f"menos 1 marca: faltan al menos {validas - s}. Revise casillas de candidatos o blancos/nulos.")
+        return {"status": "falla", "detail": det}
+    return {"status": "ok", "detail": det}
 
 
 def summarize(findings: list[dict]) -> str:

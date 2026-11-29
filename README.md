@@ -45,8 +45,10 @@ el total de sufragantes. Pulse una sugerencia para ir a la casilla con el valor 
 imagen: **nada se cambia sin su confirmación**. Si el acta física está mal escrita, confirme lo escrito y
 registre la observación.
 
-Para el CPCCS existen reglas por grupo (M, H, P) *candidaturas + blancos + nulos = sufragantes*; vienen
-desactivadas: actívelas en *Dignidades y reglas* si cada elector vota una vez por grupo, y verifique las reglas.
+CPCCS: en las papeletas de mujeres (M) y hombres (H) cada elector marca **hasta 3** candidaturas, por eso
+no se usa la fórmula del alcalde. La regla activa es: papeletas válidas = sufragantes − blancos − nulos, y
+**válidas ≤ votos de candidaturas ≤ 3 × válidas** (cada papeleta válida tiene entre 1 y 3 marcas). Si no se
+cumple, el sistema indica cuánto sobra o falta. El "factor" (3) se puede cambiar en *Dignidades y reglas*.
 
 ### Formatos de importación
 

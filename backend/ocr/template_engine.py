@@ -92,12 +92,15 @@ class ValidationRule(BaseModel):
         "required",  # todos los campos presentes (no vacíos)
         "repeated_equal",  # valores repetidos entre páginas deben coincidir
         "le_electores",  # target <= electores habilitados (padrón)
+        "votos_multiples",  # elección con hasta N marcas: válidas <= suma(candidatos) <= N x válidas
     ]
     terms: list[str] = []  # claves; "G.cand.*" = todos los candidatos del grupo G
     target: Optional[str] = None
     factor: float = 1.0
     severity: Literal["error", "warning"] = "error"
     group: Optional[str] = None
+    blancos: Optional[str] = None  # solo votos_multiples: clave de blancos y nulos del grupo
+    nulos: Optional[str] = None
     enabled: bool = True
     # una regla "pendiente" se evalúa e informa, pero no bloquea ni habilita la confirmación definitiva
     # hasta que un administrador verifique las reglas de la dignidad (ver módulo Plantillas/Reglas).

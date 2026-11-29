@@ -522,46 +522,32 @@
       "group": "P"
     },
     {
-      "id": "CPC_MAX_M",
-      "description": "Grupo M: suma de votos de candidatas + blancos + nulos <= sufragantes x votos permitidos por elector (CONFIGURAR factor según la normativa vigente)",
-      "type": "sum_le",
+      "id": "CPC_VOTOS_M",
+      "description": "Grupo M (mujeres): hasta 3 marcas por papeleta → papeletas válidas ≤ votos de candidaturas ≤ 3 × papeletas válidas (válidas = sufragantes − blancos − nulos)",
+      "type": "votos_multiples",
       "terms": [
-        "M.cand.*",
-        "M.blancos",
-        "M.nulos"
+        "M.cand.*"
       ],
       "target": "total_sufragantes",
-      "factor": 1.0,
+      "blancos": "M.blancos",
+      "nulos": "M.nulos",
+      "factor": 3,
       "group": "M",
-      "enabled": false
+      "severity": "error"
     },
     {
-      "id": "CPC_MAX_H",
-      "description": "Grupo H: suma de votos + blancos + nulos <= sufragantes x votos permitidos por elector (CONFIGURAR)",
-      "type": "sum_le",
+      "id": "CPC_VOTOS_H",
+      "description": "Grupo H (hombres): hasta 3 marcas por papeleta → papeletas válidas ≤ votos de candidaturas ≤ 3 × papeletas válidas (válidas = sufragantes − blancos − nulos)",
+      "type": "votos_multiples",
       "terms": [
-        "H.cand.*",
-        "H.blancos",
-        "H.nulos"
+        "H.cand.*"
       ],
       "target": "total_sufragantes",
-      "factor": 1.0,
+      "blancos": "H.blancos",
+      "nulos": "H.nulos",
+      "factor": 3,
       "group": "H",
-      "enabled": false
-    },
-    {
-      "id": "CPC_MAX_P",
-      "description": "Grupo P: suma de votos + blancos + nulos <= sufragantes x votos permitidos por elector (CONFIGURAR)",
-      "type": "sum_le",
-      "terms": [
-        "P.cand.*",
-        "P.blancos",
-        "P.nulos"
-      ],
-      "target": "total_sufragantes",
-      "factor": 1.0,
-      "group": "P",
-      "enabled": false
+      "severity": "error"
     },
     {
       "id": "CPC_PADRON",
@@ -585,36 +571,8 @@
       "requires_verification": false
     },
     {
-      "id": "CPC_SUMA_M",
-      "description": "Grupo M: votos de candidaturas + blancos + nulos = total de sufragantes (activar si cada elector vota UNA vez en este grupo)",
-      "type": "sum_equals",
-      "terms": [
-        "M.cand.*",
-        "M.blancos",
-        "M.nulos"
-      ],
-      "target": "total_sufragantes",
-      "group": "M",
-      "enabled": false,
-      "severity": "error"
-    },
-    {
-      "id": "CPC_SUMA_H",
-      "description": "Grupo H: votos de candidaturas + blancos + nulos = total de sufragantes (activar si cada elector vota UNA vez en este grupo)",
-      "type": "sum_equals",
-      "terms": [
-        "H.cand.*",
-        "H.blancos",
-        "H.nulos"
-      ],
-      "target": "total_sufragantes",
-      "group": "H",
-      "enabled": false,
-      "severity": "error"
-    },
-    {
       "id": "CPC_SUMA_P",
-      "description": "Grupo P: votos de candidaturas + blancos + nulos = total de sufragantes (activar si cada elector vota UNA vez en este grupo)",
+      "description": "Grupo P: 1 sola marca → votos de candidaturas + blancos + nulos = total de sufragantes",
       "type": "sum_equals",
       "terms": [
         "P.cand.*",
@@ -623,9 +581,9 @@
       ],
       "target": "total_sufragantes",
       "group": "P",
-      "enabled": false,
+      "enabled": true,
       "severity": "error"
     }
   ],
-  "notes": "Elección pluripersonal: NO se aplica la fórmula unipersonal (candidatos + blancos + nulos = sufragantes). Las reglas CPC_MAX_* están deshabilitadas hasta que se configure el número de votos permitidos por elector en cada grupo y se verifiquen. Cada grupo admite cualquier cantidad de candidaturas y su continuación en otras páginas."
+  "notes": "Elección pluripersonal. Mujeres (M) y hombres (H): hasta 3 marcas por papeleta (regla votos_multiples). Pueblos y nacionalidades / exterior (P): 1 marca. No se aplica la fórmula unipersonal a M y H."
 }

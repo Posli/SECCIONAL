@@ -57,7 +57,7 @@ def doc(db, name="d.pdf"):
     return d
 
 
-def cpccs_page(page, total, cands, total_sufr=300, blancos=5):
+def cpccs_page(page, total, cands, total_sufr=20, blancos=5):  # 20 votantes: 9 papeletas válidas (coherente)
     nums = [num("total_sufragantes", "total_sufragantes", total_sufr), num("M.blancos", "blancos", blancos, "M"),
             num("M.nulos", "nulos", 6, "M")]
     nums += [num(f"M.cand.{lab}", "candidato", v, "M", lab) for lab, v in cands]
@@ -73,9 +73,9 @@ def test_paginas_en_desorden_se_consolidan(db):
     assert db.query(Acta).count() == 1
     assert not any(i["code"] == "paginas_faltantes" for i in acta.incidencias)
     vals, rep = svc.values_of(acta, confirmed_only=False)
-    assert vals["total_sufragantes"] == 300  # repetido en ambas páginas: se toma UNA vez
+    assert vals["total_sufragantes"] == 20  # repetido en ambas páginas: se toma UNA vez
     assert set(k for k in vals if ".cand." in k) == {"M.cand.M1", "M.cand.M2", "M.cand.M7", "M.cand.M8"}
-    assert rep["total_sufragantes"] == [300, 300]
+    assert rep["total_sufragantes"] == [20, 20]
 
 
 def test_pagina_faltante_impide_confirmar(db):
@@ -98,8 +98,8 @@ def test_pagina_duplicada_no_se_cuenta_dos_veces(db):
 
 
 def test_duplicada_con_diferencias_requiere_revision(db):
-    svc.register_result(db, doc(db), cpccs_page(1, 1, [("M1", 23)]))
-    svc.register_result(db, doc(db, "otra.jpg"), cpccs_page(1, 1, [("M1", 28)]))
+    svc.register_result(db, doc(db), cpccs_page(1, 1, [("M1", 15)]))
+    svc.register_result(db, doc(db, "otra.jpg"), cpccs_page(1, 1, [("M1", 18)]))
     acta = db.query(Acta).one()
     assert any(i["code"] == "pagina_duplicada_con_diferencias" for i in acta.incidencias)
     assert acta.estado == "requiere_revision"
@@ -152,7 +152,7 @@ def test_sufragantes_no_se_suman_entre_dignidades(db):
             svc.update_campo(db, c, "confirmar", None, None, "t")
         svc.confirm_acta(db, a, "t", "prueba" if a.dignidad_codigo == "CPCCS" else None)
     d = {x["codigo"]: x for x in dashboard(db, db.info["pid"])["dignidades"]}
-    assert d["ALCALDE"]["sufragantes"] == 300 and d["CPCCS"]["sufragantes"] == 300  # por dignidad, nunca 600
+    assert d["ALCALDE"]["sufragantes"] == 300 and d["CPCCS"]["sufragantes"] == 20  # por dignidad, nunca 320
 
 
 def test_diagnostico_sugiere_casilla_mal_leida():
@@ -186,7 +186,7 @@ def test_mismos_votos_en_otra_mesa_se_marca_como_posible_duplicado(db):
 
 
 def test_grupo_p_de_cpccs_se_ignora(db):
-    nums = [num("total_sufragantes", "total_sufragantes", 300)]
+    nums = [num("total_sufragantes", "total_sufragantes", 110)]  # 110-5-6 = 99 válidas <= 100 votos <= 297
     for g in "MH":
         nums += [num(f"{g}.blancos", "blancos", 5, g), num(f"{g}.nulos", "nulos", 6, g),
                  num(f"{g}.cand.{g}1", "candidato", 100, g, f"{g}1")]
@@ -202,3 +202,17 @@ def test_grupo_p_de_cpccs_se_ignora(db):
     svc.confirm_acta(db, a, "t", None)
     g = {x["codigo"]: x for x in dashboard(db, db.info["pid"])["dignidades"]}["CPCCS"]
     assert {x["grupo"] for x in g["grupos"]} == {"M", "H"}
+
+
+def test_votos_multiples_cpccs_hasta_3_marcas():
+    from ocr.template_engine import ValidationRule
+    from ocr.validation import evaluate
+    r = ValidationRule(id="V", description="d", type="votos_multiples", terms=["M.cand.*"], target="T",
+                       blancos="M.b", nulos="M.n", factor=3)
+    base = {"T": 300, "M.b": 5, "M.n": 6}
+    ok = evaluate([r], {**base, "M.cand.M1": 300, "M.cand.M2": 257})[0]
+    assert ok["status"] == "ok"
+    demasiados = evaluate([r], {**base, "M.cand.M1": 900})[0]  # 900 > 3 x 289
+    assert demasiados["status"] == "falla" and "sobran" in demasiados["detail"]["mensaje"]
+    pocos = evaluate([r], {**base, "M.cand.M1": 100})[0]  # 100 < 289 papeletas válidas
+    assert pocos["status"] == "falla" and "faltan" in pocos["detail"]["mensaje"]

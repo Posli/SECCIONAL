@@ -42,5 +42,8 @@ def test_alcalde_cuadra_y_cpccs_no_usa_formula_unipersonal(results):
     alc = {f["rule_id"]: f for f in by["ALCALDE"]["validation"]}
     assert alc["ALC_SUMA"]["status"] == "ok"
     cp = {f["rule_id"]: f for f in by["CPCCS"]["validation"]}
-    assert all(cp[k]["status"] == "deshabilitada" for k in ("CPC_MAX_M", "CPC_MAX_H", "CPC_MAX_P"))
+    # hasta 3 marcas: 289 papeletas válidas (300-5-6) <= 557 votos <= 867
+    assert cp["CPC_VOTOS_M"]["status"] == "ok"
+    assert cp["CPC_VOTOS_M"]["detail"]["validas"] == 289 and cp["CPC_VOTOS_M"]["detail"]["suma"] == 557
+    assert cp["CPC_VOTOS_H"]["status"] == "no_evaluable"  # grupo H vacío en el modelo: no se asume 0
     assert cp["CPC_CAND_M"]["status"] == "ok"
