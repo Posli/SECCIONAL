@@ -431,7 +431,7 @@
     },
     {
       "id": "CON_SUMA_C1",
-      "description": "Bloque 1: votos por LISTA + blancos + nulos = total de sufragantes (activar si el acta trae votos por lista en plancha: 1 lista por papeleta)",
+      "description": "Bloque 1: votación en plancha (1 voto por LISTA) → votos de listas + blancos + nulos = total de sufragantes",
       "type": "sum_equals",
       "terms": [
         "C1.cand.*",
@@ -440,7 +440,7 @@
       ],
       "target": "total_sufragantes",
       "group": "C1",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "CON_BN_C2",
@@ -465,7 +465,7 @@
     },
     {
       "id": "CON_SUMA_C2",
-      "description": "Bloque 2: votos por LISTA + blancos + nulos = total de sufragantes (activar si el acta trae votos por lista en plancha: 1 lista por papeleta)",
+      "description": "Bloque 2: votación en plancha (1 voto por LISTA) → votos de listas + blancos + nulos = total de sufragantes",
       "type": "sum_equals",
       "terms": [
         "C2.cand.*",
@@ -474,7 +474,7 @@
       ],
       "target": "total_sufragantes",
       "group": "C2",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "CON_BN_C3",
@@ -499,7 +499,7 @@
     },
     {
       "id": "CON_SUMA_C3",
-      "description": "Bloque 3: votos por LISTA + blancos + nulos = total de sufragantes (activar si el acta trae votos por lista en plancha: 1 lista por papeleta)",
+      "description": "Bloque 3: votación en plancha (1 voto por LISTA) → votos de listas + blancos + nulos = total de sufragantes",
       "type": "sum_equals",
       "terms": [
         "C3.cand.*",
@@ -508,7 +508,7 @@
       ],
       "target": "total_sufragantes",
       "group": "C3",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "CON_PADRON",
@@ -526,5 +526,5 @@
       "requires_verification": false
     }
   ],
-  "notes": "PROVISIONAL: se asume el mismo formato que el acta CPCCS (tres bloques de columnas). Debe validarse con un acta real de concejales; si el formato difiere, crear una nueva versión de esta plantilla. Votación en plancha (1 lista por papeleta)."
+  "notes": "PROVISIONAL: se asume el mismo formato que el acta CPCCS (bloques de columnas). Votación en plancha: 1 voto por lista (todos los concejales de la lista), por eso listas + blancos + nulos = sufragantes. Si el formato real difiere, crear una nueva versión de esta plantilla con un acta de ejemplo."
 }

@@ -80,10 +80,9 @@ En *Procesos electorales* indique también los **electores habilitados** del ter
 ## Dignidades que se procesan
 
 - **Alcalde** (`alcalde_2027_v1`): 1 marca por papeleta; candidaturas + blancos + nulos = sufragantes.
-- **Concejales** (`concejales_2027_v1`, **provisional**): se asume el mismo formato que el acta CPCCS (tres
-  bloques). La regla "listas + blancos + nulos = sufragantes" viene desactivada hasta ver un acta real; si
-  el acta trae votos por lista (plancha), actívela en *Dignidades y reglas*. Si el formato real es distinto,
-  se crea una nueva versión de la plantilla con un acta de ejemplo.
+- **Concejales** (`concejales_2027_v1`, **provisional**): votación en plancha, 1 voto por lista →
+  votos de listas + blancos + nulos = sufragantes (regla activa). Se asume el mismo formato que el acta CPCCS;
+  si el formato real es distinto, se crea una nueva versión de la plantilla con un acta de ejemplo.
 - **CPCCS** mujeres y hombres (`cpccs_2027_v1`): hasta 3 marcas; el grupo P se ignora.
 
 ## Actas de otras dignidades (prefectura, vocales, representantes…)
