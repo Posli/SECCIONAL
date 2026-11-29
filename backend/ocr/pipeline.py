@@ -30,6 +30,10 @@ from .types import Box, Word, to_jsonable
 from .validation import evaluate, summarize
 
 log = logging.getLogger(__name__)
+# Las imágenes de trabajo se guardan en JPG (≈8 veces menos espacio que PNG). El documento subido
+# por el usuario se conserva sin modificar en data/originales.
+JPG_WORK = [cv2.IMWRITE_JPEG_QUALITY, 92]
+JPG_DIAG = [cv2.IMWRITE_JPEG_QUALITY, 80]
 
 
 @dataclass
@@ -108,7 +112,11 @@ class Pipeline:
                 h, w = page.image.shape[:2]
                 quads = [np.array([[0, 0], [w - 1, 0], [w - 1, h - 1], [0, h - 1]], np.float32)]
             stem = f"p{page.page_index + 1:03d}"
-            imwrite_unicode(out_dir / f"{stem}_deteccion.png", page_overlay(page.image, quads))
+            ov = page_overlay(page.image, quads)
+            sc = min(1.0, 1600 / max(ov.shape[:2]))
+            if sc < 1:
+                ov = cv2.resize(ov, None, fx=sc, fy=sc, interpolation=cv2.INTER_AREA)
+            imwrite_unicode(out_dir / f"{stem}_deteccion.jpg", ov, ".jpg", JPG_DIAG)
             for k, q in enumerate(quads):
                 t0 = time.time()
                 try:
@@ -147,15 +155,15 @@ class Pipeline:
             crop = page.image[by0:by1, bx0:bx1].copy()
             quad = None if "borde_no_detectado" in page_flags else q - np.array([bx0, by0], np.float32)
         imgs = {}
-        p_orig = out_dir / f"{stem}_original.png"
-        imwrite_unicode(p_orig, crop)
+        p_orig = out_dir / f"{stem}_original.jpg"  # recorte de trabajo; el archivo subido se conserva intacto
+        imwrite_unicode(p_orig, crop, ".jpg", JPG_WORK)
         imgs["original"] = str(p_orig)
 
         norm = normalize_acta(crop, quad, templates)
         nimg = norm["image"]
         H, W = nimg.shape[:2]
-        p_norm = out_dir / f"{stem}_normalizada.png"
-        imwrite_unicode(p_norm, nimg)
+        p_norm = out_dir / f"{stem}_normalizada.jpg"
+        imwrite_unicode(p_norm, nimg, ".jpg", JPG_WORK)
         imgs["normalized"] = str(p_norm)
 
         # texto impreso
@@ -221,8 +229,8 @@ class Pipeline:
         ident = ext["ident"]
         junta_num, genero = parse_junta(ident.get("junta").value if ident.get("junta") else None)
         diag = acta_overlay(nimg, tpl, ext["numeric"], ident, dbg["cells"], [])
-        p_diag = out_dir / f"{stem}_diagnostico.png"
-        imwrite_unicode(p_diag, diag)
+        p_diag = out_dir / f"{stem}_diagnostico.jpg"
+        imwrite_unicode(p_diag, diag, ".jpg", JPG_DIAG)
         imgs["diagnostic"] = str(p_diag)
 
         data = {

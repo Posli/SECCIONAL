@@ -15,9 +15,10 @@ No usa servicios en la nube, APIs de IA externas ni suscripciones; tampoco Docke
 - Doble clic en **`start.bat`** → se abre el navegador en `http://localhost:8027`.
   Deje la ventana negra abierta mientras trabaja; ciérrela para detener el sistema.
 - Flujo de trabajo:
-  1. **Procesos electorales**: cree el proceso e indique las **juntas esperadas** (p. ej. 25). Se espera un acta
-     por junta y por dignidad (25 de alcalde, 25 de CPCCS con sus grupos M/H/P, etc.). Puede cambiar el número
-     cuando quiera (27, 30…) y actas esperadas, faltantes y avance se recalculan. Si una dignidad espera otra
+  1. **Procesos electorales**: cree el proceso e indique las **mesas (JRV) esperadas**: se espera un acta por
+     mesa y por dignidad. Ejemplo: 25 recintos × (30 mesas de hombres + 30 de mujeres) = **1500** actas de alcalde,
+     1500 de CPCCS (cada una con sus grupos M/H/P), etc. Puede cambiar el número cuando quiera y actas esperadas,
+     faltantes y avance se recalculan. Si una dignidad espera otra
      cantidad, fíjela en *Dignidades y reglas*. Si carga el padrón de juntas, se usa el padrón.
   2. **Dignidades y reglas**: revise grupos y reglas; pulse *verificar* (sin esto no se puede confirmar ninguna acta).
   3. **Padrón de juntas** y **Organizaciones y candidatos**: importe CSV/Excel.
@@ -66,6 +67,18 @@ abre en cualquier celular o computadora sin instalar nada. Súbalo a Google Driv
 Los Excel de *Reportes* sirven para el detalle por junta.
 
 No se recomienda publicar el sistema completo en internet: daría acceso a editar y confirmar actas.
+
+## Logo
+
+Coloque `logo.png` (o `logo.jpg`) en la carpeta raíz del proyecto: se usa como ícono de la pestaña del
+navegador, en el menú y dentro del archivo de avance exportado.
+
+## Capacidad (medida)
+
+Prueba con 3000 actas (1500 de alcalde + 1500 de CPCCS, 51 000 campos): base de datos de 17 MB, dashboard en ~3 s,
+archivo de avance de 325 KB, Excel consolidado en ~11 s. Procesamiento OCR: ~2,7 s por acta en un PC de 4 núcleos
+(≈ 70 min por cada 1500 actas, en segundo plano mientras se revisa). Espacio: ~1,8 MB por acta procesada más el
+archivo escaneado original (≈ 3 GB + originales para 1500 actas). Respalde a disco externo o Drive.
 
 ## Respaldo y restauración
 

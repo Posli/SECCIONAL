@@ -365,6 +365,15 @@ def avance_html(db: Session, proceso_id: int) -> str:
 
     proc = db.get(Proceso, proceso_id)
     d = dashboard(db, proceso_id)
+    logo_tag = icon_tag = ""
+    lp = next((settings.root / n for n in ("logo.png", "logo.jpg") if (settings.root / n).is_file()), None)
+    if lp is not None:  # el logo va incrustado: el archivo sigue siendo uno solo
+        import base64
+        mime = "image/png" if lp.suffix == ".png" else "image/jpeg"
+        uri = f"data:{mime};base64," + base64.b64encode(lp.read_bytes()).decode()
+        icon_tag = f'<link rel="icon" href="{uri}">'
+        logo_tag = f'<img src="{uri}" alt="" style="height:40px;max-width:120px;object-fit:contain">'
+
     ESTADO = {"confirmada": ("Confirmada", "#15803d", "#f0fdf4"), "inconsistente": ("Inconsistente", "#b91c1c", "#fef2f2"),
               "requiere_revision": ("En revisión", "#b45309", "#fffbeb"), "procesada": ("En revisión", "#b45309", "#fffbeb"),
               "error_procesamiento": ("Error", "#b91c1c", "#fef2f2")}
@@ -417,7 +426,7 @@ def avance_html(db: Session, proceso_id: int) -> str:
              + "".join(f"<th>{e(c)}</th>" for c in digs) + "</tr>" + "".join(filas) + "</table></div></section>") if filas else ""
 
     return f"""<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Avance — {e(proc.nombre if proc else '')}</title><style>
+<title>Avance — {e(proc.nombre if proc else '')}</title>{icon_tag}<style>
 body{{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#fff;color:#0f172a;font-size:14px}}
 main{{max-width:980px;margin:auto;padding:16px}}h1{{font-size:20px;margin:0}}h2{{font-size:16px;margin:0 0 10px}}h3{{font-size:13px;margin:14px 0 6px;color:#334155}}
 .m{{color:#64748b;font-size:12px;margin:6px 0}}section{{border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin:14px 0}}
@@ -430,7 +439,7 @@ th,td{{border-bottom:1px solid #e2e8f0;padding:5px 6px;text-align:left;white-spa
 .s{{padding:1px 7px;border-radius:9px;font-weight:600;font-size:11px}}footer{{color:#64748b;font-size:11px;margin:20px 0}}
 @media(max-width:600px){{.hb{{grid-template-columns:1fr 90px}}.hb .b{{grid-column:1/3;grid-row:2}}}}
 </style></head><body><main>
-<h1>{e(proc.nombre if proc else 'Proceso electoral')}</h1>
+<div style="display:flex;gap:12px;align-items:center">{logo_tag}<h1>{e(proc.nombre if proc else 'Proceso electoral')}</h1></div>
 <p class="m">Corte: <b>{e(d['generado'].replace('T', ' '))}</b> · Los resultados incluyen solo actas revisadas y confirmadas. Documento de solo lectura.</p>
 {''.join(secciones)}{tabla}
 <footer>Generado por el sistema local de actas. Las cifras pueden cambiar a medida que se confirman nuevas actas.</footer>

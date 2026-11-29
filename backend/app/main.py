@@ -629,6 +629,24 @@ async def restore_backup(archivo: UploadFile = File(...), confirmar: str = Form(
 
 
 # ============================================================================ interfaz web (archivos estáticos)
+def _logo() -> Optional[Path]:
+    for name in ("logo.png", "logo.jpg", "logo.ico"):
+        p = settings.root / name
+        if p.is_file():
+            return p
+    return None
+
+
+@app.get("/logo")
+@app.get("/favicon.ico")
+def logo():
+    """Logo de la carpeta raíz del proyecto (logo.png) usado como ícono de la página."""
+    p = _logo()
+    if p is None:
+        raise HTTPException(404, "Coloque logo.png en la carpeta raíz del proyecto")
+    return FileResponse(p, headers={"Cache-Control": "no-cache"})
+
+
 @app.get("/")
 def index():
     return RedirectResponse("/web/index.html")
