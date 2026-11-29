@@ -128,6 +128,7 @@ def activate_proceso(pid: int, db: Session = Depends(get_db)):
 class GrupoIn(BaseModel):
     codigo: str
     nombre: str
+    ignorar: Optional[bool] = False
     votos_por_elector: Optional[int] = None
     escanos: Optional[int] = None
 
@@ -181,6 +182,7 @@ def update_dignidad(did: int, body: DignidadIn, db: Session = Depends(get_db), u
     for i, g in enumerate(body.grupos):
         obj = existing.get(g.codigo) or GrupoElectoral(dignidad_id=d.id, codigo=g.codigo, nombre=g.nombre)
         obj.nombre, obj.votos_por_elector, obj.escanos, obj.orden = g.nombre, g.votos_por_elector, g.escanos, i
+        obj.ignorar = bool(g.ignorar)
         db.add(obj)
         keep.add(g.codigo)
     for c, g in existing.items():
@@ -190,6 +192,10 @@ def update_dignidad(did: int, body: DignidadIn, db: Session = Depends(get_db), u
         d.reglas_verificadas = False  # cualquier cambio de reglas exige verificarlas de nuevo
         audit(db, "dignidad", d.id, "reglas_desverificadas", {}, u)
     audit(db, "dignidad", d.id, "actualizada", body.model_dump(), u)
+    db.flush()
+    for a in db.scalars(select(Acta).where(Acta.dignidad_id == d.id, Acta.estado != "confirmada")):
+        db.refresh(a)
+        svc.recompute(db, a)  # p. ej. al ignorar un grupo
     db.commit()
     db.refresh(d)
     return dignidad_out(d)
@@ -484,9 +490,10 @@ def get_acta(aid: int, db: Session = Depends(get_db)):
     campos = sorted(a.campos, key=lambda c: (c.pagina_id or 0, c.tipo != "total_sufragantes", gorder.get(c.grupo or "", 99),
                                              order.get(c.tipo, 9), len(c.etiqueta or ""), c.etiqueta or ""))
     dup_pages = {p.id for p in a.paginas if p.estado == "duplicada"}
+    ign = svc.ignored_groups(a)
     x["campos_detalle"] = [{**to_dict(c), "candidato": c.candidato.nombre if c.candidato else None,
                             "organizacion": c.candidato.organizacion.nombre if c.candidato and c.candidato.organizacion else None,
-                            "inactivo": c.pagina_id in dup_pages} for c in campos]
+                            "inactivo": c.pagina_id in dup_pages or c.grupo in ign} for c in campos]
     x["historial"] = [to_dict(h) for h in db.scalars(select(HistorialCampo).where(HistorialCampo.acta_id == aid).order_by(HistorialCampo.fecha.desc()))]
     x["auditoria"] = [to_dict(h) for h in db.scalars(select(Auditoria).where(Auditoria.entidad == "acta", Auditoria.entidad_id == aid).order_by(Auditoria.fecha.desc()))]
     return x

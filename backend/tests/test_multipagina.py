@@ -183,3 +183,22 @@ def test_mismos_votos_en_otra_mesa_se_marca_como_posible_duplicado(db):
         svc.update_campo(db, c, "confirmar", None, None, "t")
     with pytest.raises(svc.ReviewError, match="mismos votos"):
         svc.confirm_acta(db, a, "t", None)
+
+
+def test_grupo_p_de_cpccs_se_ignora(db):
+    nums = [num("total_sufragantes", "total_sufragantes", 300)]
+    for g in "MH":
+        nums += [num(f"{g}.blancos", "blancos", 5, g), num(f"{g}.nulos", "nulos", 6, g),
+                 num(f"{g}.cand.{g}1", "candidato", 100, g, f"{g}1")]
+    nums += [num("P.blancos", "blancos", None, "P"), num("P.cand.P1", "candidato", None, "P", "P1")]  # P vacío
+    svc.register_result(db, doc(db), result("CPCCS", "cpccs_2027_v1", numeric=nums))
+    a = db.query(Acta).one()
+    assert all(c.grupo != "P" for c in svc.active_campos(a))  # guardado pero no se pide
+    assert any(c.grupo == "P" for c in a.campos)
+    assert not any(f["rule_id"].endswith("_P") for f in a.validacion)
+    a.dignidad.reglas_verificadas = True
+    for c in svc.active_campos(a):
+        svc.update_campo(db, c, "confirmar", None, None, "t")
+    svc.confirm_acta(db, a, "t", None)
+    g = {x["codigo"]: x for x in dashboard(db, db.info["pid"])["dignidades"]}["CPCCS"]
+    assert {x["grupo"] for x in g["grupos"]} == {"M", "H"}

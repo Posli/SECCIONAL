@@ -37,7 +37,8 @@ def ensure_dignidad(db: Session, proceso_id: int, codigo: str) -> Dignidad:
     db.add(d)
     db.flush()
     for i, g in enumerate(t.groups if t else []):
-        db.add(GrupoElectoral(dignidad_id=d.id, codigo=g.code, nombre=g.name, orden=i))
+        db.add(GrupoElectoral(dignidad_id=d.id, codigo=g.code, nombre=g.name, orden=i,
+                              ignorar=(codigo == "CPCCS" and g.code == "P")))
     audit(db, "dignidad", d.id, "creada_automaticamente", {"codigo": codigo})
     return d
 
@@ -171,9 +172,15 @@ def assign_to_acta(db: Session, proceso_id: int, pag: Pagina, numeric: list[dict
 
 # ----------------------------------------------------------------------------- consolidación por acta
 
+def ignored_groups(acta: Acta) -> set:
+    return {g.codigo for g in (acta.dignidad.grupos if acta.dignidad else []) if g.ignorar}
+
+
 def active_campos(acta: Acta) -> list[Campo]:
+    """Campos que cuentan: excluye páginas duplicadas/erróneas y grupos ignorados (quedan guardados)."""
     bad = {p.id for p in acta.paginas if p.estado in ("duplicada", "error")}
-    return [c for c in acta.campos if c.pagina_id not in bad]
+    ign = ignored_groups(acta)
+    return [c for c in acta.campos if c.pagina_id not in bad and c.grupo not in ign]
 
 
 def values_of(acta: Acta, confirmed_only: bool) -> tuple[dict, dict]:
@@ -242,7 +249,10 @@ def rules_for(acta: Acta):
         return [], False
     cfg = (acta.dignidad.reglas_config or {}) if acta.dignidad else {}
     rules = []
+    ign = ignored_groups(acta)
     for r in t.rules:
+        if r.group and r.group in ign:
+            continue  # reglas de un grupo ignorado no se evalúan
         o = cfg.get(r.id, {})
         rules.append(r.model_copy(update={k: v for k, v in o.items() if k in ("enabled", "factor", "severity")}))
     return rules, bool(acta.dignidad and acta.dignidad.reglas_verificadas)

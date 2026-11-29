@@ -70,6 +70,8 @@ class GrupoElectoral(Base):
     orden: Mapped[int] = mapped_column(Integer, default=0)
     votos_por_elector: Mapped[Optional[int]] = mapped_column(Integer)
     escanos: Mapped[Optional[int]] = mapped_column(Integer)
+    # grupo que no interesa (p. ej. P en CPCCS): se guarda en el resultado, pero no se revisa, valida ni suma
+    ignorar: Mapped[Optional[bool]] = mapped_column(Boolean, default=False)
     dignidad: Mapped[Dignidad] = relationship(back_populates="grupos")
 
 

@@ -82,6 +82,12 @@ la reconoce por su título impreso y la marca como **ignorada**: no se suma ni a
 (en *Carga de actas* se indica cuántas se ignoraron). Si el título no se puede leer, el acta no se ignora:
 queda para revisión con la alerta `titulo_no_reconocido`, para que una persona decida.
 
+### Grupos que no interesan (grupo P del CPCCS)
+
+En el acta del CPCCS, el grupo **P** (pueblos y nacionalidades / exterior) viene marcado como **ignorar**:
+sus valores quedan guardados en el resultado del acta, pero no se piden en la revisión, no se validan ni se
+suman. Se reactiva desmarcando "ignorar" en *Dignidades y reglas → Grupos*.
+
 ## Carpeta de entrada (actas que llegan por un repositorio)
 
 Si las personas de cada junta suben sus actas a un repositorio git, clónelo en este PC e indique esa

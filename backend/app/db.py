@@ -36,14 +36,20 @@ def init_db() -> None:
     from . import models  # noqa: F401
 
     Base.metadata.create_all(engine)
-    _add_missing_columns()
+    added = _add_missing_columns()
+    if ("grupos", "ignorar") in added:  # primera vez: el grupo P de CPCCS se ignora por defecto
+        from sqlalchemy import text
+        with engine.begin() as conn:
+            conn.execute(text("UPDATE grupos SET ignorar = 1 WHERE codigo = 'P' AND dignidad_id IN "
+                              "(SELECT id FROM dignidades WHERE codigo = 'CPCCS')"))
 
 
-def _add_missing_columns() -> None:
+def _add_missing_columns() -> set:
     """Migración mínima: agrega columnas nuevas a una base existente (SQLite)."""
     from sqlalchemy import inspect, text
 
     insp = inspect(engine)
+    added = set()
     with engine.begin() as conn:
         for table in Base.metadata.sorted_tables:
             if not insp.has_table(table.name):
@@ -52,3 +58,5 @@ def _add_missing_columns() -> None:
             for col in table.columns:
                 if col.name not in have:
                     conn.execute(text(f'ALTER TABLE {table.name} ADD COLUMN "{col.name}" {col.type.compile(engine.dialect)}'))
+                    added.add((table.name, col.name))
+    return added
