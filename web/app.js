@@ -73,6 +73,7 @@ routes.carga = async (v) => {
     <p class="hint">Arrastre archivos PDF, JPG, JPEG o PNG (uno o muchos). Pueden contener varias actas por página o páginas de un acta en cualquier orden. Los originales se conservan sin modificar.</p>
     <div class="drop" id="drop">Suelte aquí los archivos o <label style="color:var(--blue);cursor:pointer"><u>selecciónelos</u><input type="file" id="files" multiple accept=".pdf,.jpg,.jpeg,.png" hidden></label></div>
     <div id="upmsg" class="small muted" style="margin:6px 0"></div>
+    ${state.proceso.carpeta_entrada ? `<div class="box small row" style="padding:8px 10px"><b>Carpeta de entrada:</b> <span class="mono">${esc(state.proceso.carpeta_entrada)}</span>${state.proceso.entrada_git_pull ? " · git pull automático" : ""}<span class="grow" id="inbox"></span><button id="scan">Revisar ahora</button></div>` : `<p class="small muted">Puede configurar una <a href="#/procesos">carpeta de entrada</a> (p. ej. el repositorio donde llegan las actas) para cargarlas automáticamente.</p>`}
     <h2>Cola de procesamiento</h2>
     <div class="row" style="margin-bottom:6px"><div class="grow"><div class="bar"><div id="gbar" style="width:0"></div></div></div><span id="gtxt" class="small muted"></span></div>
     <table><thead><tr><th>#</th><th>Archivo</th><th>Estado</th><th style="width:180px">Progreso</th><th class="num">Actas</th><th>Mensaje</th><th>Subido</th><th></th></tr></thead><tbody id="docs"></tbody></table>`;
@@ -103,8 +104,11 @@ routes.carga = async (v) => {
       <td>${["procesado", "error"].includes(x.estado) ? `<button class="small" data-re="${x.id}">Reprocesar</button>` : ""}</td></tr>`).join("");
     v.querySelectorAll("[data-re]").forEach((b) => (b.onclick = guard(async () => { await api(`/documentos/${b.dataset.re}/reprocesar`, { method: "POST" }); refresh(); })));
   };
+  const inboxTxt = (st) => { if (!$("#inbox")) return; $("#inbox").innerHTML = st.revisado ? ` Última revisión ${esc(st.revisado.replace("T", " ").slice(11))}: <b>${st.nuevos ?? 0}</b> nuevo(s)${st.git ? " · git " + esc(st.git) : ""}${String(st.estado).startsWith("error") ? ` <span style="color:var(--red)">${esc(st.estado)}</span>` : ""}` : " Aún no revisada"; };
+  $("#scan") && ($("#scan").onclick = guard(async () => { $("#inbox").textContent = " Revisando…"; inboxTxt(await api(`/procesos/${pid()}/entrada/revisar`, { method: "POST" })); refresh(); }));
+  if ($("#inbox")) inboxTxt(await api(`/procesos/${pid()}/entrada`));
   await refresh();
-  pollTimer = setInterval(() => refresh().catch(() => {}), 2000);
+  pollTimer = setInterval(() => { refresh().catch(() => {}); $("#inbox") && api(`/procesos/${pid()}/entrada`).then(inboxTxt).catch(() => {}); }, 3000);
 };
 
 // ------------------------------------------------------------------ revisión: lista
@@ -296,7 +300,7 @@ routes.dashboard = async (v) => {
   v.innerHTML = `<h1>Dashboard</h1><p class="hint">Solo actas confirmadas suman votos. Cada dignidad se reporta por separado: los sufragantes no se suman entre dignidades. Generado ${esc(d.generado.replace("T", " "))}.</p>` +
     (d.dignidades.map((g) => `<div class="box"><div class="row"><h2 style="margin:0">${esc(g.nombre)}</h2><span class="badge">${esc(g.tipo)}</span>${g.reglas_verificadas ? "" : '<span class="badge b-requiere_revision">reglas sin verificar</span>'}</div>
       <div class="kpis" style="margin-top:10px">
-        ${[["Actas esperadas", g.actas_esperadas || "— (cargue el padrón)"], ["Recibidas", g.actas_recibidas], ["Confirmadas", g.actas_confirmadas], ["Faltantes", g.actas_faltantes], ["Inconsistentes", g.actas_inconsistentes], ["Pendientes de revisión", g.actas_pendientes_revision], ["Avance", pct(g.avance)], ["Electores habilitados", fmt(g.electores_habilitados)], ["Sufragantes (confirmadas)", fmt(g.sufragantes)], ...(g.votos_validos !== null ? [["Votos válidos", fmt(g.votos_validos)]] : [])].map(([l, n]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${typeof n === "number" ? fmt(n) : esc(n)}</div></div>`).join("")}
+        ${[["Actas esperadas", g.actas_esperadas || "— (cargue el padrón)"], ["Recibidas", g.actas_recibidas], ["Confirmadas", g.actas_confirmadas], ["Faltantes", g.actas_faltantes], ["Inconsistentes", g.actas_inconsistentes], ["Pendientes de revisión", g.actas_pendientes_revision], ["Avance", pct(g.avance)], ["Electores habilitados", fmt(g.electores_habilitados)], ["Sufragantes (confirmadas)", fmt(g.sufragantes)], ["Participación", pct(g.participacion)], ...(g.votos_validos !== null ? [["Votos válidos", fmt(g.votos_validos)]] : [])].map(([l, n]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${typeof n === "number" ? fmt(n) : esc(n)}</div></div>`).join("")}
       </div>
       ${g.fuente_esperadas ? `<div class="small muted">Actas esperadas según ${{ proceso: "total de juntas del proceso", padron: "padrón de juntas", dignidad: "valor fijado en la dignidad" }[g.fuente_esperadas]}</div>` : '<div class="small" style="color:var(--amber)">Configure las juntas esperadas en Procesos electorales para calcular faltantes y avance.</div>'}
       ${(g.avisos || []).map((x) => `<div class="small" style="color:var(--red)">⚠ ${esc(x)}</div>`).join("")}
@@ -330,16 +334,38 @@ routes.reportes = async (v) => {
 
 // ------------------------------------------------------------------ procesos
 routes.procesos = async (v) => {
-  v.innerHTML = `<h1>Procesos electorales</h1><p class="hint">Cada proceso es independiente (catálogo, padrón, actas y resultados). Al crearlo se agregan las dignidades de las plantillas disponibles. <b>Mesas (JRV) esperadas</b> define cuántas actas se esperan de cada dignidad: <b>una por mesa</b> (cada mesa masculina y femenina es una junta receptora con su propia acta). Ejemplo: 25 recintos con 30 mesas de hombres y 30 de mujeres = 25 × 60 = <b>1500</b>. Puede cambiarlo cuando quiera y todos los indicadores se recalculan. Si carga el padrón de juntas, se usa el padrón.</p>
-    <div class="box form"><label>Nombre</label><input id="pn" value="Elecciones Seccionales y CPCCS 2027"><label>Fecha de elección</label><input id="pf" type="date"><label>Mesas (JRV) esperadas</label><input id="pj" type="number" min="0" placeholder="total de mesas: p. ej. 25 recintos × 60 mesas = 1500"><label>Descripción</label><input id="pd"><span></span><button class="primary" id="pc">Crear proceso</button></div>
-    <table><thead><tr><th>#</th><th>Nombre</th><th>Fecha</th><th>Mesas (JRV) esperadas</th><th>Estado</th><th></th></tr></thead><tbody>${state.procesos.map((p) => `<tr><td>${p.id}</td><td>${esc(p.nombre)}</td><td>${esc(p.fecha_eleccion || "")}</td><td><input type="number" min="0" style="width:90px" data-je="${p.id}" value="${p.juntas_esperadas ?? ""}"> <button class="small" data-jes="${p.id}">Guardar</button></td><td>${p.activo ? badge("confirmada").replace("Confirmada", "Activo") : ""}</td><td>${p.activo ? "" : `<button data-a="${p.id}">Activar</button>`}</td></tr>`).join("")}</tbody></table>`;
-  $("#pc").onclick = guard(async () => { await api("/procesos", { method: "POST", json: { nombre: $("#pn").value, fecha_eleccion: $("#pf").value || null, descripcion: $("#pd").value || null, juntas_esperadas: $("#pj").value ? Number($("#pj").value) : null } }); await loadProcesos(); render(); toast("Proceso creado"); });
+  const P = state.proceso;
+  v.innerHTML = `<h1>Procesos electorales</h1><p class="hint">Cada proceso es independiente (catálogo, padrón, actas y resultados).</p>
+    ${P ? `<div class="box"><h2 style="margin-top:0">Configuración del proceso activo</h2><div class="form">
+      <label>Nombre</label><input id="cn" value="${esc(P.nombre)}">
+      <label>Fecha de elección</label><input id="cf" type="date" value="${esc(P.fecha_eleccion || "")}">
+      <label>Mesas (JRV) esperadas</label><input id="cj" type="number" min="0" value="${P.juntas_esperadas ?? ""}" placeholder="total de mesas del territorio">
+      <span></span><span class="small muted">Se espera <b>un acta por mesa y por dignidad</b> (cada mesa de hombres y de mujeres es una junta receptora con su propia acta).</span>
+      <label>Electores habilitados</label><input id="ce" type="number" min="0" value="${P.electores_habilitados ?? ""}" placeholder="p. ej. 20921 (registro electoral del cantón)">
+      <label>Máx. electores por mesa</label><input id="cm" type="number" min="0" value="${P.electores_max_mesa ?? ""}" placeholder="p. ej. 400 (si no hay padrón por mesa)">
+      <span></span><div id="calc" class="small"></div>
+      <label>Carpeta de entrada</label><input id="cc" value="${esc(P.carpeta_entrada || "")}" placeholder="p. ej. C:\\Users\\yo\\actas-colimes (repositorio donde llegan las actas)">
+      <label>git pull automático</label><label class="small"><input type="checkbox" id="cg" ${P.entrada_git_pull ? "checked" : ""}> Actualizar el repositorio (git pull) antes de revisar la carpeta, cada minuto</label>
+      <span></span><button class="primary" id="cs">Guardar configuración</button></div></div>` : ""}
+    <h2>Nuevo proceso</h2><div class="box row"><input id="pn" class="grow" value="Elecciones Seccionales y CPCCS 2027"><input id="pf" type="date"><button id="pc">Crear proceso</button></div>
+    <table><thead><tr><th>#</th><th>Nombre</th><th>Fecha</th><th class="num">Mesas</th><th class="num">Electores</th><th>Estado</th><th></th></tr></thead><tbody>${state.procesos.map((p) => `<tr><td>${p.id}</td><td>${esc(p.nombre)}</td><td>${esc(p.fecha_eleccion || "")}</td><td class="num">${fmt(p.juntas_esperadas)}</td><td class="num">${fmt(p.electores_habilitados)}</td><td>${p.activo ? '<span class="badge b-confirmada">Activo</span>' : ""}</td><td>${p.activo ? "" : `<button data-a="${p.id}">Activar</button>`}</td></tr>`).join("")}</tbody></table>`;
+  const calc = () => {
+    const m = Number($("#cj")?.value || 0), e = Number($("#ce")?.value || 0), mx = Number($("#cm")?.value || 0);
+    if (!$("#calc")) return;
+    if (!m || !e) { $("#calc").textContent = ""; return; }
+    const prom = e / m; const ok = prom >= 150 && prom <= 450;
+    $("#calc").innerHTML = `${fmt(e)} electores ÷ ${fmt(m)} mesas = <b>${prom.toFixed(0)} electores por mesa</b> en promedio. ` +
+      (ok ? '<span style="color:var(--green)">Coherente.</span>' : `<span style="color:var(--red)">⚠ Poco probable (una JRV suele tener entre 150 y 450 electores): revise el número de mesas o de electores.${prom < 150 ? ` Con ${fmt(e)} electores serían unas ${Math.round(e / 350)} mesas.` : ""}</span>`) +
+      (mx && mx < prom ? ' <span style="color:var(--red)">El máximo por mesa es menor que el promedio.</span>' : "");
+  };
+  ["#cj", "#ce", "#cm"].forEach((k) => $(k) && ($(k).oninput = calc)); calc();
+  $("#cs") && ($("#cs").onclick = guard(async () => {
+    const num = (k) => ($(k).value ? Number($(k).value) : null);
+    await api(`/procesos/${P.id}`, { method: "PUT", json: { nombre: $("#cn").value, descripcion: P.descripcion, fecha_eleccion: $("#cf").value || null, juntas_esperadas: num("#cj"), electores_habilitados: num("#ce"), electores_max_mesa: num("#cm"), carpeta_entrada: $("#cc").value.trim() || null, entrada_git_pull: $("#cg").checked } });
+    await loadProcesos(); toast("Configuración guardada: los indicadores se recalculan"); render();
+  }));
+  $("#pc").onclick = guard(async () => { await api("/procesos", { method: "POST", json: { nombre: $("#pn").value, fecha_eleccion: $("#pf").value || null } }); await loadProcesos(); render(); toast("Proceso creado"); });
   v.querySelectorAll("[data-a]").forEach((b) => (b.onclick = guard(async () => { await api(`/procesos/${b.dataset.a}/activar`, { method: "POST" }); await loadProcesos(); render(); })));
-  v.querySelectorAll("[data-jes]").forEach((b) => (b.onclick = guard(async () => {
-    const p = state.procesos.find((x) => String(x.id) === b.dataset.jes); const val = $(`[data-je="${p.id}"]`).value;
-    await api(`/procesos/${p.id}`, { method: "PUT", json: { nombre: p.nombre, descripcion: p.descripcion, fecha_eleccion: p.fecha_eleccion, juntas_esperadas: val ? Number(val) : null } });
-    await loadProcesos(); toast("Total de juntas actualizado: el dashboard se ajusta a este número"); render();
-  })));
 };
 
 // ------------------------------------------------------------------ dignidades y reglas

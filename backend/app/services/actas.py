@@ -186,6 +186,15 @@ def values_of(acta: Acta, confirmed_only: bool) -> tuple[dict, dict]:
     return values, repeated
 
 
+def electores_de(db: Session, acta: Acta) -> Optional[int]:
+    """Electores de la mesa según el padrón; si no hay padrón, el máximo por mesa configurado en el proceso."""
+    if acta.junta and acta.junta.electores:
+        return acta.junta.electores
+    from ..models import Proceso
+    p = db.get(Proceso, acta.proceso_id)
+    return p.electores_max_mesa if p else None
+
+
 def digits_context(acta: Acta) -> tuple[dict, set]:
     """Probabilidades por dígito (para sugerir qué casilla está mal) y claves ya confirmadas."""
     info, conf = {}, set()
@@ -252,7 +261,7 @@ def _recompute(db: Session, acta: Acta) -> None:
     if any(len(v) > 1 for v in dup_labels.values()):
         inc.append({"code": "candidatura_en_varias_paginas", "claves": [k for k, v in dup_labels.items() if len(v) > 1]})
     rules, verified = rules_for(acta)
-    electores = acta.junta.electores if acta.junta else None
+    electores = electores_de(db, acta)
     dinfo, conf = digits_context(acta)
     acta.validacion = evaluate(rules, values, electores=electores, repeated=repeated, verified=verified,
                                digits_info=dinfo, confirmed=conf)
@@ -320,7 +329,7 @@ def confirm_acta(db: Session, acta: Acta, usuario: str, motivo: Optional[str]) -
     values, repeated = values_of(acta, confirmed_only=True)
     rules, verified = rules_for(acta)
     dinfo, conf = digits_context(acta)
-    findings = evaluate(rules, values, electores=acta.junta.electores if acta.junta else None, repeated=repeated,
+    findings = evaluate(rules, values, electores=electores_de(db, acta), repeated=repeated,
                         verified=verified, digits_info=dinfo, confirmed=conf)
     fails = [f for f in findings if f["status"] == "falla" and f["severity"] == "error"]
     if fails and not (motivo and motivo.strip()):

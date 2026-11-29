@@ -196,7 +196,8 @@ def dashboard(db: Session, proceso_id: int, dignidad_id: int | None = None, filt
             "actas_inconsistentes": est["inconsistente"], "actas_pendientes_revision": est["requiere_revision"] + est["procesada"],
             "actas_error": est["error_procesamiento"], "por_estado": dict(est),
             "avance": round(len(conf) / esperadas, 4) if esperadas else None,
-            "electores_habilitados": sum(j.electores or 0 for j in exp),
+            "electores_habilitados": (sum(j.electores or 0 for j in exp) if exp and any(j.electores for j in exp)
+                                      else (proceso.electores_habilitados if proceso else None)),
             "electores_actas_confirmadas": electores_conf,
             "sufragantes": sufr,
             "grupos": [{"grupo": g, **v, "validos": v["candidatos"] if d.tipo == "unipersonal" else None} for g, v in grupos.items()],
@@ -204,7 +205,14 @@ def dashboard(db: Session, proceso_id: int, dignidad_id: int | None = None, filt
             "resultados": resultados,
             "por_organizacion": [{"organizacion": k, "votos": v} for k, v in sorted(por_org.items(), key=lambda kv: -kv[1])],
         })
-    # matriz junta x dignidad (estado de cada acta)
+    for g in out:
+        el = g["electores_habilitados"]
+        g["participacion"] = round(g["sufragantes"] / el, 4) if el else None
+        if el and g["sufragantes"] > el:
+            g["avisos"].append(f"Los sufragantes confirmados ({g['sufragantes']:,}) superan a los electores habilitados ({el:,}): revise actas.".replace(",", "."))
+        if g["actas_confirmadas"]:
+            g["sufragantes_promedio_mesa"] = round(g["sufragantes"] / g["actas_confirmadas"], 1)
+        # matriz junta x dignidad (estado de cada acta)
     matriz: dict[tuple, dict] = {}
     for a in db.scalars(select(Acta).where(Acta.proceso_id == proceso_id)):
         k = (a.provincia or "?", a.canton or "?", a.parroquia or "?", a.zona or "", a.junta_numero or "?", a.genero or "?")

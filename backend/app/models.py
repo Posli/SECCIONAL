@@ -27,6 +27,12 @@ class Proceso(Base):
     fecha_eleccion: Mapped[Optional[str]] = mapped_column(String(20))
     # total de juntas (JRV) que se esperan; define cuántas actas se esperan por dignidad
     juntas_esperadas: Mapped[Optional[int]] = mapped_column(Integer)
+    # electores habilitados del territorio (p. ej. registro electoral del cantón) y máximo por mesa
+    electores_habilitados: Mapped[Optional[int]] = mapped_column(Integer)
+    electores_max_mesa: Mapped[Optional[int]] = mapped_column(Integer)
+    # carpeta de entrada vigilada (p. ej. un repositorio git donde llegan las actas)
+    carpeta_entrada: Mapped[Optional[str]] = mapped_column(String(1000))
+    entrada_git_pull: Mapped[Optional[bool]] = mapped_column(Boolean, default=False)
     activo: Mapped[bool] = mapped_column(Boolean, default=False)
     creado: Mapped[datetime] = mapped_column(DateTime, default=now)
     dignidades: Mapped[list["Dignidad"]] = relationship(back_populates="proceso", cascade="all, delete-orphan")

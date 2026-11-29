@@ -63,7 +63,16 @@ def _loop() -> None:
         d.estado = "pendiente"
     db.commit()
     db.close()
+    from . import inbox
+
+    last_scan = 0.0
     while not _stop.is_set():
+        if time.time() - last_scan > inbox.INTERVALO_S:
+            last_scan = time.time()
+            try:
+                inbox.scan_all()  # carpeta de entrada (git pull + archivos nuevos)
+            except Exception:  # noqa: BLE001
+                log.exception("carpeta de entrada")
         db = SessionLocal()
         doc = db.scalar(select(Documento).where(Documento.estado == "pendiente").order_by(Documento.id))
         db.close()

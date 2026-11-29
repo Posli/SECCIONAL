@@ -65,6 +65,10 @@ class ProcesoIn(BaseModel):
     descripcion: Optional[str] = None
     fecha_eleccion: Optional[str] = None
     juntas_esperadas: Optional[int] = None
+    electores_habilitados: Optional[int] = None
+    electores_max_mesa: Optional[int] = None
+    carpeta_entrada: Optional[str] = None
+    entrada_git_pull: Optional[bool] = False
 
 
 @app.get("/api/procesos")
@@ -87,12 +91,29 @@ def create_proceso(body: ProcesoIn, db: Session = Depends(get_db), u: str = Depe
 
 
 @app.put("/api/procesos/{pid}")
-def update_proceso(pid: int, body: ProcesoIn, db: Session = Depends(get_db)):
+def update_proceso(pid: int, body: ProcesoIn, db: Session = Depends(get_db), u: str = Depends(user)):
     p = get_or_404(db, Proceso, pid)
+    if body.carpeta_entrada and not Path(body.carpeta_entrada).is_dir():
+        raise HTTPException(400, f"La carpeta no existe: {body.carpeta_entrada}")
     for k, v in body.model_dump().items():
         setattr(p, k, v)
+    for a in db.scalars(select(Acta).where(Acta.proceso_id == pid, Acta.estado != "confirmada")):
+        svc.recompute(db, a)  # el máximo de electores por mesa afecta la validación
+    audit(db, "proceso", pid, "actualizado", body.model_dump(), u)
     db.commit()
     return to_dict(p)
+
+
+@app.get("/api/procesos/{pid}/entrada")
+def inbox_status(pid: int):
+    from .services import inbox
+    return inbox.status(pid)
+
+
+@app.post("/api/procesos/{pid}/entrada/revisar")
+def inbox_scan(pid: int):
+    from .services import inbox
+    return inbox.scan_now(pid)
 
 
 @app.post("/api/procesos/{pid}/activar")

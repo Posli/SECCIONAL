@@ -57,6 +57,24 @@ CPCCS;M;M1;APELLIDOS NOMBRES;;;;;;
 `etiqueta` es el identificador de la fila impreso en el acta (A, B… / M1, H1, P1…). El ámbito territorial
 evita confundir la lista A de un cantón con la de otro. No hay límite de candidatos, listas ni grupos.
 
+## Electores y coherencia de cifras
+
+En *Procesos electorales* indique también los **electores habilitados** del territorio (p. ej. Colimes:
+20 921) y, si no tiene padrón por mesa, el **máximo de electores por mesa** (p. ej. 400). El sistema:
+- muestra el promedio de electores por mesa y avisa si el número de mesas no es coherente
+  (una JRV suele tener entre 150 y 450 electores: 20 921 electores ≈ 60 mesas);
+- marca toda acta cuyo total de sufragantes supere el máximo por mesa (o los electores del padrón);
+- calcula la participación y avisa si los sufragantes confirmados superan a los electores habilitados.
+
+## Carpeta de entrada (actas que llegan por un repositorio)
+
+Si las personas de cada junta suben sus actas a un repositorio git, clónelo en este PC e indique esa
+carpeta en *Procesos electorales → Carpeta de entrada* con **git pull automático**. Cada minuto el sistema
+actualiza el repositorio y pone en cola solo los archivos nuevos (PDF/JPG/PNG, en cualquier subcarpeta).
+Un archivo se identifica por su contenido: renombrarlo o subirlo dos veces no lo duplica. La carpeta de
+entrada nunca se modifica. *Carga de actas → Revisar ahora* fuerza la revisión inmediata.
+Requiere Git instalado y con acceso al repositorio ya configurado en el PC (no se guardan contraseñas).
+
 ## Compartir el avance con compañeros (fuera de la provincia)
 
 **Reportes → Exportar avance para compartir** genera un único archivo `avance_AAAAMMDD_HHMM.html`:
