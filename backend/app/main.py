@@ -104,6 +104,37 @@ def update_proceso(pid: int, body: ProcesoIn, db: Session = Depends(get_db), u: 
     return to_dict(p)
 
 
+class BorrarProcesoIn(BaseModel):
+    confirmacion: str
+    releer: bool = True
+
+
+@app.post("/api/procesos/{pid}/vaciar")
+def vaciar_proceso(pid: int, body: BorrarProcesoIn, db: Session = Depends(get_db), u: str = Depends(user)):
+    from .services import procesos
+    p = get_or_404(db, Proceso, pid)
+    try:
+        r = procesos.vaciar(db, p, body.confirmacion, body.releer, u)
+    except procesos.ProcesoError as e:
+        db.rollback()
+        raise HTTPException(409, str(e))
+    db.commit()
+    return r
+
+
+@app.post("/api/procesos/{pid}/eliminar")
+def eliminar_proceso(pid: int, body: BorrarProcesoIn, db: Session = Depends(get_db), u: str = Depends(user)):
+    from .services import procesos
+    p = get_or_404(db, Proceso, pid)
+    try:
+        r = procesos.eliminar(db, p, body.confirmacion, u)
+    except procesos.ProcesoError as e:
+        db.rollback()
+        raise HTTPException(409, str(e))
+    db.commit()
+    return r
+
+
 @app.get("/api/procesos/{pid}/entrada")
 def inbox_status(pid: int):
     from .services import inbox

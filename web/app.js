@@ -407,9 +407,36 @@ routes.procesos = async (v) => {
       <span></span><div id="calc" class="small"></div>
       <label>Carpeta de entrada</label><input id="cc" value="${esc(P.carpeta_entrada || "")}" placeholder="p. ej. C:\\Users\\yo\\actas-colimes (repositorio donde llegan las actas)">
       <label>git pull automático</label><label class="small"><input type="checkbox" id="cg" ${P.entrada_git_pull ? "checked" : ""}> Actualizar el repositorio (git pull) antes de revisar la carpeta, cada minuto</label>
-      <span></span><button class="primary" id="cs">Guardar configuración</button></div></div>` : ""}
+      <span></span><button class="primary" id="cs">Guardar configuración</button></div></div>
+    <div class="box" style="border-color:#fecaca"><h2 style="margin-top:0;color:var(--red)">Empezar de nuevo</h2>
+      <p class="small">Si las actas cargadas se leyeron mal, puede quitarlas y volver a cargarlas. Se <b>conserva</b> la configuración: dignidades, candidatos, padrón de juntas, totales y carpeta de entrada.
+      Se pide escribir el nombre del proceso para confirmar. Le recomendamos hacer antes un respaldo (Sistema).</p>
+      <div class="row" style="flex-wrap:wrap;gap:8px">
+        <button id="vr">Volver a leer todas las actas subidas</button>
+        <button id="vb">Borrar las actas subidas (para subirlas otra vez)</button>
+        <button id="pe" style="color:var(--red)">Eliminar este proceso completo</button></div>
+      <p class="small muted" style="margin-bottom:0">«Volver a leer» borra todas las lecturas y revisiones (también las confirmadas) y lee de nuevo los mismos archivos. «Borrar» quita también los archivos; si usa carpeta de entrada, sus archivos se vuelven a cargar solos en el siguiente minuto.</p></div>` : ""}
     <h2>Nuevo proceso</h2><div class="box row"><input id="pn" class="grow" value="Elecciones Seccionales y CPCCS 2027"><input id="pf" type="date"><button id="pc">Crear proceso</button></div>
     <table><thead><tr><th>#</th><th>Nombre</th><th>Fecha</th><th class="num">Mesas</th><th class="num">Electores</th><th>Estado</th><th></th></tr></thead><tbody>${state.procesos.map((p) => `<tr><td>${p.id}</td><td>${esc(p.nombre)}</td><td>${esc(p.fecha_eleccion || "")}</td><td class="num">${fmt(p.juntas_esperadas)}</td><td class="num">${fmt(p.electores_habilitados)}</td><td>${p.activo ? '<span class="badge b-confirmada">Activo</span>' : ""}</td><td>${p.activo ? "" : `<button data-a="${p.id}">Activar</button>`}</td></tr>`).join("")}</tbody></table>`;
+  const peligro = (texto, fn) => guard(async () => {
+    const c = prompt(texto + `\n\nEsta acción no se puede deshacer. Escriba el nombre del proceso para confirmar:\n${P.nombre}`);
+    if (c === null) return;
+    await fn(c);
+  });
+  if (P) {
+    $("#vr").onclick = peligro("Se borrarán TODAS las lecturas y revisiones de las actas (incluso las confirmadas) y se volverán a leer los archivos ya subidos.", async (c) => {
+      const r = await api(`/procesos/${P.id}/vaciar`, { method: "POST", json: { confirmacion: c, releer: true } });
+      toast(`${r.actas_borradas} actas quitadas; ${r.documentos} archivos se vuelven a leer (vea Carga de actas).`); location.hash = "#/carga";
+    });
+    $("#vb").onclick = peligro("Se borrarán TODAS las actas y los archivos subidos de este proceso (la configuración se conserva).", async (c) => {
+      const r = await api(`/procesos/${P.id}/vaciar`, { method: "POST", json: { confirmacion: c, releer: false } });
+      toast(`${r.actas_borradas} actas y ${r.documentos} archivos borrados. Ya puede volver a subirlos.`); await loadProcesos(); render();
+    });
+    $("#pe").onclick = peligro("Se eliminará el proceso COMPLETO: configuración, candidatos, padrón, actas y archivos subidos.", async (c) => {
+      await api(`/procesos/${P.id}/eliminar`, { method: "POST", json: { confirmacion: c } });
+      toast("Proceso eliminado"); await loadProcesos(); render();
+    });
+  }
   const calc = () => {
     const m = Number($("#cj")?.value || 0), e = Number($("#ce")?.value || 0), mx = Number($("#cm")?.value || 0);
     if (!$("#calc")) return;

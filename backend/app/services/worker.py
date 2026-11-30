@@ -26,6 +26,8 @@ def _process(doc_id: int) -> None:
     db = SessionLocal()
     try:
         doc = db.get(Documento, doc_id)
+        if doc is None:
+            return  # el documento se borró (proceso vaciado o eliminado)
         doc.estado, doc.progreso, doc.mensaje = "procesando", 0.0, None
         db.commit()
         out = settings.processed_dir / f"doc{doc.id:06d}"
@@ -55,8 +57,9 @@ def _process(doc_id: int) -> None:
         log.exception("error procesando documento %s", doc_id)
         db.rollback()
         doc = db.get(Documento, doc_id)
-        doc.estado, doc.mensaje = "error", f"{type(e).__name__}: {e}"
-        db.commit()
+        if doc is not None:
+            doc.estado, doc.mensaje = "error", f"{type(e).__name__}: {e}"
+            db.commit()
     finally:
         db.close()
 

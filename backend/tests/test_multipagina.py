@@ -350,3 +350,28 @@ def test_filas_manuales_asignar_agregar_descartar(db):
     assert "UNICO.cand.CARLA" not in svc.values_of(acta, confirmed_only=False)[0]
     opts = {o["etiqueta"] for o in svc.candidate_options(db, acta)}
     assert {"BETO"} <= opts
+
+
+def test_vaciar_y_eliminar_proceso(db):
+    from app.models import Candidato, Campo, Junta, Pagina
+    from app.services import procesos
+    pid = db.info["pid"]
+    _alcalde_mal_leida(db)
+    p = db.get(Proceso, pid)
+    p.nombre = "Colimes 2027"
+    acta = db.query(Acta).one()
+    db.add(Candidato(proceso_id=pid, dignidad_id=acta.dignidad_id, etiqueta="ANA", nombre="ANA"))
+    db.flush()
+    with pytest.raises(procesos.ProcesoError):  # hay que escribir el nombre
+        procesos.vaciar(db, p, "otro", True, "t")
+    r = procesos.vaciar(db, p, "colimes 2027", True, "t")  # volver a leer: quedan los documentos, pendientes
+    assert r["actas_borradas"] == 1
+    assert db.query(Acta).count() == 0 and db.query(Campo).count() == 0 and db.query(Pagina).count() == 0
+    assert [d.estado for d in db.query(Documento).filter_by(proceso_id=pid)] == ["pendiente"]
+    assert db.query(Candidato).filter_by(proceso_id=pid).count() == 1 and db.query(Junta).filter_by(proceso_id=pid).count() == 1
+    procesos.vaciar(db, p, "Colimes 2027", False, "t")  # borrar: también los documentos
+    assert db.query(Documento).filter_by(proceso_id=pid).count() == 0
+    _alcalde_mal_leida(db)
+    procesos.eliminar(db, p, "Colimes 2027", "t")
+    db.flush()
+    assert db.get(Proceso, pid) is None and db.query(Acta).count() == 0 and db.query(Candidato).count() == 0
