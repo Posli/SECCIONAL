@@ -15,7 +15,7 @@ from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, 
 from fastapi.responses import FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-from sqlalchemy import func, or_, select
+from sqlalchemy import Integer, cast, func, or_, select
 from sqlalchemy.orm import Session
 
 from ocr.loader import SUPPORTED, file_sha256
@@ -46,6 +46,7 @@ def _relink_all() -> None:
     from .db import SessionLocal
     db = SessionLocal()
     try:
+        svc.normalize_junta_numbers(db)
         n = sum(svc.relink_acta(db, a) for a in db.scalars(select(Acta)))
         db.commit()
         if n:
@@ -380,9 +381,39 @@ def list_juntas(pid: int, q: str = "", limit: int = 200, offset: int = 0, db: Se
         stmt = stmt.where(or_(Junta.provincia.like(like), Junta.canton.like(like), Junta.parroquia.like(like),
                               Junta.zona.like(like), Junta.numero.like(like)))
     total = db.scalar(select(func.count()).select_from(stmt.subquery()))
-    rows = db.scalars(stmt.order_by(Junta.provincia, Junta.canton, Junta.parroquia, Junta.zona, Junta.numero).limit(limit).offset(offset))
+    rows = db.scalars(stmt.order_by(Junta.provincia, Junta.canton, Junta.parroquia, Junta.zona, Junta.genero,
+                                    cast(Junta.numero, Integer)).limit(limit).offset(offset))
     return {"total": total, "items": [to_dict(j) for j in rows],
             "electores": db.scalar(select(func.sum(Junta.electores)).where(Junta.proceso_id == pid)) or 0}
+
+
+class GenerarPadronIn(BaseModel):
+    provincia: str = "GUAYAS"
+    canton: str = "COLIMES"
+    parroquia: str
+    zona: str = ""
+    femeninas: int = 0
+    masculinas: int = 0
+    dignidades: list[str] = ["ALCALDE", "CONCEJALES"]
+
+
+@app.post("/api/procesos/{pid}/juntas/generar")
+def generate_juntas(pid: int, body: GenerarPadronIn, db: Session = Depends(get_db), u: str = Depends(user)):
+    """Juntas esperadas de una parroquia/zona sin tener el padrón detallado: N femeninas y M masculinas."""
+    if not body.parroquia.strip() or (body.femeninas or 0) + (body.masculinas or 0) <= 0:
+        raise HTTPException(400, "Indique la parroquia y cuántas juntas femeninas y masculinas tiene.")
+    res = data_io.generar_padron(db, pid, body.provincia, body.canton, body.parroquia, body.zona or body.parroquia,
+                                 body.femeninas, body.masculinas, body.dignidades)
+    db.flush()
+    for a in db.scalars(select(Acta).where(Acta.proceso_id == pid, Acta.junta_id.is_(None))):
+        j = svc.find_junta(db, pid, {"provincia": a.provincia, "canton": a.canton, "parroquia": a.parroquia, "zona": a.zona,
+                                     "junta": a.junta_numero, "genero": a.genero})
+        if j:
+            a.junta_id = j.id
+        svc.recompute(db, a)
+    audit(db, "padron", None, "generado", body.model_dump(), u)
+    db.commit()
+    return res
 
 
 @app.post("/api/procesos/{pid}/juntas/importar")
@@ -525,8 +556,8 @@ def list_actas(pid: int, estado: Optional[str] = None, dignidad: Optional[str] =
         like = f"%{q.upper()}%"
         stmt = stmt.where(or_(Acta.provincia.like(like), Acta.canton.like(like), Acta.parroquia.like(like),
                               Acta.junta_numero.like(like), Acta.codigo_acta.like(like)))
-    rows = db.scalars(stmt.order_by(Acta.parroquia, Acta.zona, Acta.junta_numero, Acta.genero, Acta.dignidad_codigo, Acta.id)
-                      .limit(limit)).all()
+    rows = db.scalars(stmt.order_by(Acta.parroquia, Acta.zona, cast(Acta.junta_numero, Integer), Acta.genero,
+                                    Acta.dignidad_codigo, Acta.id).limit(limit)).all()
     cnt = dict(db.execute(select(Acta.estado, func.count()).where(Acta.proceso_id == pid).group_by(Acta.estado)).all())
     dup = db.scalar(select(func.count(Pagina.id)).join(Documento).where(Documento.proceso_id == pid, Pagina.estado == "duplicada"))
     cnt["duplicada"] = dup or 0

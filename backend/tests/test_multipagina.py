@@ -251,7 +251,7 @@ def test_identificacion_por_junta_y_genero(db):
     actas = db.query(Acta).order_by(Acta.id).all()
     assert len(actas) == 3
     assert {c.clave for c in actas[0].campos} >= {"UNICO.cand.ANA", "UNICO.cand.LUIS"}
-    assert [(x.junta_numero, x.genero) for x in actas] == [("001", "M"), ("001", "M"), ("001", "F")]
+    assert [(x.junta_numero, x.genero) for x in actas] == [("1", "M"), ("1", "M"), ("1", "F")]
 
 
 def test_misma_junta_en_distintas_zonas_son_actas_distintas(db):
@@ -481,7 +481,7 @@ def test_pagina_duplicada_de_acta_confirmada_se_puede_corregir(db, tmp_path):
     pag = svc.register_result(db, doc(db), r)
     assert pag.estado == "duplicada" and a21.estado == "requiere_revision"  # reabierta: hay números distintos
     nueva = svc.update_pagina_ident(db, pag, {"junta": "22"}, "t")
-    assert nueva.id != a21.id and nueva.junta_numero == "022"
+    assert nueva.id != a21.id and nueva.junta_numero == "22"
     vals, _ = svc.values_of(nueva, confirmed_only=False)
     assert vals["UNICO.cand.ANA"] == 40 and vals["total_sufragantes"] == 47
     db.refresh(a21)
@@ -514,9 +514,65 @@ def test_reporte_actas_con_suma_que_no_cuadra(db):
         num("total_sufragantes", "total_sufragantes", 9), num("UNICO.blancos", "blancos", None, "UNICO"),
         num("UNICO.nulos", "nulos", 1, "UNICO"), num("UNICO.cand.ANA", "candidato", 8, "UNICO", "ANA")]))
     r = {x["junta"]: x for x in inconsistencias_suma(db, db.info["pid"])}
-    assert set(r) == {"031", "032", "033", "035"}
-    assert r["035"]["tipo"] == "incompleta" and "blancos" in r["035"]["detalle"]
-    assert r["031"]["tipo"] == "escrita" and r["031"]["diferencia"] == -3 and "suman 47" in r["031"]["observacion"]
-    assert r["032"]["tipo"] == "pendiente" and r["032"]["detalle"] == "faltan 3"
-    assert r["033"]["tipo"] == "lectura" and "20 → 10" in r["033"]["correcciones"]
+    assert set(r) == {"31", "32", "33", "35"}
+    assert r["35"]["tipo"] == "incompleta" and "blancos" in r["35"]["detalle"]
+    assert r["31"]["tipo"] == "escrita" and r["31"]["diferencia"] == -3 and "suman 47" in r["31"]["observacion"]
+    assert r["32"]["tipo"] == "pendiente" and r["32"]["detalle"] == "faltan 3"
+    assert r["33"]["tipo"] == "lectura" and "20 → 10" in r["33"]["correcciones"]
     assert report_xlsx(db, db.info["pid"], "suma")[:2] == b"PK"
+
+
+def test_numero_de_junta_entero_y_faltantes_por_lugar(db):
+    """'0001', '001', '01' y '1' son la misma junta (se guarda '1'). Por parroquia/zona/género se listan las
+    juntas que faltan: con padrón generado (N femeninas, M masculinas) o, sin padrón, por huecos en la numeración."""
+    from app.services.common import junta_num
+    from app.services.data_io import dashboard, generar_padron
+    assert {junta_num(x) for x in ("0001", "001", "01", "1", "JUNTA N° 0001")} == {"1"}
+    def alc(par, junta, gen):
+        nums = [num("total_sufragantes", "total_sufragantes", 4), num("UNICO.blancos", "blancos", 1, "UNICO"),
+                num("UNICO.nulos", "nulos", 1, "UNICO"), num("UNICO.cand.ANA", "candidato", 2, "UNICO", "ANA")]
+        r = result("ALCALDE", "alcalde_2027_v1", junta=junta, page=1, total=1, numeric=nums)
+        r["ident"] = {"provincia": {"value": "GUAYAS"}, "canton": {"value": "COLIMES"}, "parroquia": {"value": par}, "zona": {"value": par}}
+        r["genero"], r["acta_code"] = gen, None
+        svc.register_result(db, doc(db), r)
+    alc("SAN JACINTO", "0001", "F"); alc("SAN JACINTO", "02", "F"); alc("SAN JACINTO", "4", "F")
+    alc("SAN JACINTO", "001", "F")  # la misma junta 1 otra vez: duplicada, no otra acta
+    alc("COLIMES", "0001", "M")
+    assert db.query(Acta).filter_by(parroquia="SAN JACINTO").count() == 3
+    lug = {(x["parroquia"], x["genero"]): x for x in dashboard(db, db.info["pid"])["lugares"]}
+    sj = lug[("SAN JACINTO", "F")]
+    assert sj["fuente"] == "numeracion" and sj["dignidades"]["ALCALDE"]["recibidas"] == ["1", "2", "4"]
+    assert sj["dignidades"]["ALCALDE"]["faltan"] == ["3"]
+    generar_padron(db, db.info["pid"], "GUAYAS", "COLIMES", "SAN JACINTO", "SAN JACINTO", 5, 0, ["ALCALDE"])
+    lug = {(x["parroquia"], x["genero"]): x for x in dashboard(db, db.info["pid"])["lugares"]}
+    sj = lug[("SAN JACINTO", "F")]
+    assert sj["fuente"] == "padron" and sj["esperadas"] == 5 and sj["dignidades"]["ALCALDE"]["faltan"] == ["3", "5"]
+    assert lug[("COLIMES", "M")]["dignidades"]["ALCALDE"]["faltan"] == []
+
+
+def test_migracion_numeros_de_junta_con_ceros(db):
+    svc.register_result(db, doc(db), result("ALCALDE", "alcalde_2027_v1", junta="9", page=1, total=1,
+                                            numeric=[num("total_sufragantes", "total_sufragantes", 3)]))
+    a = db.query(Acta).one()
+    a.junta_numero, a.clave = "009", a.clave.replace("|9|", "|009|")   # como quedaba en bases anteriores
+    db.flush()
+    assert svc.normalize_junta_numbers(db) >= 1
+    assert a.junta_numero == "9" and "|9|" in a.clave
+    svc.register_result(db, doc(db), result("ALCALDE", "alcalde_2027_v1", junta="0009", page=1, total=1,
+                                            numeric=[num("total_sufragantes", "total_sufragantes", 3)]))
+    assert db.query(Acta).count() == 1  # la nueva lectura cae en la misma acta
+
+
+def test_padron_parcial_no_reemplaza_total_del_proceso(db):
+    """Padrón cargado solo para una parroquia (7 juntas) y el proceso espera 51: se usa 51 y se avisa."""
+    from app.services.data_io import dashboard, generar_padron
+    pid = db.info["pid"]
+    db.get(Proceso, pid).juntas_esperadas = 51
+    svc.ensure_dignidad(db, pid, "ALCALDE")
+    db.query(__import__("app.models", fromlist=["Junta"]).Junta).filter_by(proceso_id=pid).delete()
+    generar_padron(db, pid, "GUAYAS", "COLIMES", "SAN JACINTO", "SAN JACINTO", 4, 3, ["ALCALDE"])
+    alc = next(x for x in dashboard(db, pid)["dignidades"] if x["codigo"] == "ALCALDE")
+    assert alc["actas_esperadas"] == 51 and alc["fuente_esperadas"] == "proceso"
+    assert any("faltan parroquias" in a for a in alc["avisos"])
+    alc = next(x for x in dashboard(db, pid, filtros={"parroquia": "SAN JACINTO"})["dignidades"] if x["codigo"] == "ALCALDE")
+    assert alc["actas_esperadas"] == 7

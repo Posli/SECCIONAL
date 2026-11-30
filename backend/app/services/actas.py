@@ -856,3 +856,40 @@ def discard_row(db: Session, campo: Campo, motivo: Optional[str], usuario: str, 
                           valor_nuevo=campo.valor_confirmado, accion=accion, motivo=motivo, usuario=usuario))
     db.flush()
     recompute(db, acta)
+
+
+
+def normalize_junta_numbers(db: Session) -> int:
+    """Bases creadas antes: el número de junta se guardaba con ceros ("001"); ahora es el entero ("1").
+    Ajusta actas, páginas y padrón (idempotente)."""
+    changed = 0
+    for j in db.scalars(select(Junta)):
+        n = junta_num(j.numero)
+        if n and n != j.numero:
+            clash = db.scalar(select(Junta.id).where(Junta.proceso_id == j.proceso_id, Junta.provincia == j.provincia,
+                                                     Junta.canton == j.canton, Junta.parroquia == j.parroquia,
+                                                     Junta.zona == j.zona, Junta.numero == n, Junta.genero == j.genero))
+            if clash is None:
+                j.numero = n
+                changed += 1
+    for a in db.scalars(select(Acta)):
+        n = junta_num(a.junta_numero)
+        parts = a.clave.split("|")
+        new_clave = a.clave
+        if len(parts) > 2 and parts[1] != "SIN_IDENTIFICAR" and junta_num(parts[1]):
+            parts[1] = junta_num(parts[1])
+            new_clave = "|".join(parts)
+        if (n and n != a.junta_numero) or new_clave != a.clave:
+            if new_clave != a.clave and db.scalar(select(Acta.id).where(Acta.proceso_id == a.proceso_id, Acta.clave == new_clave)):
+                continue  # no debería pasar (antes también se unificaban los ceros); se deja como estaba
+            a.junta_numero, a.clave = n or a.junta_numero, new_clave
+            changed += 1
+    for p in db.scalars(select(Pagina)):
+        ident = dict(p.ident or {})
+        n = junta_num(ident.get("junta"))
+        if n and n != ident.get("junta"):
+            ident["junta"] = n
+            p.ident = ident
+            changed += 1
+    db.flush()
+    return changed

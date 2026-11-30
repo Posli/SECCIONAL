@@ -427,10 +427,26 @@ routes.dashboard = async (v) => {
       <div class="grid2"><div><h2>Resultados por candidato</h2>${g.resultados.length ? bars(g.resultados, (r) => `${r.grupo !== "UNICO" ? r.grupo + " · " : ""}${r.etiqueta.length > 6 && r.nombre ? "" : r.etiqueta + " "}${r.nombre || ""}`, (r) => r.votos) : '<p class="muted">Sin actas confirmadas.</p>'}</div>
       <div><h2>Blancos y nulos${g.tipo === "pluripersonal" ? " por grupo" : ""}</h2><table><thead><tr><th>Grupo</th><th class="num">Votos candidatos</th><th class="num">Blancos</th><th class="num">Nulos</th></tr></thead><tbody>${g.grupos.map((x) => `<tr><td>${esc(x.grupo)}</td><td class="num">${fmt(x.candidatos)}</td><td class="num">${fmt(x.blancos)}</td><td class="num">${fmt(x.nulos)}</td></tr>`).join("") || '<tr><td colspan="4" class="muted">—</td></tr>'}</tbody></table>
       ${g.por_organizacion.length ? `<h2>Resultados por organización / lista</h2>${bars(g.por_organizacion, (r) => r.organizacion, (r) => r.votos)}` : ""}</div></div>
-      ${segTable(g, "parroquia", "Por parroquia")}${segTable(g, "genero", "Por mesas de mujeres y de hombres")}</div>`).join("") || "<p class='muted'>Sin dignidades.</p>") + juntaMatrix(d);
+      ${segTable(g, "parroquia", "Por parroquia")}${segTable(g, "genero", "Por mesas de mujeres y de hombres")}</div>`).join("") || "<p class='muted'>Sin dignidades.</p>") + lugaresTable(d) + juntaMatrix(d);
   v.querySelectorAll("[data-acta]").forEach((x) => (x.onclick = () => (location.hash = `#/revision/${x.dataset.acta}`)));
   seg.bind();
 };
+
+function lugaresTable(d) {
+  const L = d.lugares || [];
+  if (!L.length) return "";
+  const digs = d.dignidades.map((g) => g.codigo);
+  const sinPadron = L.some((x) => x.fuente === "numeracion");
+  return `<div class="box"><h2 style="margin-top:0">Juntas por parroquia y zona: cuáles faltan</h2>
+    ${sinPadron ? `<p class="small" style="color:var(--amber)">Donde dice «según numeración» no hay padrón: solo se detectan huecos (si llegaron la 1, 2 y 4, falta la 3); las juntas posteriores a la última recibida no se pueden saber. Cargue cuántas juntas tiene cada parroquia en <a href="#/padron">Padrón de juntas</a> para saberlo exactamente.</p>` : ""}
+    <div style="overflow-x:auto"><table class="small"><thead><tr><th>Parroquia</th><th>Zona</th><th>Mesas</th><th class="num">Esperadas</th>
+      ${digs.map((c) => `<th>${esc(c)}: recibidas · confirmadas</th><th>${esc(c)}: faltan</th>`).join("")}</tr></thead><tbody>
+    ${L.map((x) => `<tr><td>${esc(x.parroquia)}</td><td>${esc(x.zona && x.zona !== x.parroquia ? x.zona : "")}</td><td>${{ F: "Mujeres (F)", M: "Hombres (M)" }[x.genero] || esc(x.genero)}</td>
+      <td class="num">${x.esperadas ?? '<span class="muted">según numeración</span>'}</td>
+      ${digs.map((c) => { const k = x.dignidades[c] || { recibidas: [], confirmadas: 0, faltan: [] };
+        return `<td>${k.recibidas.length} · ${k.confirmadas}<div class="muted">${esc(k.recibidas.join(", "))}</div></td><td>${k.faltan.length ? `<b style="color:var(--red)">${esc(k.faltan.join(", "))}</b>` : '<span style="color:var(--green)">ninguna</span>'}</td>`; }).join("")}</tr>`).join("")}
+    </tbody></table></div></div>`;
+}
 
 function segTable(g, tipo, titulo) {
   const rows = (g.segmentos || []).filter((x) => x.tipo === tipo);
@@ -465,6 +481,7 @@ routes.reportes = async (v) => {
       : '<p class="muted">Ninguna: todas las actas identificadas cuadran.</p>'}
     <div style="margin-top:8px"><a href="/api/procesos/${pid()}/reportes/suma"><button>Descargar en Excel</button></a></div></div>`;
   v.innerHTML = `<h1>Reportes</h1><p class="hint">Exportación a Excel (.xlsx). Los resultados solo incluyen actas confirmadas.</p>
+    <div class="box small" style="padding:8px 10px">Proceso: <b>${esc(state.proceso?.nombre || "")}</b> — los reportes son de este proceso. Para otro, cámbielo en «Proceso electoral» (arriba a la izquierda).</div>
     <div class="box" style="max-width:760px"><h2 style="margin-top:0">Compartir el avance con compañeros</h2>
       <p class="small">Genera <b>un solo archivo</b> (HTML) con el avance por dignidad, los resultados y la tabla de actas por junta. Es de solo lectura, incluye únicamente actas confirmadas y se abre en cualquier celular o computadora sin instalar nada.
       Súbalo a Google Drive / OneDrive o envíelo por WhatsApp o correo. Para actualizar, vuelva a exportarlo (el nombre lleva la fecha y hora del corte).</p>
@@ -595,6 +612,13 @@ routes.padron = async (v) => {
   v.innerHTML = `<h1>Padrón de juntas</h1><p class="hint">Permite calcular actas esperadas, faltantes y avance real, y validar sufragantes contra electores habilitados.</p>
     <div class="box"><b>Importar CSV o Excel</b> <span class="small muted">— columnas: provincia, canton, circunscripcion, parroquia, zona, junta, genero (F/M), electores, dignidades (p. ej. <span class="mono">ALCALDE;CPCCS</span>)</span>
     <div class="row" style="margin-top:6px"><input type="file" id="pi" accept=".csv,.xlsx"><span id="pim" class="small"></span><span class="grow"></span><button class="danger" id="pv">Vaciar padrón</button></div></div>
+    <div class="box"><b>Juntas esperadas por parroquia</b> <span class="small muted">— si no tiene el padrón detallado: indique cuántas juntas de mujeres y de hombres tiene cada parroquia (o zona) y se crean numeradas desde 1. Así el sistema sabe exactamente cuáles faltan.</span>
+      <div class="row" style="margin-top:6px;flex-wrap:wrap;gap:6px">
+        <input id="gp" placeholder="Parroquia (p. ej. SAN JACINTO)" style="width:220px"><input id="gz" placeholder="Zona (opcional; igual a la parroquia)" style="width:220px">
+        <label class="small">Mujeres (F) <input id="gf" type="number" min="0" style="width:70px"></label><label class="small">Hombres (M) <input id="gm" type="number" min="0" style="width:70px"></label>
+        <label class="small"><input type="checkbox" id="gda" checked> Alcalde</label><label class="small"><input type="checkbox" id="gdc" checked> Concejales</label>
+        <button class="primary" id="gb">Crear juntas</button><span id="gmsg" class="small"></span></div>
+      <div class="small muted" style="margin-top:4px">Escriba la parroquia y la zona tal como salen en el encabezado del acta (PARROQUIA: … / ZONA: …).</div></div>
     <div class="row" style="margin-bottom:6px"><input id="pq" placeholder="Buscar" class="grow"><span id="pt" class="small muted"></span></div>
     <table><thead><tr><th>Provincia</th><th>Cantón</th><th>Circunscripción</th><th>Parroquia</th><th>Zona</th><th>Junta</th><th>Género</th><th class="num">Electores</th><th>Dignidades</th></tr></thead><tbody id="ptb"></tbody></table>`;
   const draw = async () => {
@@ -603,6 +627,12 @@ routes.padron = async (v) => {
     $("#ptb").innerHTML = d.items.map((j) => `<tr><td>${esc(j.provincia)}</td><td>${esc(j.canton)}</td><td>${esc(j.circunscripcion || "")}</td><td>${esc(j.parroquia)}</td><td>${esc(j.zona)}</td><td>${esc(j.numero)}</td><td>${esc(j.genero)}</td><td class="num">${fmt(j.electores)}</td><td class="small">${esc((j.dignidades_esperadas || []).join(", "))}</td></tr>`).join("");
   };
   $("#pi").onchange = guard(async (e) => { const fd = new FormData(); fd.append("archivo", e.target.files[0]); const r = await api(`/procesos/${pid()}/juntas/importar`, { method: "POST", body: fd }); $("#pim").textContent = `${r.creadas} creadas, ${r.actualizadas} actualizadas, ${r.errores.length} filas con error`; draw(); });
+  $("#gb").onclick = guard(async () => {
+    const dig = [$("#gda").checked && "ALCALDE", $("#gdc").checked && "CONCEJALES"].filter(Boolean);
+    const par = $("#gp").value.trim().toUpperCase();
+    const r = await api(`/procesos/${pid()}/juntas/generar`, { method: "POST", json: { parroquia: par, zona: $("#gz").value.trim().toUpperCase() || par, femeninas: Number($("#gf").value || 0), masculinas: Number($("#gm").value || 0), dignidades: dig } });
+    $("#gmsg").textContent = `${r.creadas} juntas creadas${r.actualizadas ? `, ${r.actualizadas} ya existían` : ""}.`; draw();
+  });
   $("#pv").onclick = guard(async () => { if (!confirm("¿Eliminar todas las juntas del padrón de este proceso?")) return; await api(`/procesos/${pid()}/juntas`, { method: "DELETE" }); draw(); });
   let t; $("#pq").oninput = () => { clearTimeout(t); t = setTimeout(guard(draw), 300); };
   await draw();

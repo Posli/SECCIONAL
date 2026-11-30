@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 from ..config import settings
 from ..models import Acta, Candidato, Dignidad, HistorialCampo, Junta, Organizacion, Pagina, Proceso
 from .actas import active_campos, values_of
-from .common import compact, genero_code, junta_num, norm
+from .common import compact, genero_code, junta_num, junta_sort, norm
 
 
 # ----------------------------------------------------------------------------- lectura de tablas
@@ -207,7 +207,7 @@ def dashboard(db: Session, proceso_id: int, dignidad_id: int | None = None, filt
             esperadas, fuente = None, None  # los totales configurados son de todo el territorio, no de esta parte
         elif d.actas_esperadas:
             esperadas, fuente = d.actas_esperadas, "dignidad"
-        elif exp:
+        elif exp and (filtrado or not (proceso and proceso.juntas_esperadas) or len(exp) >= proceso.juntas_esperadas):
             esperadas, fuente = len(exp), "padron"
         elif proceso and proceso.juntas_esperadas:
             esperadas, fuente = proceso.juntas_esperadas, "proceso"
@@ -215,6 +215,9 @@ def dashboard(db: Session, proceso_id: int, dignidad_id: int | None = None, filt
             esperadas, fuente = None, None
         recibidas_n = len(recibidas_juntas) if fuente == "padron" else len([a for a in actas if "SIN_IDENTIFICAR" not in a.clave])
         avisos = []
+        if exp and fuente == "proceso":
+            avisos.append(f"El padrón tiene {len(exp)} juntas para esta dignidad y el proceso espera {esperadas}: "
+                          "faltan parroquias por cargar en Padrón de juntas (se usa el total del proceso).")
         if esperadas and recibidas_n > esperadas:
             avisos.append(f"Se recibieron {recibidas_n} actas pero se esperan {esperadas}: revise duplicados o el total configurado.")
         sin_ident = len([a for a in actas if "SIN_IDENTIFICAR" in a.clave])
@@ -263,8 +266,54 @@ def dashboard(db: Session, proceso_id: int, dignidad_id: int | None = None, filt
         k = (j.provincia, j.canton, j.parroquia, j.zona, j.numero, j.genero)
         matriz.setdefault(k, {})
     filas = [{"provincia": k[0], "canton": k[1], "parroquia": k[2], "zona": k[3], "junta": k[4], "genero": k[5], "actas": v}
-             for k, v in sorted(matriz.items())]
-    return {"dignidades": out, "juntas": filas, "filtros": {k: v for k, v in filtros.items() if v}, "generado": datetime.now().isoformat(timespec="seconds")}
+             for k, v in sorted(matriz.items(), key=lambda kv: (kv[0][:4], junta_sort(kv[0][4]), kv[0][5]))]
+    return {"dignidades": out, "juntas": filas, "lugares": por_lugar(db, proceso_id, juntas, filtros, [g["codigo"] for g in out]),
+            "filtros": {k: v for k, v in filtros.items() if v}, "generado": datetime.now().isoformat(timespec="seconds")}
+
+
+def por_lugar(db: Session, proceso_id: int, juntas: list, filtros: dict, digs: list[str]) -> list[dict]:
+    """Por parroquia + zona + género: qué juntas llegaron y cuáles FALTAN por dignidad.
+    Con padrón cargado se compara con él; sin padrón se deducen huecos en la numeración (si llegaron la 1, 2 y 4,
+    falta la 3; las posteriores a la última recibida no se pueden saber)."""
+    lug: dict[tuple, dict] = {}
+    for a in db.scalars(select(Acta).where(Acta.proceso_id == proceso_id)):
+        if "SIN_IDENTIFICAR" in a.clave or not a.junta_numero:
+            continue
+        if any(filtros.get(f) and compact(getattr(a, f)) != compact(filtros[f]) for f in ("provincia", "canton", "parroquia", "zona", "genero")):
+            continue
+        x = lug.setdefault((a.parroquia or "?", a.zona or "", a.genero or "?"), {"padron": set(), "rec": defaultdict(dict)})
+        x["rec"][a.dignidad_codigo][a.junta_numero] = a.estado
+    for j in juntas:
+        x = lug.setdefault((j.parroquia, j.zona or "", j.genero), {"padron": set(), "rec": defaultdict(dict)})
+        x["padron"].add((j.numero, tuple(j.dignidades_esperadas or [])))
+    out = []
+    for (par, zon, gen), x in sorted(lug.items()):
+        con_padron = bool(x["padron"])
+        todos = {n for d in x["rec"].values() for n in d}
+        maxn = max([int(n) for n in todos if n.isdigit()] + [0])
+        fila = {"parroquia": par, "zona": zon, "genero": gen, "fuente": "padron" if con_padron else "numeracion",
+                "esperadas": len({n for n, _ in x["padron"]}) if con_padron else None, "dignidades": {}}
+        for d in digs:
+            rec = x["rec"].get(d, {})
+            if con_padron:
+                esperadas = {n for n, ds in x["padron"] if not ds or d in ds}
+            else:
+                esperadas = {str(i) for i in range(1, maxn + 1)}
+            falt = sorted(esperadas - set(rec), key=junta_sort)
+            fila["dignidades"][d] = {"recibidas": sorted(rec, key=junta_sort),
+                                     "confirmadas": sum(1 for e in rec.values() if e == "confirmada"),
+                                     "faltan": falt}
+        out.append(fila)
+    return out
+
+
+def generar_padron(db: Session, proceso_id: int, provincia: str, canton: str, parroquia: str, zona: str,
+                   femeninas: int, masculinas: int, dignidades: list[str]) -> dict:
+    """Crea las juntas esperadas de una parroquia/zona numeradas 1..N por género (si ya existen, se conservan)."""
+    rows = [{"provincia": provincia, "canton": canton, "parroquia": parroquia, "zona": zona, "junta": str(i), "genero": g,
+             "dignidades": ",".join(dignidades)}
+            for g, n in (("F", femeninas), ("M", masculinas)) for i in range(1, (n or 0) + 1)]
+    return import_juntas(db, proceso_id, rows)
 
 
 def faltantes(db: Session, proceso_id: int) -> list[dict]:
@@ -591,6 +640,21 @@ def avance_html(db: Session, proceso_id: int) -> str:
         suma_html = ("<section><h2>Actas cuya suma no cuadra</h2><p class=\"m\">Votos de candidaturas + blancos + nulos frente al total de "
                      "sufragantes, acta por acta (incluye actas aún no confirmadas).</p>" + "".join(partes) + "</section>")
 
+    lug_html = ""
+    if d.get("lugares"):
+        dg = [g["codigo"] for g in d["dignidades"]]
+        lug_html = ("<section><h2>Juntas por parroquia y zona: cuáles faltan</h2>"
+                    + ("<p class=\"m\">«según numeración»: sin padrón, solo se detectan huecos en la numeración.</p>"
+                       if any(x["fuente"] == "numeracion" for x in d["lugares"]) else "")
+                    + "<div class=\"sc\"><table><tr><th>Parroquia</th><th>Zona</th><th>Mesas</th><th>Esperadas</th>"
+                    + "".join(f"<th>{e(c)} recibidas</th><th>{e(c)} faltan</th>" for c in dg) + "</tr>"
+                    + "".join(f'<tr><td>{e(x["parroquia"])}</td><td>{e(x["zona"] if x["zona"] != x["parroquia"] else "")}</td>'
+                              f'<td>{ {"F": "Mujeres", "M": "Hombres"}.get(x["genero"], e(x["genero"])) }</td>'
+                              f'<td>{x["esperadas"] if x["esperadas"] is not None else "según numeración"}</td>'
+                              + "".join(f'<td>{len(x["dignidades"][c]["recibidas"])}</td>'
+                                        f'<td style="white-space:normal">{e(", ".join(x["dignidades"][c]["faltan"])) or "ninguna"}</td>' for c in dg)
+                              + "</tr>" for x in d["lugares"]) + "</table></div></section>")
+
     return f"""<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Avance — {e(proc.nombre if proc else '')}</title>{icon_tag}<style>
 body{{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#fff;color:#0f172a;font-size:14px}}
@@ -607,6 +671,6 @@ th,td{{border-bottom:1px solid #e2e8f0;padding:5px 6px;text-align:left;white-spa
 </style></head><body><main>
 <div style="display:flex;gap:12px;align-items:center">{logo_tag}<h1>{e(proc.nombre if proc else 'Proceso electoral')}</h1></div>
 <p class="m">Corte: <b>{e(d['generado'].replace('T', ' '))}</b> · Los resultados incluyen solo actas revisadas y confirmadas. Documento de solo lectura.</p>
-{''.join(secciones)}{suma_html}{tabla}
+{''.join(secciones)}{suma_html}{lug_html}{tabla}
 <footer>Generado por el sistema local de actas. Las cifras pueden cambiar a medida que se confirman nuevas actas.</footer>
 </main></body></html>"""

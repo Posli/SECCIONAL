@@ -40,7 +40,13 @@ def junta_num(v: Optional[str]) -> Optional[str]:
     if not v:
         return None
     m = re.search(r"\d+", str(v))
-    return str(int(m.group(0))).zfill(3) if m else None  # "0001", "001" y "1" -> "001"
+    return str(int(m.group(0))) if m else None  # "0001", "001", "01" y "1" -> "1" (el número entero)
+
+
+def junta_sort(v: Optional[str]) -> tuple:
+    """Orden numérico de juntas (2 antes que 10)."""
+    m = re.search(r"\d+", str(v or ""))
+    return (0, int(m.group(0))) if m else (1, str(v or ""))
 
 
 def genero_code(v: Optional[str]) -> Optional[str]:
