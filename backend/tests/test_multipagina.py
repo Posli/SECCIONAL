@@ -510,8 +510,12 @@ def test_reporte_actas_con_suma_que_no_cuadra(db):
     alc("32", 40, 30, 5)                                                   # pendiente
     confirmar(alc("33", 30, 18, 20), corr={"UNICO.cand.BETO": 10})        # leído 20, era 10
     confirmar(alc("34", 22, 10, 10))                                       # cuadra: no aparece
+    svc.register_result(db, doc(db), result("ALCALDE", "alcalde_2027_v1", junta="35", page=1, total=1, numeric=[
+        num("total_sufragantes", "total_sufragantes", 9), num("UNICO.blancos", "blancos", None, "UNICO"),
+        num("UNICO.nulos", "nulos", 1, "UNICO"), num("UNICO.cand.ANA", "candidato", 8, "UNICO", "ANA")]))
     r = {x["junta"]: x for x in inconsistencias_suma(db, db.info["pid"])}
-    assert set(r) == {"031", "032", "033"}
+    assert set(r) == {"031", "032", "033", "035"}
+    assert r["035"]["tipo"] == "incompleta" and "blancos" in r["035"]["detalle"]
     assert r["031"]["tipo"] == "escrita" and r["031"]["diferencia"] == -3 and "suman 47" in r["031"]["observacion"]
     assert r["032"]["tipo"] == "pendiente" and r["032"]["detalle"] == "faltan 3"
     assert r["033"]["tipo"] == "lectura" and "20 → 10" in r["033"]["correcciones"]

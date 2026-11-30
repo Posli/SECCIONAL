@@ -284,16 +284,21 @@ SUMA_TIPOS = {
     "escrita": "Confirmada: la suma NO cuadra en el acta (se confirmó tal como está escrita)",
     "pendiente": "Por revisar: la suma no cuadra",
     "lectura": "Cuadra: solo la lectura automática estaba mal (corregida en revisión)",
+    "incompleta": "No se puede verificar: hay casillas vacías o valores distintos entre páginas",
+    "sin_identificar": "Sin identificar: no se leyó la junta o el género (no se sabe a qué mesa corresponde)",
 }
 
 
 def _sum_check(rules, values: dict) -> Optional[dict]:
     from ocr.validation import evaluate
     for f in evaluate([r for r in rules if r.type == "sum_equals"], values):
+        d = f.get("detail") or {}
         if f["status"] in ("ok", "falla"):
-            d = f.get("detail") or {}
             return {"ok": f["status"] == "ok", "regla": f["description"], "suma": d.get("suma"),
                     "objetivo": d.get("objetivo"), "diferencia": d.get("diferencia")}
+        if f["status"] == "no_evaluable":
+            return {"ok": None, "regla": f["description"], "vacios": d.get("vacios") or [],
+                    "objetivo": values.get(f.get("target") or "total_sufragantes")}
     return None
 
 
@@ -305,8 +310,6 @@ def inconsistencias_suma(db: Session, proceso_id: int) -> list[dict]:
     actas = db.scalars(select(Acta).where(Acta.proceso_id == proceso_id).order_by(
         Acta.dignidad_codigo, Acta.parroquia, Acta.zona, Acta.junta_numero, Acta.genero)).all()
     for a in actas:
-        if "SIN_IDENTIFICAR" in a.clave:
-            continue
         rules, _ = rules_for(a)
         if not rules:
             continue
@@ -319,19 +322,29 @@ def inconsistencias_suma(db: Session, proceso_id: int) -> list[dict]:
         first = _sum_check(rules, leido)
         cambios = [f"{c.nombre_impreso or c.clave}: {c.valor_reconocido if c.valor_reconocido is not None else '—'} → {c.valor_confirmado}"
                    for c in active_campos(a) if c.estado_revision == "corregido"]
-        if now and not now["ok"]:
+        if "SIN_IDENTIFICAR" in a.clave:
+            tipo = "sin_identificar"
+        elif now and now["ok"] is None:
+            tipo = "incompleta"
+        elif now and now["ok"] is False:
             tipo = "escrita" if conf else "pendiente"
         elif conf and first and not first["ok"] and cambios:
             tipo = "lectura"
         else:
             continue
-        chk = now if tipo != "lectura" else first
+        chk = (now if tipo != "lectura" else first) or {}
         dif = chk.get("diferencia")
+        nombres = {c.clave: (c.nombre_impreso or c.clave) for c in active_campos(a)}
+        detalle = (f"sobran {dif}" if dif and dif > 0 else f"faltan {-dif}" if dif else "")
+        if tipo == "incompleta":
+            detalle = "vacío: " + ", ".join(nombres.get(k, k).replace("UNICO.", "") for k in chk.get("vacios", []))
+        elif tipo == "sin_identificar":
+            detalle = (detalle + " · " if detalle else "") + "corrija junta/género en Revisión"
         out.append({"acta_id": a.id, "tipo": tipo, "tipo_texto": SUMA_TIPOS[tipo], "dignidad": a.dignidad_codigo,
                     "parroquia": a.parroquia, "zona": a.zona, "junta": a.junta_numero, "genero": a.genero,
                     "codigo": a.codigo_acta, "estado": a.estado, "total_sufragantes": chk.get("objetivo"),
                     "suma_votos": chk.get("suma"), "diferencia": dif,
-                    "detalle": (f"sobran {dif}" if dif and dif > 0 else f"faltan {-dif}" if dif else ""),
+                    "detalle": detalle,
                     "observacion": a.observacion, "confirmada_por": a.confirmada_por,
                     "confirmada_en": a.confirmada_en.isoformat(timespec="minutes") if a.confirmada_en else None,
                     "correcciones": "; ".join(cambios)})
