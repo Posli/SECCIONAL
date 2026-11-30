@@ -8,7 +8,7 @@ import zipfile
 from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
-from typing import Iterable
+from typing import Iterable, Optional
 
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill
@@ -278,6 +278,66 @@ def faltantes(db: Session, proceso_id: int) -> list[dict]:
     return rows
 
 
+# ----------------------------------------------------------------------------- actas cuya suma no cuadra
+
+SUMA_TIPOS = {
+    "escrita": "Confirmada: la suma NO cuadra en el acta (se confirmó tal como está escrita)",
+    "pendiente": "Por revisar: la suma no cuadra",
+    "lectura": "Cuadra: solo la lectura automática estaba mal (corregida en revisión)",
+}
+
+
+def _sum_check(rules, values: dict) -> Optional[dict]:
+    from ocr.validation import evaluate
+    for f in evaluate([r for r in rules if r.type == "sum_equals"], values):
+        if f["status"] in ("ok", "falla"):
+            d = f.get("detail") or {}
+            return {"ok": f["status"] == "ok", "regla": f["description"], "suma": d.get("suma"),
+                    "objetivo": d.get("objetivo"), "diferencia": d.get("diferencia")}
+    return None
+
+
+def inconsistencias_suma(db: Session, proceso_id: int) -> list[dict]:
+    """Actas identificadas (junta y género leídos) cuya suma de votos no coincide con el total de sufragantes:
+    tal como quedaron confirmadas, las pendientes, y las que solo fallaban por un error de lectura corregido."""
+    from .actas import rules_for
+    out = []
+    actas = db.scalars(select(Acta).where(Acta.proceso_id == proceso_id).order_by(
+        Acta.dignidad_codigo, Acta.parroquia, Acta.zona, Acta.junta_numero, Acta.genero)).all()
+    for a in actas:
+        if "SIN_IDENTIFICAR" in a.clave:
+            continue
+        rules, _ = rules_for(a)
+        if not rules:
+            continue
+        conf = a.estado == "confirmada"
+        vals, _ = values_of(a, confirmed_only=conf)
+        now = _sum_check(rules, vals)
+        leido = {}
+        for c in active_campos(a):
+            leido.setdefault(c.clave, c.valor_reconocido)
+        first = _sum_check(rules, leido)
+        cambios = [f"{c.nombre_impreso or c.clave}: {c.valor_reconocido if c.valor_reconocido is not None else '—'} → {c.valor_confirmado}"
+                   for c in active_campos(a) if c.estado_revision == "corregido"]
+        if now and not now["ok"]:
+            tipo = "escrita" if conf else "pendiente"
+        elif conf and first and not first["ok"] and cambios:
+            tipo = "lectura"
+        else:
+            continue
+        chk = now if tipo != "lectura" else first
+        dif = chk.get("diferencia")
+        out.append({"acta_id": a.id, "tipo": tipo, "tipo_texto": SUMA_TIPOS[tipo], "dignidad": a.dignidad_codigo,
+                    "parroquia": a.parroquia, "zona": a.zona, "junta": a.junta_numero, "genero": a.genero,
+                    "codigo": a.codigo_acta, "estado": a.estado, "total_sufragantes": chk.get("objetivo"),
+                    "suma_votos": chk.get("suma"), "diferencia": dif,
+                    "detalle": (f"sobran {dif}" if dif and dif > 0 else f"faltan {-dif}" if dif else ""),
+                    "observacion": a.observacion, "confirmada_por": a.confirmada_por,
+                    "confirmada_en": a.confirmada_en.isoformat(timespec="minutes") if a.confirmada_en else None,
+                    "correcciones": "; ".join(cambios)})
+    return out
+
+
 # ----------------------------------------------------------------------------- Excel
 
 def _sheet(wb: Workbook, title: str, header: list[str], rows: Iterable[list]) -> None:
@@ -334,6 +394,13 @@ def report_xlsx(db: Session, proceso_id: int, tipo: str) -> bytes:
                          "; ".join(fails), "; ".join(i["code"] for i in a.incidencias or [])])
         _sheet(wb, "Actas inconsistentes", ["Acta", "Dignidad", "Provincia", "Cantón", "Parroquia", "Junta", "Género", "Estado",
                                             "Reglas fallidas", "Incidencias"], rows)
+    if tipo in ("consolidado", "suma"):
+        _sheet(wb, "Suma no cuadra", ["Acta", "Situación", "Dignidad", "Parroquia", "Zona", "Junta", "Género", "Código",
+                                      "Estado", "Total sufragantes", "Suma de votos", "Diferencia", "Detalle", "Observación",
+                                      "Confirmada por", "Confirmada en", "Casillas corregidas en revisión"],
+               [[r["acta_id"], r["tipo_texto"], r["dignidad"], r["parroquia"], r["zona"], r["junta"], r["genero"], r["codigo"],
+                 r["estado"], r["total_sufragantes"], r["suma_votos"], r["diferencia"], r["detalle"], r["observacion"],
+                 r["confirmada_por"], r["confirmada_en"], r["correcciones"]] for r in inconsistencias_suma(db, proceso_id)])
     if tipo in ("consolidado", "historial"):
         rows = []
         for h in db.scalars(select(HistorialCampo).order_by(HistorialCampo.fecha)):

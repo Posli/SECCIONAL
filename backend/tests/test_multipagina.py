@@ -486,3 +486,33 @@ def test_pagina_duplicada_de_acta_confirmada_se_puede_corregir(db, tmp_path):
     assert vals["UNICO.cand.ANA"] == 40 and vals["total_sufragantes"] == 47
     db.refresh(a21)
     assert not any(i["code"] == "pagina_duplicada_con_diferencias" for i in a21.incidencias)
+
+
+def test_reporte_actas_con_suma_que_no_cuadra(db):
+    """Reporte de sumas: acta confirmada tal como está escrita (no cuadra), acta pendiente que no cuadra, y acta
+    que solo fallaba por la lectura (corregida); la que cuadra desde el inicio no aparece."""
+    from app.services.data_io import inconsistencias_suma, report_xlsx
+    def alc(junta, total, a, b):
+        svc.register_result(db, doc(db), result("ALCALDE", "alcalde_2027_v1", junta=junta, page=1, total=1, numeric=[
+            num("total_sufragantes", "total_sufragantes", total), num("UNICO.blancos", "blancos", 1, "UNICO"),
+            num("UNICO.nulos", "nulos", 1, "UNICO"), num("UNICO.cand.ANA", "candidato", a, "UNICO", "ANA"),
+            num("UNICO.cand.BETO", "candidato", b, "UNICO", "BETO")]))
+        return db.query(Acta).filter_by(junta_numero=svc.junta_num(junta)).one()
+    def confirmar(acta, motivo=None, corr=None):
+        acta.dignidad.reglas_verificadas = True
+        for c in svc.active_campos(acta):
+            if corr and c.clave in corr:
+                svc.update_campo(db, c, "corregir", corr[c.clave], "lectura", "t")
+            else:
+                svc.update_campo(db, c, "confirmar", None, None, "t")
+        svc.confirm_acta(db, acta, "t", motivo)
+    confirmar(alc("31", 50, 20, 25), "el acta dice 50 pero suman 47")   # escrita así
+    alc("32", 40, 30, 5)                                                   # pendiente
+    confirmar(alc("33", 30, 18, 20), corr={"UNICO.cand.BETO": 10})        # leído 20, era 10
+    confirmar(alc("34", 22, 10, 10))                                       # cuadra: no aparece
+    r = {x["junta"]: x for x in inconsistencias_suma(db, db.info["pid"])}
+    assert set(r) == {"031", "032", "033"}
+    assert r["031"]["tipo"] == "escrita" and r["031"]["diferencia"] == -3 and "suman 47" in r["031"]["observacion"]
+    assert r["032"]["tipo"] == "pendiente" and r["032"]["detalle"] == "faltan 3"
+    assert r["033"]["tipo"] == "lectura" and "20 → 10" in r["033"]["correcciones"]
+    assert report_xlsx(db, db.info["pid"], "suma")[:2] == b"PK"
