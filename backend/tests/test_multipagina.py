@@ -252,3 +252,25 @@ def test_identificacion_por_junta_y_genero(db):
     assert len(actas) == 3
     assert {c.clave for c in actas[0].campos} >= {"UNICO.cand.ANA", "UNICO.cand.LUIS"}
     assert [(x.junta_numero, x.genero) for x in actas] == [("001", "M"), ("001", "M"), ("001", "F")]
+
+
+def test_misma_junta_en_distintas_zonas_son_actas_distintas(db):
+    """Ciudad grande: la 'junta 1 masculina' existe en cada zona; no se deben mezclar."""
+    def r(zona, codigo, nums, parr="TARQUI"):
+        x = result("ALCALDE", "alcalde_2027_real_v1", junta="0001", numeric=nums)
+        x["ident"]["parroquia"] = {"value": parr}
+        x["ident"]["zona"] = {"value": zona}
+        x["genero"] = "M"
+        x["acta_code"] = codigo
+        return x
+    a = [num("total_sufragantes", "total_sufragantes", 10), num("UNICO.blancos", "blancos", 1, "UNICO"),
+         num("UNICO.nulos", "nulos", 1, "UNICO"), num("UNICO.cand.ANA", "candidato", 8, "UNICO", "ANA")]
+    b = [num("UNICO.cand.LUIS", "candidato", 0, "UNICO", "LUIS")]
+    svc.register_result(db, doc(db), r("ZONA 1", "110001", a))
+    svc.register_result(db, doc(db), r("ZONA 2", "220001", a))        # misma junta, otra zona
+    svc.register_result(db, doc(db), r("Z0NA 1", "10001", b))         # pág. 2 de la zona 1: OCR y código cortados
+    svc.register_result(db, doc(db), r("ZONA 3", "330001", a))        # otra zona, mismos últimos 4 dígitos
+    actas = db.query(Acta).order_by(Acta.id).all()
+    assert len(actas) == 3
+    assert {c.clave for c in actas[0].campos} >= {"UNICO.cand.ANA", "UNICO.cand.LUIS"}
+    assert [x.zona for x in actas] == ["ZONA 1", "ZONA 2", "ZONA 3"]

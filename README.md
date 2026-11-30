@@ -112,9 +112,11 @@ y se ignoran, y la dignidad no aparece en el dashboard. Para reactivarla: `"acti
 
 ### Identificación de cada acta
 
-Cada acta se identifica por **dignidad + número de junta + género** (masculino/femenino), lo más confiable
-del encabezado. La parroquia solo separa juntas con el mismo número en parroquias claramente distintas, y el
-código de acta (ACTA N°) une las páginas del mismo acta aunque el OCR lea la parroquia con errores.
+Cada acta se identifica por **dignidad + número de junta + género** (masculino/femenino) **+ parroquia +
+zona**: en ciudades grandes la "junta 1 masculina" existe en cada zona/recinto. Se toleran errores de lectura
+en parroquia y zona (si no se leyó, no separa), pero los números deben coincidir ("ZONA 1" ≠ "ZONA 2").
+El código de acta (ACTA N°) idéntico une páginas del mismo acta; un código parcial (escaneo cortado) solo
+une si el lugar coincide, y dos códigos completos distintos nunca se juntan.
 
 ## Actas de otras dignidades (prefectura, vocales, representantes…)
 

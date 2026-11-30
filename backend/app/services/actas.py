@@ -9,6 +9,7 @@ Reglas de integridad:
 """
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from typing import Optional
 
@@ -79,27 +80,47 @@ def match_candidato(db: Session, acta: Acta, grupo: Optional[str], etiqueta: Opt
 # ----------------------------------------------------------------------------- registro
 
 def _acta_key(dig: str, ident: dict) -> Optional[str]:
-    """Clave del acta: dignidad + número de junta + género (lo más confiable del encabezado), más la
-    parroquia para distinguir juntas con el mismo número en parroquias distintas."""
+    """Clave del acta: dignidad + número de junta + género, más parroquia y zona (en ciudades grandes la
+    "junta 1 masculina" existe en cada zona/recinto)."""
     if not ident.get("junta") or not ident.get("genero"):
         return None
-    return "|".join([dig, ident["junta"], ident["genero"], compact(ident.get("parroquia"))])
+    return "|".join([dig, ident["junta"], ident["genero"], compact(ident.get("parroquia")), compact(ident.get("zona"))])
+
+
+def same_place(a: Optional[str], b: Optional[str], min_sim: float = 0.75) -> bool:
+    """¿Mismo lugar (parroquia o zona) tolerando errores de OCR? Si alguno no se leyó, no se descarta.
+    Los números deben coincidir exactamente: "ZONA 1" y "ZONA 2" son lugares distintos."""
+    if not a or not b:
+        return True
+    # solo números sueltos: en "Z0NA 1" el 0 es una O mal leída, no parte del número de zona
+    da, db_ = re.findall(r"(?<![A-Za-z])\d+(?![A-Za-z])", a), re.findall(r"(?<![A-Za-z])\d+(?![A-Za-z])", b)
+    if da and db_ and [int(x) for x in da] != [int(x) for x in db_]:
+        return False
+    return similar(a, b) >= min_sim
 
 
 def _find_acta(db: Session, proceso_id: int, dig: str, ident: dict, codigo: Optional[str]) -> Optional[Acta]:
-    """Busca el acta de la misma dignidad, junta y género. La parroquia solo se usa para separar juntas
-    con igual número en parroquias claramente distintas (tolera errores de lectura del OCR)."""
+    """Busca el acta de la misma dignidad, junta y género en la misma parroquia y zona.
+
+    - Código de acta idéntico: es la misma acta.
+    - Código parcial (escaneo cortado, p. ej. "8682" de "38682"): misma acta solo si el lugar coincide.
+    - Sin código: junta + género + parroquia + zona (tolerando errores de lectura)."""
     if not ident.get("junta") or not ident.get("genero"):
         return None
     cands = db.scalars(select(Acta).where(Acta.proceso_id == proceso_id, Acta.dignidad_codigo == dig,
                                           Acta.junta_numero == ident["junta"], Acta.genero == ident["genero"])).all()
-    for a in cands:
-        if codigo and a.codigo_acta and (codigo.endswith(a.codigo_acta[-4:]) or a.codigo_acta.endswith(codigo[-4:])):
-            return a  # mismo código de acta
-    for a in cands:
-        if not ident.get("parroquia") or not a.parroquia or similar(ident["parroquia"], a.parroquia) >= 0.7:
-            return a
-    return None
+    place_ok = [a for a in cands if same_place(ident.get("parroquia"), a.parroquia) and same_place(ident.get("zona"), a.zona)]
+    if codigo:
+        for a in cands:
+            if a.codigo_acta and a.codigo_acta == codigo:
+                return a
+        for a in place_ok:
+            if a.codigo_acta and min(len(codigo), len(a.codigo_acta)) >= 4 and (
+                    a.codigo_acta.endswith(codigo) or codigo.endswith(a.codigo_acta)):
+                return a
+        # códigos completos distintos y legibles: son actas distintas aunque coincidan junta y lugar
+        place_ok = [a for a in place_ok if not (a.codigo_acta and len(a.codigo_acta) >= 5 and len(codigo) >= 5)]
+    return place_ok[0] if place_ok else None
 
 
 def _canonical_keys(db: Session, acta: Acta) -> set:
