@@ -156,16 +156,76 @@ def _canonical_keys(db: Session, acta: Acta) -> set:
     return {r for r in rows if r}
 
 
+def _label_score(label: str, target: str) -> float:
+    """Parecido entre una etiqueta leída y una conocida (ambas compactas): tolera letras mal leídas,
+    un carácter pegado ("IWASHINGTONMENDOZA") y nombres cortados ("WASHINGTONMENDOZ", "WASHINGTON")."""
+    if not label or not target:
+        return 0.0
+    if label == target:
+        return 1.0
+    sc = similar(label, target)
+    short, long_ = sorted((label, target), key=len)
+    if len(short) >= 6 and short in long_:
+        sc = max(sc, 0.9 if len(short) >= 0.5 * len(long_) else 0.86)
+    return sc
+
+
+def _list_number(text: Optional[str]) -> Optional[str]:
+    m = re.match(r"\s*(\d{1,3})\b", text or "")
+    return str(int(m.group(1))) if m else None
+
+
+def _cand_list_number(c: Candidato) -> Optional[str]:
+    m = re.search(r"lista\s*(\d{1,3})", c.nombre or "", re.I)
+    if m:
+        return str(int(m.group(1)))
+    if c.organizacion and c.organizacion.lista and str(c.organizacion.lista).strip().isdigit():
+        return str(int(c.organizacion.lista))
+    return None
+
+
+def _scope_candidates(db: Session, acta: Acta, grupo: Optional[str]) -> list[Candidato]:
+    if not acta.dignidad_id:
+        return []
+    allc = db.scalars(select(Candidato).where(Candidato.dignidad_id == acta.dignidad_id,
+                                              Candidato.grupo_codigo == (grupo or "UNICO"))).all()
+    return [c for c in allc if all(not getattr(c, f) or compact(getattr(c, f)) == compact(getattr(acta, f))
+                                   for f in ("provincia", "canton", "circunscripcion", "parroquia"))]
+
+
+def resolve_candidate(db: Session, acta: Acta, grupo: Optional[str], label: Optional[str],
+                      printed: Optional[str] = None) -> Optional[Candidato]:
+    """Candidato del catálogo al que corresponde una fila: por su etiqueta, por el nombre impreso (aunque el
+    OCR lo haya leído con errores) o por el número de lista. Solo si la coincidencia es clara y única."""
+    cands = _scope_candidates(db, acta, grupo)
+    if not cands or not (label or printed):
+        return None
+    lab = compact(label or "").upper()
+    pr = compact(re.sub(r"^\s*\d+\s*[·.\-]?", "", printed or "")).upper()
+    lnum = _list_number(printed) or (lab if lab.isdigit() else None)
+    scored = []
+    for c in cands:
+        names = {c.etiqueta.upper(), compact(re.sub(r"\(.*?\)", "", c.nombre or "")).upper()}
+        sc = max([_label_score(lab, n) for n in names] + [_label_score(pr, n) for n in names if pr])
+        if lnum and _cand_list_number(c) == lnum and (lab.isdigit() or sc >= 0.6):
+            sc = max(sc, 0.95)
+        scored.append((sc, c))
+    scored.sort(key=lambda t: -t[0])
+    best_sc, best = scored[0]
+    second = scored[1][0] if len(scored) > 1 else 0.0
+    return best if best_sc >= 0.85 and best_sc - second >= 0.05 else None
+
+
 def _canonical_label(label: str, existing: set) -> str:
     """Si el nombre leído es casi igual (OCR) a uno ya registrado, usa el registrado."""
-    if label in existing or len(label) < 8:
+    if label in existing or len(label) < 6:
         return label
-    best, score = None, 0.0
-    for e in existing:
-        sc = similar(label, e)
-        if sc > score:
-            best, score = e, sc
-    return best if best is not None and score >= 0.88 else label
+    scored = sorted(((_label_score(label, e), len(e), e) for e in existing), reverse=True)
+    if not scored or scored[0][0] < 0.86:
+        return label
+    # debe ser claramente uno solo ("GUERRERO" sirve para DIANA y para VICENTE GUERRERO: no se une)
+    rivals = [e for sc, _, e in scored[1:] if sc >= scored[0][0] - 0.05 and not (e in scored[0][2] or scored[0][2] in e)]
+    return label if rivals else scored[0][2]
 
 
 def register_result(db: Session, doc: Documento, data: dict) -> Pagina:
@@ -275,25 +335,73 @@ def assign_to_acta(db: Session, proceso_id: int, pag: Pagina, numeric: list[dict
         return acta
     canon = _canonical_keys(db, acta)
     for n in numeric:
-        if n.get("label_source") == "nombre_impreso" and n.get("label"):
-            lab = _canonical_label(n["label"], canon)  # unifica variantes de OCR del mismo nombre
-            if lab != n["label"]:
+        cand = None
+        if n.get("kind") == "candidato" and n.get("label_source") != "manual":
+            cand = resolve_candidate(db, acta, n.get("group"), n.get("label"), n.get("candidate_name"))
+            lab = cand.etiqueta if cand else (_canonical_label(n["label"], canon)  # unifica variantes de OCR
+                                              if n.get("label_source") == "nombre_impreso" and n.get("label") else n.get("label"))
+            if lab and lab != n.get("label"):
                 n = {**n, "label": lab, "key": f"{n.get('group') or 'UNICO'}.cand.{lab}",
                      "flags": list(n.get("flags", [])) + ["nombre_unificado"]}
-            canon.add(lab)
+            if lab and n.get("label_source") == "nombre_impreso":
+                canon.add(lab)
         c = Campo(acta_id=acta.id, pagina_id=pag.id, clave=n["key"], tipo=n["kind"], grupo=n.get("group"),
                   etiqueta=n.get("label"), etiqueta_fuente=n.get("label_source"), nombre_impreso=n.get("candidate_name"),
                   raw=n.get("raw"), valor_reconocido=n.get("value"), valor_sugerido=n.get("suggested_value"),
                   confianza=n.get("conf") or 0.0, region_texto=n.get("region_text"), consenso=n.get("consensus"),
                   digitos=n.get("digits", []), bbox=n.get("box_norm"), recorte=n.get("crop_path"),
                   flags=n.get("flags", []))
-        cand = match_candidato(db, acta, c.grupo, c.etiqueta) if c.tipo == "candidato" else None
+        if c.tipo == "candidato" and cand is None:
+            cand = match_candidato(db, acta, c.grupo, c.etiqueta)
         c.candidato_id = cand.id if cand else None
         db.add(c)
     db.flush()
     db.refresh(acta)
+    _drop_empty_repeats(acta)
     recompute(db, acta)
     return acta
+
+
+def _drop_empty_repeats(acta: Acta) -> None:
+    """Si en la MISMA página una candidatura aparece dos veces y una de esas filas está vacía (un trozo de texto
+    leído como fila aparte), la vacía se descarta (reversible): no tiene votos que perder."""
+    by: dict[tuple, list[Campo]] = {}
+    for c in active_campos(acta):
+        if c.tipo == "candidato":
+            by.setdefault((c.pagina_id, c.clave), []).append(c)
+    for rows in by.values():
+        if len(rows) < 2:
+            continue
+        full = [c for c in rows if c.valor_reconocido is not None or c.valor_confirmado is not None]
+        for c in rows:
+            if c not in full and full:
+                c.flags = list(c.flags or []) + ["descartada", "fila_repetida_vacia"]
+
+
+def relink_acta(db: Session, acta: Acta) -> int:
+    """Vuelve a asociar las filas de candidaturas al catálogo (p. ej. tras cargar candidatos o mejorar el
+    reconocimiento de nombres). Unifica variantes del mismo nombre. Las asignaciones manuales se respetan.
+    Devuelve cuántas filas cambiaron de clave."""
+    changed = 0
+    canon = _canonical_keys(db, acta)
+    for c in acta.campos:
+        if c.tipo != "candidato" or c.etiqueta_fuente == "manual":
+            continue
+        cand = resolve_candidate(db, acta, c.grupo, c.etiqueta, c.nombre_impreso)
+        lab = cand.etiqueta if cand else (_canonical_label(c.etiqueta, canon - {c.etiqueta})
+                                          if c.etiqueta_fuente == "nombre_impreso" and c.etiqueta else c.etiqueta)
+        if cand is None and lab == c.etiqueta:
+            cand = match_candidato(db, acta, c.grupo, c.etiqueta)
+        c.candidato_id = cand.id if cand else None
+        if lab and lab != c.etiqueta:
+            c.etiqueta, c.clave = lab, f"{c.grupo or 'UNICO'}.cand.{lab}"
+            c.flags = list(c.flags or []) + (["nombre_unificado"] if "nombre_unificado" not in (c.flags or []) else [])
+            changed += 1
+    if changed:
+        db.flush()
+        _drop_empty_repeats(acta)
+        recompute(db, acta)
+    return changed
 
 
 # ----------------------------------------------------------------------------- consolidación por acta
@@ -613,7 +721,7 @@ def candidate_options(db: Session, acta: Acta) -> list[dict]:
         Acta.proceso_id == acta.proceso_id, Acta.dignidad_codigo == acta.dignidad_codigo, Acta.canton == acta.canton,
         Campo.tipo == "candidato", Campo.etiqueta_fuente.in_(("nombre_impreso", "manual")))).all()
     for g, e, n in rows:
-        if e and (g or "UNICO", e) not in seen:
+        if e and (g or "UNICO", e) not in seen and resolve_candidate(db, acta, g, e, n) is None:
             seen.add((g or "UNICO", e))
             out.append({"grupo": g or "UNICO", "etiqueta": e, "nombre": n or e, "catalogo": False})
     return out

@@ -409,3 +409,51 @@ def test_segmentar_por_parroquia_y_genero(db):
     segs = {(s["tipo"], s["valor"]): s for s in next(x for x in d["dignidades"] if x["codigo"] == "ALCALDE")["segmentos"]}
     assert segs[("parroquia", "SAN JACINTO")]["candidatos"]["UNICO.cand.ANA"] == 30
     assert segs[("genero", "M")]["actas"] == 1 and segs[("genero", "F")]["sufragantes"] == 32 + 37
+
+
+@pytest.mark.parametrize("con_catalogo", [True, False])
+def test_variantes_del_nombre_se_unifican(db, con_catalogo):
+    """El nombre impreso leído con errores en distintas actas ("IWASHINGTONMENDOZA", "WASHINGT0NMENDOZA",
+    "WASHINGTONMENDOZ") es la MISMA candidatura: una sola fila en resultados. Un nombre cortado ambiguo
+    ("GUERRERO": Diana o Vicente) no se une a ninguno."""
+    from app.models import Candidato, Dignidad
+    pid = db.info["pid"]
+    if con_catalogo:
+        from app.services.actas import ensure_dignidad
+        d = ensure_dignidad(db, pid, "ALCALDE")
+        for i, n in [(1, "WASHINGTON MENDOZA"), (7, "DIANA GUERRERO"), (21, "VICENTE GUERRERO")]:
+            db.add(Candidato(proceso_id=pid, dignidad_id=d.id, etiqueta=n.replace(" ", ""), nombre=f"{n} (lista {i})"))
+        db.flush()
+
+    def alc(junta, labels):
+        nums = [num("total_sufragantes", "total_sufragantes", 10 * len(labels) + 2), num("UNICO.blancos", "blancos", 1, "UNICO"),
+                num("UNICO.nulos", "nulos", 1, "UNICO")]
+        for lab, printed in labels:
+            n = num(f"UNICO.cand.{lab}", "candidato", 10, "UNICO", lab)
+            n["label_source"], n["candidate_name"] = "nombre_impreso", printed
+            nums.append(n)
+        svc.register_result(db, doc(db), result("ALCALDE", "alcalde_2027_v1", junta=junta, page=1, total=1, numeric=nums))
+    alc("11", [("WASHINGTONMENDOZA", "WASHINGTON MENDOZA"), ("DIANAGUERRERO", "DIANA GUERRERO"), ("VICENTEGUERRERO", "VICENTE GUERRERO")])
+    alc("12", [("IWASHINGTONMENDOZA", "IWASHINGTON MENDOZA"), ("DIANAGUERRER0", "DIANA GUERRER0")])
+    alc("13", [("WASHINGT0NMENDOZA", "WASHINGT0N MENDOZA"), ("VICENTEGUERRERO", "21 · VICENTE GUERRERO")])
+    alc("14", [("WASHINGTONMENDOZ", "WASHINGTON MENDOZ"), ("GUERRERO", "GUERRERO")])
+    claves = {c.clave for a in db.query(Acta).all() for c in a.campos if c.tipo == "candidato"}
+    assert claves == {"UNICO.cand.WASHINGTONMENDOZA", "UNICO.cand.DIANAGUERRERO", "UNICO.cand.VICENTEGUERRERO", "UNICO.cand.GUERRERO"}
+    if con_catalogo:
+        assert all(c.candidato_id for a in db.query(Acta).all() for c in a.campos if c.tipo == "candidato" and c.etiqueta != "GUERRERO")
+        opts = [o["etiqueta"] for o in svc.candidate_options(db, db.query(Acta).first())]
+        assert opts.count("WASHINGTONMENDOZA") == 1 and not any("WASHINGT0N" in o or o.startswith("IWASH") for o in opts)
+
+
+def test_relink_unifica_actas_ya_cargadas(db):
+    """Actas cargadas antes con variantes: al cargar el catálogo (o al iniciar) quedan unificadas."""
+    from app.models import Candidato
+    nums = [num("total_sufragantes", "total_sufragantes", 12), num("UNICO.cand.IWASHINGTONMENDOZA", "candidato", 10, "UNICO", "IWASHINGTONMENDOZA")]
+    nums[1]["label_source"] = "nombre_impreso"
+    svc.register_result(db, doc(db), result("ALCALDE", "alcalde_2027_v1", junta="15", page=1, total=1, numeric=nums))
+    a = db.query(Acta).one()
+    assert any(c.clave == "UNICO.cand.IWASHINGTONMENDOZA" for c in a.campos)
+    db.add(Candidato(proceso_id=db.info["pid"], dignidad_id=a.dignidad_id, etiqueta="WASHINGTONMENDOZA", nombre="WASHINGTON MENDOZA (lista 1)"))
+    db.flush()
+    assert svc.relink_acta(db, a) == 1
+    assert any(c.clave == "UNICO.cand.WASHINGTONMENDOZA" and c.candidato_id for c in a.campos)

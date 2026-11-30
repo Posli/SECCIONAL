@@ -36,9 +36,25 @@ WEB = settings.root / "web"
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     init_db()
+    _relink_all()  # actas ya cargadas: unificar variantes del nombre de cada candidatura
     worker.start()
     yield
     worker.stop()
+
+
+def _relink_all() -> None:
+    from .db import SessionLocal
+    db = SessionLocal()
+    try:
+        n = sum(svc.relink_acta(db, a) for a in db.scalars(select(Acta)))
+        db.commit()
+        if n:
+            logging.getLogger(__name__).info("%d filas de candidaturas unificadas con el catálogo", n)
+    except Exception:  # noqa: BLE001
+        db.rollback()
+        logging.getLogger(__name__).exception("no se pudieron unificar las candidaturas")
+    finally:
+        db.close()
 
 
 app = FastAPI(title="Actas Seccionales 2027", lifespan=lifespan)
@@ -297,10 +313,7 @@ class CandIn(BaseModel):
 
 def _relink_candidates(db: Session, dignidad_id: int) -> None:
     for a in db.scalars(select(Acta).where(Acta.dignidad_id == dignidad_id)):
-        for c in a.campos:
-            if c.tipo == "candidato":
-                m = svc.match_candidato(db, a, c.grupo, c.etiqueta)
-                c.candidato_id = m.id if m else None
+        svc.relink_acta(db, a)
 
 
 @app.get("/api/procesos/{pid}/candidatos")
