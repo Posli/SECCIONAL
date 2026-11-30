@@ -123,7 +123,9 @@ def dashboard(db: Session, proceso_id: int, dignidad_id: int | None = None, filt
     out = []
     digs = db.scalars(select(Dignidad).where(Dignidad.proceso_id == proceso_id).order_by(Dignidad.orden, Dignidad.id)).all()
     juntas = db.scalars(select(Junta).where(Junta.proceso_id == proceso_id)).all()
-    for k in ("provincia", "canton", "parroquia"):
+    FILT = ("provincia", "canton", "parroquia", "zona", "genero")
+    filtrado = any(filtros.get(k) for k in FILT)
+    for k in FILT:
         if filtros.get(k):
             juntas = [j for j in juntas if compact(getattr(j, k)) == compact(filtros[k])]
     from .engine import registry
@@ -135,7 +137,7 @@ def dashboard(db: Session, proceso_id: int, dignidad_id: int | None = None, filt
             continue  # dignidad desactivada (p. ej. CPCCS por ahora) y sin actas: no se muestra
         exp = [j for j in juntas if d.codigo in (j.dignidades_esperadas or [])]
         actas = db.scalars(select(Acta).where(Acta.proceso_id == proceso_id, Acta.dignidad_id == d.id)).all()
-        for k in ("provincia", "canton", "parroquia"):
+        for k in FILT:
             if filtros.get(k):
                 actas = [a for a in actas if compact(getattr(a, k)) == compact(filtros[k])]
         est = defaultdict(int)
@@ -147,6 +149,22 @@ def dashboard(db: Session, proceso_id: int, dignidad_id: int | None = None, filt
         grupos: dict[str, dict] = defaultdict(lambda: {"blancos": 0, "nulos": 0, "candidatos": 0})
         sufr = 0
         electores_conf = 0
+        # desglose por parroquia y por género (solo actas confirmadas)
+        segs: dict[tuple, dict] = {}
+        for a in conf:
+            vals, _ = values_of(a, confirmed_only=True)
+            for seg in (("parroquia", a.parroquia or "?"), ("genero", a.genero or "?")):
+                x = segs.setdefault(seg, {"actas": 0, "sufragantes": 0, "blancos": 0, "nulos": 0, "candidatos": defaultdict(int)})
+                x["actas"] += 1
+                x["sufragantes"] += vals.get("total_sufragantes") or 0
+                for k, v in vals.items():
+                    if v is None:
+                        continue
+                    parts = k.split(".")
+                    if len(parts) == 2 and parts[1] in ("blancos", "nulos"):
+                        x[parts[1]] += v
+                    elif len(parts) == 3:
+                        x["candidatos"][k] += v
         for a in conf:
             vals, _ = values_of(a, confirmed_only=True)
             sufr += vals.get("total_sufragantes") or 0
@@ -184,7 +202,9 @@ def dashboard(db: Session, proceso_id: int, dignidad_id: int | None = None, filt
                 por_org[org] += v
         # actas esperadas: valor fijado en la dignidad > padrón > total de juntas del proceso
         proceso = db.get(Proceso, proceso_id)
-        if d.actas_esperadas:
+        if filtrado and not exp:
+            esperadas, fuente = None, None  # los totales configurados son de todo el territorio, no de esta parte
+        elif d.actas_esperadas:
             esperadas, fuente = d.actas_esperadas, "dignidad"
         elif exp:
             esperadas, fuente = len(exp), "padron"
@@ -215,6 +235,9 @@ def dashboard(db: Session, proceso_id: int, dignidad_id: int | None = None, filt
             "votos_validos": sum(v["candidatos"] for v in grupos.values()) if d.tipo == "unipersonal" else None,
             "resultados": resultados,
             "por_organizacion": [{"organizacion": k, "votos": v} for k, v in sorted(por_org.items(), key=lambda kv: -kv[1])],
+            "segmentos": [{"tipo": t, "valor": v, "actas": x["actas"], "sufragantes": x["sufragantes"], "blancos": x["blancos"],
+                           "nulos": x["nulos"], "candidatos": dict(x["candidatos"])}
+                          for (t, v), x in sorted(segs.items())],
         })
     for g in out:
         el = g["electores_habilitados"]
@@ -231,6 +254,8 @@ def dashboard(db: Session, proceso_id: int, dignidad_id: int | None = None, filt
         # matriz junta x dignidad (estado de cada acta)
     matriz: dict[tuple, dict] = {}
     for a in db.scalars(select(Acta).where(Acta.proceso_id == proceso_id)):
+        if any(filtros.get(f) and compact(getattr(a, f)) != compact(filtros[f]) for f in FILT):
+            continue
         k = (a.provincia or "?", a.canton or "?", a.parroquia or "?", a.zona or "", a.junta_numero or "?", a.genero or "?")
         matriz.setdefault(k, {})[a.dignidad_codigo] = {"id": a.id, "estado": a.estado}
     for j in juntas:
@@ -238,7 +263,7 @@ def dashboard(db: Session, proceso_id: int, dignidad_id: int | None = None, filt
         matriz.setdefault(k, {})
     filas = [{"provincia": k[0], "canton": k[1], "parroquia": k[2], "zona": k[3], "junta": k[4], "genero": k[5], "actas": v}
              for k, v in sorted(matriz.items())]
-    return {"dignidades": out, "juntas": filas, "generado": datetime.now().isoformat(timespec="seconds")}
+    return {"dignidades": out, "juntas": filas, "filtros": {k: v for k, v in filtros.items() if v}, "generado": datetime.now().isoformat(timespec="seconds")}
 
 
 def faltantes(db: Session, proceso_id: int) -> list[dict]:

@@ -493,8 +493,17 @@ def acta_summary(a: Acta) -> dict:
 
 @app.get("/api/procesos/{pid}/actas")
 def list_actas(pid: int, estado: Optional[str] = None, dignidad: Optional[str] = None, q: str = "",
-               limit: int = 500, db: Session = Depends(get_db)):
+               parroquia: str = "", zona: str = "", genero: str = "", junta: str = "",
+               limit: int = 2000, db: Session = Depends(get_db)):
     stmt = select(Acta).where(Acta.proceso_id == pid)
+    if parroquia:
+        stmt = stmt.where(Acta.parroquia == parroquia)
+    if zona:
+        stmt = stmt.where(Acta.zona == zona)
+    if genero:
+        stmt = stmt.where(Acta.genero == genero)
+    if junta.strip():
+        stmt = stmt.where(Acta.junta_numero == svc.junta_num(junta))
     if estado:
         stmt = stmt.where(Acta.estado.in_(estado.split(",")))
     if dignidad:
@@ -503,11 +512,24 @@ def list_actas(pid: int, estado: Optional[str] = None, dignidad: Optional[str] =
         like = f"%{q.upper()}%"
         stmt = stmt.where(or_(Acta.provincia.like(like), Acta.canton.like(like), Acta.parroquia.like(like),
                               Acta.junta_numero.like(like), Acta.codigo_acta.like(like)))
-    rows = db.scalars(stmt.order_by(Acta.id).limit(limit)).all()
+    rows = db.scalars(stmt.order_by(Acta.parroquia, Acta.zona, Acta.junta_numero, Acta.genero, Acta.dignidad_codigo, Acta.id)
+                      .limit(limit)).all()
     cnt = dict(db.execute(select(Acta.estado, func.count()).where(Acta.proceso_id == pid).group_by(Acta.estado)).all())
     dup = db.scalar(select(func.count(Pagina.id)).join(Documento).where(Documento.proceso_id == pid, Pagina.estado == "duplicada"))
     cnt["duplicada"] = dup or 0
     return {"items": [acta_summary(a) for a in rows], "conteo": cnt}
+
+
+@app.get("/api/procesos/{pid}/lugares")
+def list_places(pid: int, db: Session = Depends(get_db)):
+    """Parroquias y zonas con actas (o en el padrón), para segmentar revisión y resultados."""
+    out: dict[tuple, int] = {}
+    for par, zon, n in db.execute(select(Acta.parroquia, Acta.zona, func.count()).where(Acta.proceso_id == pid)
+                                  .group_by(Acta.parroquia, Acta.zona)).all():
+        out[(par or "", zon or "")] = n
+    for par, zon in db.execute(select(Junta.parroquia, Junta.zona).where(Junta.proceso_id == pid).distinct()).all():
+        out.setdefault((par or "", zon or ""), 0)
+    return [{"parroquia": k[0], "zona": k[1], "actas": n} for k, n in sorted(out.items())]
 
 
 @app.get("/api/actas/{aid}")
@@ -691,8 +713,10 @@ def serve_file(ruta: str):
 
 # ============================================================================ dashboard y reportes
 @app.get("/api/procesos/{pid}/dashboard")
-def get_dashboard(pid: int, provincia: str = "", canton: str = "", parroquia: str = "", db: Session = Depends(get_db)):
-    return data_io.dashboard(db, pid, filtros={"provincia": provincia, "canton": canton, "parroquia": parroquia})
+def get_dashboard(pid: int, provincia: str = "", canton: str = "", parroquia: str = "", zona: str = "", genero: str = "",
+                  db: Session = Depends(get_db)):
+    return data_io.dashboard(db, pid, filtros={"provincia": provincia, "canton": canton, "parroquia": parroquia,
+                                               "zona": zona, "genero": genero})
 
 
 REPORTES = {"consolidado": "Consolidado general", "dignidad": "Resultados por dignidad", "candidato": "Resultados por candidato",

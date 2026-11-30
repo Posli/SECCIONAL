@@ -14,7 +14,23 @@ const pretty = (t) => String(t ?? "").replace(/UNICO\.cand\.([A-Z0-9]+)/g, "List
   .replace(/UNICO\.(blancos|nulos)/g, "$1").replace(/\b([A-Z])\.(blancos|nulos)/g, "$2 ($1)").replace(/total_sufragantes/g, "total de sufragantes");
 const badge = (e) => `<span class="badge b-${esc(e)}">${esc(ESTADOS[e] || e)}</span>`;
 
-const state = { proceso: null, procesos: [] };
+const state = { proceso: null, procesos: [], seg: { parroquia: "", zona: "", genero: "" } };
+try { Object.assign(state.seg, JSON.parse(sessionStorage.getItem("seg") || "{}")); } catch (e) { /* sin almacenamiento */ }
+// filtros de segmento (parroquia / zona / género) compartidos entre Revisión y Dashboard
+async function segFilters(onChange) {
+  const lug = await api(`/procesos/${pid()}/lugares`);
+  const pars = [...new Set(lug.map((l) => l.parroquia).filter(Boolean))];
+  const zonas = [...new Set(lug.filter((l) => !state.seg.parroquia || l.parroquia === state.seg.parroquia).map((l) => l.zona).filter(Boolean))];
+  const html = `<select id="sp" title="Parroquia"><option value="">Todas las parroquias</option>${pars.map((x) => `<option ${x === state.seg.parroquia ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>
+    <select id="sz" title="Zona"><option value="">Todas las zonas</option>${zonas.map((x) => `<option ${x === state.seg.zona ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>
+    <select id="sg" title="Género de la mesa"><option value="">Mujeres y hombres</option><option value="F" ${state.seg.genero === "F" ? "selected" : ""}>Solo mesas de mujeres (F)</option><option value="M" ${state.seg.genero === "M" ? "selected" : ""}>Solo mesas de hombres (M)</option></select>`;
+  const bind = () => ["#sp", "#sz", "#sg"].forEach((id) => ($(id).onchange = guard(async () => {
+    state.seg = { parroquia: $("#sp").value, zona: id === "#sp" ? "" : $("#sz").value, genero: $("#sg").value };
+    try { sessionStorage.setItem("seg", JSON.stringify(state.seg)); } catch (e) { /* sin almacenamiento */ }
+    await onChange();
+  })));
+  return { html, bind };
+}
 const usuario = () => localStorage.getItem("usuario") || "operador";
 
 async function api(path, opts = {}) {
@@ -118,7 +134,7 @@ routes.revision = async (v, arg) => {
   const estado = params.get("estado") || "requiere_revision,inconsistente,procesada";
   const digs = await api(`/procesos/${pid()}/dignidades`);
   const draw = async () => {
-    const q = new URLSearchParams({ estado: $("#fe").value, dignidad: $("#fd").value, q: $("#fq").value });
+    const q = new URLSearchParams({ estado: $("#fe").value, dignidad: $("#fd").value, q: $("#fq").value, junta: $("#fj").value, ...state.seg });
     const d = await api(`/procesos/${pid()}/actas?` + q);
     $("#cnt").innerHTML = Object.entries(d.conteo).map(([k, n]) => `${badge(k)} ${n}`).join(" &nbsp; ");
     $("#tb").innerHTML = d.items.map((a) => `<tr class="click" data-id="${a.id}"><td>${a.id}</td><td>${esc(a.dignidad_codigo)}</td>
@@ -128,16 +144,19 @@ routes.revision = async (v, arg) => {
       <td>${badge(a.estado)}</td><td class="small">${esc(a.fallas.join(", "))} ${esc((a.incidencias || []).map((i) => i.code).join(", "))}</td></tr>`).join("") || `<tr><td colspan="10" class="muted">Sin actas en este filtro.</td></tr>`;
     v.querySelectorAll("tr[data-id]").forEach((tr) => (tr.onclick = () => (location.hash = `#/revision/${tr.dataset.id}`)));
   };
+  const seg = await segFilters(() => routes.revision(v));
   v.innerHTML = `<h1>Revisión documental</h1><p class="hint">Solo las actas confirmadas entran al consolidado. Abra un acta para validar, corregir y confirmar.</p>
     <div class="row" style="margin-bottom:8px">
       <select id="fe">${[["requiere_revision,inconsistente,procesada", "Por revisar"], ["requiere_revision", "Requiere revisión"], ["inconsistente", "Inconsistentes"], ["procesada", "Procesadas"], ["confirmada", "Confirmadas"], ["error_procesamiento", "Con error"], ["", "Todas"]].map(([k, t]) => `<option value="${k}" ${k === estado ? "selected" : ""}>${t}</option>`).join("")}</select>
       <select id="fd"><option value="">Todas las dignidades</option>${digs.map((d) => `<option value="${esc(d.codigo)}">${esc(d.nombre)}</option>`).join("")}</select>
+      ${seg.html}<input id="fj" placeholder="Junta N°" style="width:90px">
       <input id="fq" placeholder="Buscar provincia, cantón, parroquia, junta, código" class="grow">
     </div>
     <div id="cnt" class="small" style="margin-bottom:8px"></div>
     <table><thead><tr><th>Acta</th><th>Dignidad</th><th>Provincia / Cantón / Parroquia</th><th>Zona</th><th>Junta</th><th class="num">Páginas</th><th class="num">Confirmados</th><th class="num">Alertas</th><th>Estado</th><th>Observaciones</th></tr></thead><tbody id="tb"></tbody></table>`;
   ["#fe", "#fd"].forEach((s) => ($(s).onchange = guard(draw)));
-  let t; $("#fq").oninput = () => { clearTimeout(t); t = setTimeout(guard(draw), 300); };
+  let t; seg.bind(); $("#fj").oninput = () => { clearTimeout(t); t = setTimeout(guard(draw), 300); };
+  $("#fq").oninput = () => { clearTimeout(t); t = setTimeout(guard(draw), 300); };
   await draw();
 };
 
@@ -145,7 +164,9 @@ routes.revision = async (v, arg) => {
 async function reviewDetail(v, id) {
   let a = await api(`/actas/${id}`);
   let opciones = (await api(`/actas/${id}/opciones`)).candidatos;
-  let sel = 0, zoom = 1, pageId = null;
+  let sel = 0, zoom = 1, pageId = null, rot = 0;
+  let vista = "original";
+  try { vista = localStorage.getItem("vista") || "original"; } catch (e) { /* sin almacenamiento */ }
   const active = () => a.campos_detalle.filter((c) => !c.inactivo);
   const pages = () => a.paginas;
   const NOFLAG = ["celda_inferida", "nombre_unificado", "agregado_manual", "candidato_asignado_manual", "descartada"];
@@ -157,13 +178,27 @@ async function reviewDetail(v, id) {
     if (!p) { $("#viewer").innerHTML = "<p class='muted' style='padding:12px'>Sin imagen</p>"; return; }
     pageId = p.id;
     const fs = a.campos_detalle.filter((c) => c.pagina_id === p.id && c.bbox);
-    $("#viewer").innerHTML = `<div class="wrap" style="width:${zoom * 100}%"><img src="${img(p.imagen_normalizada || p.imagen_original)}">
+    const modo = `<span class="grow"></span><a href="javascript:void 0" data-vista="original" class="${vista === "original" ? "active" : ""}">Escaneo original</a><a href="javascript:void 0" data-vista="procesada" class="${vista === "procesada" ? "active" : ""}">Procesada (con recuadros)</a>`;
+    if (vista === "original" || !p.imagen_normalizada) {
+      // la imagen TAL COMO SE SUBIÓ: para leerla a simple vista cuando la lectura automática falló
+      $("#viewer").innerHTML = `<div class="wrap" style="width:${zoom * 100}%"><canvas id="cv" style="width:100%;display:block"></canvas></div>`;
+      const im = new Image();
+      im.onload = () => {
+        const cv = $("#cv"); if (!cv) return; const r = ((rot % 360) + 360) % 360; const sw = r % 180 !== 0;
+        cv.width = sw ? im.height : im.width; cv.height = sw ? im.width : im.height;
+        const ctx = cv.getContext("2d"); ctx.translate(cv.width / 2, cv.height / 2); ctx.rotate((r * Math.PI) / 180); ctx.drawImage(im, -im.width / 2, -im.height / 2);
+      };
+      im.src = img(p.imagen_original || p.imagen_normalizada);
+    } else $("#viewer").innerHTML = `<div class="wrap" style="width:${zoom * 100}%"><img src="${img(p.imagen_normalizada || p.imagen_original)}">
       ${fs.map((c) => { const [x0, y0, x1, y1] = c.bbox; const i = a.campos_detalle.indexOf(c);
         return `<div class="fx ${c.valor_reconocido === null || realFlags(c).length ? "bad" : ""}" data-i="${i}" title="${esc(fieldName(c))}" style="left:${x0 * 100}%;top:${y0 * 100}%;width:${(x1 - x0) * 100}%;height:${(y1 - y0) * 100}%"></div>`; }).join("")}
       <div class="hl" id="hl" style="display:none"></div></div>`;
     $("#viewer").querySelectorAll(".fx").forEach((d) => (d.onclick = () => { const k = active().indexOf(a.campos_detalle[d.dataset.i]); if (k >= 0) select(k); }));
     $("#ptabs").innerHTML = pages().map((x) => `<a href="javascript:void 0" data-p="${x.id}" class="${x.id === pageId ? "active" : ""}">Pág. ${x.pagina_num ?? "?"}${x.paginas_total ? "/" + x.paginas_total : ""} ${x.estado === "duplicada" ? "(duplicada)" : ""}</a>`).join("") +
-      `<a href="javascript:void 0" id="vorig" class="small">original</a><a href="javascript:void 0" id="vdiag" class="small">diagnóstico</a>`;
+      modo + (vista === "original" ? `<a href="javascript:void 0" id="vrot" title="Girar la imagen">↻ girar</a>` : "") +
+      `<a href="javascript:void 0" id="vorig" class="small">abrir aparte</a><a href="javascript:void 0" id="vdiag" class="small">diagnóstico</a>`;
+    $("#ptabs").querySelectorAll("[data-vista]").forEach((t) => (t.onclick = () => { vista = t.dataset.vista; try { localStorage.setItem("vista", vista); } catch (e) { /* */ } drawImage(); }));
+    $("#vrot") && ($("#vrot").onclick = () => { rot += 90; drawImage(); });
     $("#ptabs").querySelectorAll("[data-p]").forEach((t) => (t.onclick = () => { pageId = Number(t.dataset.p); drawImage(); }));
     $("#vorig").onclick = () => window.open(img(p.imagen_original));
     $("#vdiag").onclick = () => window.open(img(p.imagen_diagnostico));
@@ -171,6 +206,7 @@ async function reviewDetail(v, id) {
   }
   function highlight() {
     const c = active()[sel]; const hl = $("#hl");
+    if (vista === "original") { if (c && c.pagina_id && c.pagina_id !== pageId) { pageId = c.pagina_id; drawImage(); return; } document.querySelectorAll(".fields tr[data-k]").forEach((tr) => tr.classList.toggle("sel", Number(tr.dataset.k) === sel)); $(`.fields tr[data-k="${sel}"]`)?.scrollIntoView({ block: "nearest" }); return; }
     document.querySelectorAll(".fields tr[data-k]").forEach((tr) => tr.classList.toggle("sel", Number(tr.dataset.k) === sel));
     if (!c || !hl) return;
     if (c.pagina_id !== pageId) { pageId = c.pagina_id; drawImage(); return; }
@@ -356,9 +392,11 @@ async function reviewDetail(v, id) {
 
 // ------------------------------------------------------------------ dashboard
 routes.dashboard = async (v) => {
-  const d = await api(`/procesos/${pid()}/dashboard`);
+  const seg = await segFilters(() => routes.dashboard(v));
+  const d = await api(`/procesos/${pid()}/dashboard?` + new URLSearchParams(state.seg));
   const bars = (rows, label, val) => { const mx = Math.max(1, ...rows.map(val)); return rows.map((r) => `<div class="hbar"><div class="t" title="${esc(label(r))}">${esc(label(r))}</div><div class="bar" style="height:14px"><div style="width:${100 * val(r) / mx}%"></div></div><div class="n">${fmt(val(r))}</div></div>`).join(""); };
-  v.innerHTML = `<h1>Dashboard</h1><p class="hint">Solo actas confirmadas suman votos. Cada dignidad se reporta por separado: los sufragantes no se suman entre dignidades. Generado ${esc(d.generado.replace("T", " "))}.</p>` +
+  v.innerHTML = `<h1>Dashboard</h1><p class="hint">Solo actas confirmadas suman votos. Cada dignidad se reporta por separado: los sufragantes no se suman entre dignidades. Generado ${esc(d.generado.replace("T", " "))}.</p>
+    <div class="row" style="margin-bottom:8px"><b class="small">Ver:</b> ${seg.html}${Object.keys(d.filtros || {}).length ? '<span class="small" style="color:var(--amber)">Mostrando solo una parte del territorio</span>' : ""}</div>` +
     (d.dignidades.map((g) => `<div class="box"><div class="row"><h2 style="margin:0">${esc(g.nombre)}</h2><span class="badge">${esc(g.tipo)}</span>${g.reglas_verificadas ? "" : '<span class="badge b-requiere_revision">reglas sin verificar</span>'}</div>
       <div class="kpis" style="margin-top:10px">
         ${[["Actas esperadas", g.actas_esperadas || "— (cargue el padrón)"], ["Recibidas", g.actas_recibidas], ["Confirmadas", g.actas_confirmadas], ["Faltantes", g.actas_faltantes], ["Inconsistentes", g.actas_inconsistentes], ["Pendientes de revisión", g.actas_pendientes_revision], ["Avance", pct(g.avance)], ["Electores habilitados", fmt(g.electores_habilitados)], ["Sufragantes (confirmadas)", fmt(g.sufragantes)], ["Participación", pct(g.participacion)], ...(g.proyeccion_sufragantes ? [["Proyección de sufragantes", fmt(g.proyeccion_sufragantes)]] : []), ...(g.votos_validos !== null ? [["Votos válidos", fmt(g.votos_validos)]] : [])].map(([l, n]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${typeof n === "number" ? fmt(n) : esc(n)}</div></div>`).join("")}
@@ -368,9 +406,21 @@ routes.dashboard = async (v) => {
       <div class="bar" style="margin:4px 0 12px"><div style="width:${(g.avance || 0) * 100}%"></div></div>
       <div class="grid2"><div><h2>Resultados por candidato</h2>${g.resultados.length ? bars(g.resultados, (r) => `${r.grupo !== "UNICO" ? r.grupo + " · " : ""}${r.etiqueta.length > 6 && r.nombre ? "" : r.etiqueta + " "}${r.nombre || ""}`, (r) => r.votos) : '<p class="muted">Sin actas confirmadas.</p>'}</div>
       <div><h2>Blancos y nulos${g.tipo === "pluripersonal" ? " por grupo" : ""}</h2><table><thead><tr><th>Grupo</th><th class="num">Votos candidatos</th><th class="num">Blancos</th><th class="num">Nulos</th></tr></thead><tbody>${g.grupos.map((x) => `<tr><td>${esc(x.grupo)}</td><td class="num">${fmt(x.candidatos)}</td><td class="num">${fmt(x.blancos)}</td><td class="num">${fmt(x.nulos)}</td></tr>`).join("") || '<tr><td colspan="4" class="muted">—</td></tr>'}</tbody></table>
-      ${g.por_organizacion.length ? `<h2>Resultados por organización / lista</h2>${bars(g.por_organizacion, (r) => r.organizacion, (r) => r.votos)}` : ""}</div></div></div>`).join("") || "<p class='muted'>Sin dignidades.</p>") + juntaMatrix(d);
+      ${g.por_organizacion.length ? `<h2>Resultados por organización / lista</h2>${bars(g.por_organizacion, (r) => r.organizacion, (r) => r.votos)}` : ""}</div></div>
+      ${segTable(g, "parroquia", "Por parroquia")}${segTable(g, "genero", "Por mesas de mujeres y de hombres")}</div>`).join("") || "<p class='muted'>Sin dignidades.</p>") + juntaMatrix(d);
   v.querySelectorAll("[data-acta]").forEach((x) => (x.onclick = () => (location.hash = `#/revision/${x.dataset.acta}`)));
+  seg.bind();
 };
+
+function segTable(g, tipo, titulo) {
+  const rows = (g.segmentos || []).filter((x) => x.tipo === tipo);
+  if (!rows.length || !g.resultados.length) return "";
+  const cands = g.resultados.map((r) => [r.clave, r.nombre && r.etiqueta.length > 6 ? r.nombre.replace(/\s*\(lista.*\)/i, "") : `${r.etiqueta} ${r.nombre || ""}`]);
+  const name = (v) => (tipo === "genero" ? ({ F: "Mujeres (F)", M: "Hombres (M)" }[v] || v) : v);
+  return `<h2>${titulo}</h2><div style="overflow-x:auto"><table class="small"><thead><tr><th>${tipo === "genero" ? "Mesas" : "Parroquia"}</th><th class="num">Actas conf.</th><th class="num">Sufragantes</th>
+    ${cands.map(([, n]) => `<th class="num">${esc(n)}</th>`).join("")}<th class="num">Blancos</th><th class="num">Nulos</th></tr></thead><tbody>
+    ${rows.map((x) => `<tr><td>${esc(name(x.valor))}</td><td class="num">${fmt(x.actas)}</td><td class="num">${fmt(x.sufragantes)}</td>${cands.map(([k]) => `<td class="num">${fmt(x.candidatos[k] || 0)}</td>`).join("")}<td class="num">${fmt(x.blancos)}</td><td class="num">${fmt(x.nulos)}</td></tr>`).join("")}</tbody></table></div>`;
+}
 
 function juntaMatrix(d) {
   const digs = d.dignidades.map((g) => g.codigo);

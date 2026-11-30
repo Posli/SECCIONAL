@@ -13,7 +13,7 @@ import re
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ocr.validation import evaluate, summarize
@@ -100,6 +100,28 @@ def same_place(a: Optional[str], b: Optional[str], min_sim: float = 0.75) -> boo
     if da and db_ and [int(x) for x in da] != [int(x) for x in db_]:
         return False
     return similar(a, b) >= min_sim
+
+
+def canonical_place(db: Session, proceso_id: int, field: str, value: Optional[str]) -> Optional[str]:
+    """Si el lugar leído es casi igual (error de OCR) a uno ya registrado en el proceso, usa el registrado, para
+    que los resultados por parroquia/zona no se partan en variantes del mismo nombre. Lugares distintos
+    ("COLIMES" y "SAN JACINTO", "ZONA 1" y "ZONA 2") nunca se mezclan."""
+    if not value:
+        return value
+    col = getattr(Acta, field)
+    rows = db.execute(select(col, func.count()).where(Acta.proceso_id == proceso_id, col.is_not(None)).group_by(col)).all()
+    best, score = None, 0.0
+    for v, n in rows:
+        if not v or v == value:
+            if v == value:
+                return value
+            continue
+        if not same_place(value, v, 0.8):
+            continue
+        sc = similar(value, v) + min(n, 50) / 1000  # a igual parecido, el más usado
+        if sc > score:
+            best, score = v, sc
+    return best or value
 
 
 def _find_acta(db: Session, proceso_id: int, dig: str, ident: dict, codigo: Optional[str]) -> Optional[Acta]:
@@ -195,6 +217,9 @@ def assign_to_acta(db: Session, proceso_id: int, pag: Pagina, numeric: list[dict
     if junta:  # nombres canónicos del padrón
         ident.update(provincia=junta.provincia, canton=junta.canton, parroquia=junta.parroquia, zona=junta.zona,
                      junta=junta.numero, genero=junta.genero, circunscripcion=junta.circunscripcion or ident.get("circunscripcion"))
+    else:  # sin padrón: unificar con los nombres de lugar ya registrados ("C0LIMES" → "COLIMES")
+        for f in ("provincia", "canton", "parroquia", "zona"):
+            ident[f] = canonical_place(db, proceso_id, f, ident.get(f))
     acta = _find_acta(db, proceso_id, dig.codigo, ident, pag.codigo_acta)
     key = acta.clave if acta is not None else (
         _acta_key(dig.codigo, ident) or f"{dig.codigo}|SIN_IDENTIFICAR|doc{pag.documento_id}|p{pag.page_index}|a{pag.sub_index}")

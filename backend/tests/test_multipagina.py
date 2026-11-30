@@ -375,3 +375,37 @@ def test_vaciar_y_eliminar_proceso(db):
     procesos.eliminar(db, p, "Colimes 2027", "t")
     db.flush()
     assert db.get(Proceso, pid) is None and db.query(Acta).count() == 0 and db.query(Candidato).count() == 0
+
+
+def test_segmentar_por_parroquia_y_genero(db):
+    """Colimes: 'junta 7 F' existe en la parroquia COLIMES y en SAN JACINTO (son actas distintas); un nombre leído
+    con error de OCR ('C0LIMES') se unifica; el dashboard se puede filtrar y desglosa por parroquia y género."""
+    def alc(parroquia, genero, a, b):
+        r = result("ALCALDE", "alcalde_2027_v1", junta="7", page=1, total=1, numeric=[
+            num("total_sufragantes", "total_sufragantes", a + b + 2), num("UNICO.blancos", "blancos", 1, "UNICO"),
+            num("UNICO.nulos", "nulos", 1, "UNICO"), num("UNICO.cand.ANA", "candidato", a, "UNICO", "ANA"),
+            num("UNICO.cand.BETO", "candidato", b, "UNICO", "BETO")])
+        r["ident"] = {"provincia": {"value": "GUAYAS"}, "canton": {"value": "COLIMES"}, "parroquia": {"value": parroquia},
+                      "zona": {"value": parroquia}}
+        r["genero"], r["acta_code"] = genero, None
+        svc.register_result(db, doc(db), r)
+    alc("COLIMES", "F", 10, 20)
+    alc("SAN JACINTO", "F", 30, 5)
+    alc("C0LIMES", "M", 1, 2)  # error de OCR: es la parroquia COLIMES
+    actas = db.query(Acta).all()
+    assert len(actas) == 3 and sorted({a.parroquia for a in actas}) == ["COLIMES", "SAN JACINTO"]
+    for a in actas:
+        a.dignidad.reglas_verificadas = True
+        for c in svc.active_campos(a):
+            svc.update_campo(db, c, "confirmar", None, None, "t")
+        svc.confirm_acta(db, a, "t", None)
+    d = dashboard(db, db.info["pid"], filtros={"parroquia": "COLIMES"})
+    alc_d = next(x for x in d["dignidades"] if x["codigo"] == "ALCALDE")
+    assert alc_d["actas_confirmadas"] == 2 and {r["clave"]: r["votos"] for r in alc_d["resultados"]} == {"UNICO.cand.ANA": 11, "UNICO.cand.BETO": 22}
+    d = dashboard(db, db.info["pid"], filtros={"genero": "F"})
+    alc_d = next(x for x in d["dignidades"] if x["codigo"] == "ALCALDE")
+    assert alc_d["actas_confirmadas"] == 2
+    d = dashboard(db, db.info["pid"])
+    segs = {(s["tipo"], s["valor"]): s for s in next(x for x in d["dignidades"] if x["codigo"] == "ALCALDE")["segmentos"]}
+    assert segs[("parroquia", "SAN JACINTO")]["candidatos"]["UNICO.cand.ANA"] == 30
+    assert segs[("genero", "M")]["actas"] == 1 and segs[("genero", "F")]["sufragantes"] == 32 + 37
