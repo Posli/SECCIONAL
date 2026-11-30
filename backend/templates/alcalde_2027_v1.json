@@ -84,9 +84,9 @@
       ],
       "roi": [
         0.02,
-        0.07,
+        0.078,
         0.5,
-        0.1
+        0.095
       ]
     },
     {
@@ -97,9 +97,9 @@
       ],
       "roi": [
         0.02,
-        0.088,
+        0.092,
         0.5,
-        0.113
+        0.108
       ]
     },
     {
@@ -110,9 +110,9 @@
       ],
       "roi": [
         0.02,
-        0.104,
+        0.106,
         0.5,
-        0.13
+        0.125
       ],
       "required": false
     },
@@ -123,9 +123,9 @@
       ],
       "roi": [
         0.48,
-        0.07,
+        0.068,
         0.99,
-        0.1
+        0.095
       ]
     },
     {
@@ -135,9 +135,9 @@
       ],
       "roi": [
         0.48,
-        0.088,
+        0.084,
         0.99,
-        0.113
+        0.108
       ],
       "required": false
     },
@@ -149,9 +149,9 @@
       ],
       "roi": [
         0.48,
-        0.104,
+        0.098,
         0.99,
-        0.13
+        0.125
       ],
       "pattern": "\\d{1,4}"
     }
@@ -287,8 +287,9 @@
         "header_anchors": [
           "VOTACIÓN OBTENIDA POR"
         ],
-        "label_regex": "^[A-Z]{1,2}$",
-        "label_sequence": "letters"
+        "label_regex": "^([A-Z]{1,2}|\\d{1,3})$",
+        "label_sequence": "letters",
+        "key_by": "auto"
       },
       "min_candidates": 1
     }
@@ -336,5 +337,218 @@
       "requires_verification": false
     }
   ],
-  "notes": "Calibrada con el modelo ilustrativo actas.pdf (2027). La cantidad de candidaturas es dinámica: las filas se detectan en la tabla; la plantilla no fija cuántas."
+  "notes": "Formato copia CONOCIMIENTO PÚBLICO (casillas centena/decena/unidad, sin total en letras). Calibrada con el modelo actas.pdf y validada con un acta real de Colimes (San Jacinto, JRV 0002 F) fotografiada con celular. Las fotos sin borde se enderezan con el texto impreso (alignment_anchors). Candidaturas identificadas por nombre impreso (igual que en la copia del coordinador).",
+  "alignment_anchors": [
+    {
+      "text": "ELECCIONES SECCIONALES Y CPCCS 2027",
+      "x0": 0.2875,
+      "y": 0.0204,
+      "x1": 0.5325,
+      "points": [
+        "left",
+        "right"
+      ]
+    },
+    {
+      "text": "PARA CONOCIMIENTO PUBLICO",
+      "x0": 0.2906,
+      "y": 0.0447,
+      "points": [
+        "left"
+      ]
+    },
+    {
+      "text": "29 DE NOVIEMBRE DE 2026",
+      "x0": 0.3556,
+      "y": 0.0685,
+      "x1": 0.4881,
+      "points": [
+        "left",
+        "right"
+      ]
+    },
+    {
+      "text": "PROVINCIA",
+      "x0": 0.0706,
+      "y": 0.0875,
+      "points": [
+        "left"
+      ]
+    },
+    {
+      "text": "CANTON",
+      "x0": 0.0712,
+      "y": 0.0995,
+      "points": [
+        "left"
+      ]
+    },
+    {
+      "text": "CIRCUNSCRIPCION",
+      "x0": 0.0706,
+      "y": 0.1132,
+      "points": [
+        "left"
+      ]
+    },
+    {
+      "text": "PARROQUIA",
+      "x0": 0.5913,
+      "y": 0.0775,
+      "points": [
+        "left"
+      ]
+    },
+    {
+      "text": "CONSULTA EL ACTA",
+      "x0": 0.04,
+      "y": 0.1412,
+      "points": [
+        "left"
+      ]
+    },
+    {
+      "text": "TOTAL DE SUFRAGANTES",
+      "x0": 0.3713,
+      "y": 0.1424,
+      "x1": 0.5594,
+      "points": [
+        "left",
+        "right"
+      ]
+    },
+    {
+      "text": "VOTOS BLANCOS",
+      "x0": 0.4006,
+      "y": 0.1722,
+      "x1": 0.5294,
+      "points": [
+        "left",
+        "right"
+      ]
+    },
+    {
+      "text": "VOTOS NULOS",
+      "x0": 0.4113,
+      "y": 0.2019,
+      "x1": 0.5188,
+      "points": [
+        "left",
+        "right"
+      ]
+    },
+    {
+      "text": "DIGITANDO EL CODIGO",
+      "x0": 0.025,
+      "y": 0.2282,
+      "points": [
+        "left"
+      ]
+    },
+    {
+      "text": "VOTACION OBTENIDA POR LAS O LOS CANDIDATAS",
+      "x0": 0.3181,
+      "y": 0.2308,
+      "points": [
+        "left"
+      ]
+    },
+    {
+      "text": "LISTAS",
+      "x0": 0.1487,
+      "y": 0.2597,
+      "x1": 0.1875,
+      "points": [
+        "left",
+        "right"
+      ]
+    },
+    {
+      "text": "NOMBRES DE CANDIDATAS",
+      "x0": 0.4131,
+      "y": 0.2558,
+      "points": [
+        "left"
+      ]
+    },
+    {
+      "text": "TOTAL EN NUMEROS",
+      "x0": 0.8063,
+      "y": 0.112,
+      "points": [
+        "left"
+      ]
+    },
+    {
+      "text": "ZONA",
+      "x0": 0.5906,
+      "y": 0.091,
+      "points": [
+        "left"
+      ]
+    },
+    {
+      "text": "JUNTA N",
+      "x0": 0.5906,
+      "y": 0.1056,
+      "points": [
+        "left"
+      ]
+    }
+  ],
+  "free": {
+    "label_zone_x": [
+      0.1,
+      0.78
+    ],
+    "letters_zone_x": [
+      0,
+      0
+    ],
+    "digits_zone_x": [
+      0.76,
+      0.955
+    ],
+    "digit_centers_x": [
+      0.799,
+      0.843,
+      0.887
+    ],
+    "center_tolerance": 0.024,
+    "content_y": [
+      0.12,
+      0.86
+    ],
+    "candidates_start_anchors": [
+      "VOTACIÓN OBTENIDA POR",
+      "VOTACION OBTENIDA POR"
+    ],
+    "content_end_anchors": [
+      "QUIENES SUSCRIBIMOS",
+      "FIRMA PRESIDENTA"
+    ],
+    "list_number_regex": "^\\d{1,3}$",
+    "row_match_max_dist": 0.02,
+    "min_digit_height": 0.009,
+    "entry_gap": 0.004,
+    "remove_table_lines": true,
+    "column_header_anchors": [
+      "Centena",
+      "Decena",
+      "Unidad"
+    ],
+    "ignore_label_texts": [
+      "NOMBRES DE CANDIDATAS",
+      "LISTAS",
+      "TOTAL EN NUMEROS",
+      "CENTENA",
+      "DECENA",
+      "UNIDAD",
+      "ALCALDE",
+      "TU VOTO",
+      "TUVOTO",
+      "SECCIONALES"
+    ],
+    "label_block_h": 0.012
+  }
 }

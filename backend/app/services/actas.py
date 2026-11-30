@@ -66,9 +66,12 @@ def find_junta(db: Session, proceso_id: int, ident: dict) -> Optional[Junta]:
 def match_candidato(db: Session, acta: Acta, grupo: Optional[str], etiqueta: Optional[str]) -> Optional[Candidato]:
     if not etiqueta or not acta.dignidad_id:
         return None
-    cands = db.scalars(select(Candidato).where(Candidato.dignidad_id == acta.dignidad_id,
-                                               Candidato.grupo_codigo == (grupo or "UNICO"),
-                                               Candidato.etiqueta == etiqueta)).all()
+    allc = db.scalars(select(Candidato).where(Candidato.dignidad_id == acta.dignidad_id,
+                                              Candidato.grupo_codigo == (grupo or "UNICO"))).all()
+    cands = [c for c in allc if c.etiqueta == etiqueta]
+    if not cands and len(etiqueta) >= 8:  # nombre impreso leído con algún error de OCR
+        scored = sorted(((similar(c.etiqueta, etiqueta), c) for c in allc), key=lambda t: -t[0])
+        cands = [c for sc, c in scored if sc >= 0.88][:1]
     for c in cands:  # el ámbito territorial debe coincidir (p. ej. la lista A de Quito no es la de Guayaquil)
         ok = all(not getattr(c, f) or compact(getattr(c, f)) == compact(getattr(acta, f))
                  for f in ("provincia", "canton", "circunscripcion", "parroquia"))
@@ -218,6 +221,21 @@ def assign_to_acta(db: Session, proceso_id: int, pag: Pagina, numeric: list[dict
             return False
         return len(new_keys & old_keys) >= 0.6 * min(len(new_keys), len(old_keys))
 
+    # otra COPIA de la misma acta (p. ej. copia del coordinador ya registrada y llega la copia pública, que
+    # tiene otro formato): no se suma; se comparan los valores que aparecen en ambas
+    tpl_family = {p.plantilla_id for p in others if p.plantilla_id}
+    if tpl_family and pag.plantilla_id and pag.plantilla_id not in tpl_family:
+        pag.estado, pag.duplicada_de = "duplicada", next(iter(others)).id
+        prev = {c.clave: c.valor_confirmado if c.valor_confirmado is not None else c.valor_reconocido
+                for c in active_campos(acta)}
+        diffs = {n["key"]: [prev[n["key"]], n["value"]] for n in numeric
+                 if n["key"] in prev and n["value"] is not None and prev[n["key"]] is not None and prev[n["key"]] != n["value"]}
+        if diffs:
+            acta.incidencias = list(acta.incidencias or []) + [
+                {"code": "pagina_duplicada_con_diferencias", "pagina_id": pag.id, "otra_copia": True, "diferencias": diffs}]
+        audit(db, "pagina", pag.id, "otra_copia_de_la_misma_acta", {"acta": acta.id, "diferencias": diffs})
+        recompute(db, acta)
+        return acta
     dup = next((p for p in others if same_page(p)), None)
     if dup is not None:
         pag.estado, pag.duplicada_de = "duplicada", dup.id

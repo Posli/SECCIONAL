@@ -69,6 +69,9 @@ class CandidateRows(BaseModel):
     label_prefix: str = ""
     label_roi_rel: tuple[float, float] = (0.0, 0.22)  # porción izquierda de la fila donde está la etiqueta
     name_roi_rel: tuple[float, float] = (0.05, 0.75)  # porción de la fila con el nombre del candidato
+    # "auto": la candidatura se identifica por su NOMBRE impreso si es legible y único (igual en todas las
+    # actas y en ambos formatos); si no (p. ej. "APELLIDOS Y NOMBRES" del modelo), por la etiqueta de fila
+    key_by: Literal["label", "auto"] = "label"
 
 
 class Group(BaseModel):
@@ -122,6 +125,11 @@ class FreeLayout(BaseModel):
     list_number_regex: str = "^\\d{1,3}(-\\d{1,3})*$"
     row_match_max_dist: float = 0.05
     min_digit_height: float = 0.007
+    entry_gap: float = 0.022  # separación vertical máxima entre líneas impresas de una misma fila
+    label_block_h: float = 0.055  # alto de la etiqueta fija (p. ej. TOTAL DE SUFRAGANTES + su texto explicativo)
+    remove_table_lines: bool = False  # formato con casillas: borrar líneas de la tabla antes de leer la tinta
+    column_header_anchors: list[str] = []  # p. ej. ["Centena","Decena","Unidad"]: centros de columna dinámicos
+    ignore_label_texts: list[str] = []  # encabezados de tabla que no son filas (LISTAS, NOMBRES DE CANDIDATAS)
 
 
 class Template(BaseModel):
@@ -148,6 +156,8 @@ class Template(BaseModel):
     groups: list[Group]
     rules: list[ValidationRule] = []
     activa: bool = True  # una plantilla inactiva no se usa para clasificar ni crea dignidades
+    # textos impresos con posición conocida, para enderezar FOTOS sin borde visible (ver ocr/align.py)
+    alignment_anchors: list[dict] = []
     layout: Literal["cells", "free"] = "cells"
     fiducials: bool = False  # 4 cuadrados negros en las esquinas de la página
     free: Optional[FreeLayout] = None

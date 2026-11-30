@@ -1,0 +1,542 @@
+{
+  "id": "concejales_2027_v1",
+  "version": "0.2.0",
+  "dignidad": "CONCEJALES",
+  "dignidad_nombre": "Concejalas / Concejales",
+  "tipo_eleccion": "unipersonal",
+  "orientation": "portrait",
+  "reference_size": [
+    1600,
+    2160
+  ],
+  "aspect_ratio": [
+    1.25,
+    1.5
+  ],
+  "classifier_keywords": [
+    "CONCEJALAS/ES RURALES",
+    "CONCEJALAS/ES URBANOS",
+    "CONCEJALAS/ES",
+    "CONCEJALAS / CONCEJALES",
+    "CONCEJALES"
+  ],
+  "classifier_roi": [
+    0.2,
+    0.0,
+    0.8,
+    0.09
+  ],
+  "exclusion_keywords": [
+    "ALCALDESA",
+    "CONSEJERAS",
+    "CONSEJEROS",
+    "PREFECT",
+    "VOCALES"
+  ],
+  "structure_signature": {
+    "numeric_columns": 1
+  },
+  "visual_references": [
+    {
+      "id": "barra_lateral_superior",
+      "kind": "dark_region",
+      "roi": [
+        0.04,
+        0.3,
+        0.06,
+        0.62
+      ],
+      "description": "Franja negra vertical izquierda (CONOCIMIENTO PÚBLICO)"
+    },
+    {
+      "id": "barra_lateral_inferior",
+      "kind": "dark_region",
+      "roi": [
+        0.045,
+        0.68,
+        0.08,
+        0.79
+      ]
+    },
+    {
+      "id": "codigo_barras",
+      "kind": "barcode_region",
+      "roi": [
+        0.61,
+        0.033,
+        0.91,
+        0.062
+      ]
+    },
+    {
+      "id": "zona_blanca_central",
+      "kind": "light_region",
+      "roi": [
+        0.2,
+        0.5,
+        0.9,
+        0.75
+      ],
+      "weight": 0.5
+    }
+  ],
+  "identification": [
+    {
+      "key": "provincia",
+      "anchors": [
+        "PROVINCIA"
+      ],
+      "roi": [
+        0.02,
+        0.078,
+        0.5,
+        0.095
+      ]
+    },
+    {
+      "key": "canton",
+      "anchors": [
+        "CANTÓN",
+        "CANTON"
+      ],
+      "roi": [
+        0.02,
+        0.092,
+        0.5,
+        0.108
+      ]
+    },
+    {
+      "key": "circunscripcion",
+      "anchors": [
+        "CIRCUNSCRIPCIÓN",
+        "CIRCUNSCRIPCION"
+      ],
+      "roi": [
+        0.02,
+        0.106,
+        0.5,
+        0.125
+      ],
+      "required": false
+    },
+    {
+      "key": "parroquia",
+      "anchors": [
+        "PARROQUIA"
+      ],
+      "roi": [
+        0.48,
+        0.068,
+        0.99,
+        0.095
+      ]
+    },
+    {
+      "key": "zona",
+      "anchors": [
+        "ZONA"
+      ],
+      "roi": [
+        0.48,
+        0.084,
+        0.99,
+        0.108
+      ],
+      "required": false
+    },
+    {
+      "key": "junta",
+      "anchors": [
+        "JUNTA N",
+        "JUNTA"
+      ],
+      "roi": [
+        0.48,
+        0.098,
+        0.99,
+        0.125
+      ],
+      "pattern": "\\d{1,4}"
+    }
+  ],
+  "page_number": {
+    "key": "pagina",
+    "anchors": [
+      "PÁGINA",
+      "PAGINA"
+    ],
+    "roi": [
+      0.6,
+      0.0,
+      0.98,
+      0.04
+    ],
+    "required": false
+  },
+  "acta_code": {
+    "key": "codigo_acta",
+    "anchors": [
+      "DIGITANDO EL CÓDIGO",
+      "DIGITANDO EL CODIGO"
+    ],
+    "roi": [
+      0.0,
+      0.18,
+      0.2,
+      0.27
+    ],
+    "direction": "below",
+    "max_gap": 0.03,
+    "pattern": "^\\d{5,}$"
+  },
+  "code_rois": [
+    [
+      0.0,
+      0.13,
+      0.15,
+      0.225
+    ],
+    [
+      0.59,
+      0.02,
+      0.94,
+      0.07
+    ]
+  ],
+  "numeric_format": {
+    "digits": 3,
+    "positions": [
+      "centena",
+      "decena",
+      "unidad"
+    ],
+    "weights": [
+      100,
+      10,
+      1
+    ],
+    "cell_w": [
+      0.015,
+      0.08
+    ],
+    "cell_h": [
+      0.016,
+      0.07
+    ]
+  },
+  "results_roi": [
+    0.1,
+    0.12,
+    0.99,
+    0.86
+  ],
+  "common_fields": [
+    {
+      "key": "total_sufragantes",
+      "kind": "total_sufragantes",
+      "anchors": [
+        "TOTAL DE SUFRAGANTES"
+      ],
+      "roi": [
+        0.14,
+        0.125,
+        0.96,
+        0.165
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "code": "UNICO",
+      "name": "Partidos, movimientos o alianzas",
+      "column_roi": [
+        0.14,
+        0.155,
+        0.96,
+        0.86
+      ],
+      "header_anchors": [
+        "VOTACIÓN OBTENIDA POR"
+      ],
+      "summary": [
+        {
+          "key": "blancos",
+          "kind": "blancos",
+          "anchors": [
+            "VOTOS BLANCOS"
+          ],
+          "roi": [
+            0.14,
+            0.158,
+            0.96,
+            0.193
+          ]
+        },
+        {
+          "key": "nulos",
+          "kind": "nulos",
+          "anchors": [
+            "VOTOS NULOS"
+          ],
+          "roi": [
+            0.14,
+            0.188,
+            0.96,
+            0.224
+          ]
+        }
+      ],
+      "candidates": {
+        "header_anchors": [
+          "VOTACIÓN OBTENIDA POR"
+        ],
+        "label_regex": "^([A-Z]{1,2}|\\d{1,3})$",
+        "label_sequence": "letters",
+        "key_by": "auto"
+      },
+      "min_candidates": 1
+    }
+  ],
+  "rules": [
+    {
+      "id": "CON_REQ",
+      "description": "Total, blancos, nulos y todas las listas deben tener valor",
+      "type": "required",
+      "terms": [
+        "total_sufragantes",
+        "UNICO.blancos",
+        "UNICO.nulos",
+        "UNICO.cand.*"
+      ],
+      "severity": "warning",
+      "requires_verification": false
+    },
+    {
+      "id": "CON_SUMA",
+      "description": "Votación en plancha (1 voto por lista): votos de listas + blancos + nulos = total de sufragantes",
+      "type": "sum_equals",
+      "terms": [
+        "UNICO.cand.*",
+        "UNICO.blancos",
+        "UNICO.nulos"
+      ],
+      "target": "total_sufragantes"
+    },
+    {
+      "id": "CON_PADRON",
+      "description": "Total de sufragantes no puede superar a los electores habilitados de la junta",
+      "type": "le_electores",
+      "target": "total_sufragantes"
+    },
+    {
+      "id": "CON_REPETIDOS",
+      "description": "Valores repetidos entre páginas deben coincidir",
+      "type": "repeated_equal",
+      "terms": [
+        "total_sufragantes",
+        "UNICO.blancos",
+        "UNICO.nulos"
+      ],
+      "requires_verification": false
+    }
+  ],
+  "notes": "PROVISIONAL: copia CONOCIMIENTO PÚBLICO de concejales, se asume el mismo diseño que la de alcalde (casillas) con filas por partido/movimiento. Validar con una foto real.",
+  "alignment_anchors": [
+    {
+      "text": "ELECCIONES SECCIONALES Y CPCCS 2027",
+      "x0": 0.2875,
+      "y": 0.0204,
+      "x1": 0.5325,
+      "points": [
+        "left",
+        "right"
+      ]
+    },
+    {
+      "text": "PARA CONOCIMIENTO PUBLICO",
+      "x0": 0.2906,
+      "y": 0.0447,
+      "points": [
+        "left"
+      ]
+    },
+    {
+      "text": "29 DE NOVIEMBRE DE 2026",
+      "x0": 0.3556,
+      "y": 0.0685,
+      "x1": 0.4881,
+      "points": [
+        "left",
+        "right"
+      ]
+    },
+    {
+      "text": "PROVINCIA",
+      "x0": 0.0706,
+      "y": 0.0875,
+      "points": [
+        "left"
+      ]
+    },
+    {
+      "text": "CANTON",
+      "x0": 0.0712,
+      "y": 0.0995,
+      "points": [
+        "left"
+      ]
+    },
+    {
+      "text": "CIRCUNSCRIPCION",
+      "x0": 0.0706,
+      "y": 0.1132,
+      "points": [
+        "left"
+      ]
+    },
+    {
+      "text": "PARROQUIA",
+      "x0": 0.5913,
+      "y": 0.0775,
+      "points": [
+        "left"
+      ]
+    },
+    {
+      "text": "CONSULTA EL ACTA",
+      "x0": 0.04,
+      "y": 0.1412,
+      "points": [
+        "left"
+      ]
+    },
+    {
+      "text": "TOTAL DE SUFRAGANTES",
+      "x0": 0.3713,
+      "y": 0.1424,
+      "x1": 0.5594,
+      "points": [
+        "left",
+        "right"
+      ]
+    },
+    {
+      "text": "VOTOS BLANCOS",
+      "x0": 0.4006,
+      "y": 0.1722,
+      "x1": 0.5294,
+      "points": [
+        "left",
+        "right"
+      ]
+    },
+    {
+      "text": "VOTOS NULOS",
+      "x0": 0.4113,
+      "y": 0.2019,
+      "x1": 0.5188,
+      "points": [
+        "left",
+        "right"
+      ]
+    },
+    {
+      "text": "DIGITANDO EL CODIGO",
+      "x0": 0.025,
+      "y": 0.2282,
+      "points": [
+        "left"
+      ]
+    },
+    {
+      "text": "LISTAS",
+      "x0": 0.1487,
+      "y": 0.2597,
+      "x1": 0.1875,
+      "points": [
+        "left",
+        "right"
+      ]
+    },
+    {
+      "text": "TOTAL EN NUMEROS",
+      "x0": 0.8063,
+      "y": 0.112,
+      "points": [
+        "left"
+      ]
+    },
+    {
+      "text": "ZONA",
+      "x0": 0.5906,
+      "y": 0.091,
+      "points": [
+        "left"
+      ]
+    },
+    {
+      "text": "JUNTA N",
+      "x0": 0.5906,
+      "y": 0.1056,
+      "points": [
+        "left"
+      ]
+    }
+  ],
+  "free": {
+    "label_zone_x": [
+      0.1,
+      0.78
+    ],
+    "letters_zone_x": [
+      0,
+      0
+    ],
+    "digits_zone_x": [
+      0.76,
+      0.955
+    ],
+    "digit_centers_x": [
+      0.799,
+      0.843,
+      0.887
+    ],
+    "center_tolerance": 0.024,
+    "content_y": [
+      0.12,
+      0.86
+    ],
+    "candidates_start_anchors": [
+      "VOTACIÓN OBTENIDA POR",
+      "VOTACION OBTENIDA POR"
+    ],
+    "content_end_anchors": [
+      "QUIENES SUSCRIBIMOS",
+      "FIRMA PRESIDENTA"
+    ],
+    "list_number_regex": "^\\d{1,3}$",
+    "row_match_max_dist": 0.02,
+    "min_digit_height": 0.009,
+    "entry_gap": 0.004,
+    "remove_table_lines": true,
+    "column_header_anchors": [
+      "Centena",
+      "Decena",
+      "Unidad"
+    ],
+    "ignore_label_texts": [
+      "NOMBRES DE",
+      "LISTAS",
+      "TOTAL EN NUMEROS",
+      "CENTENA",
+      "DECENA",
+      "UNIDAD",
+      "CONCEJAL",
+      "TU VOTO",
+      "TUVOTO",
+      "SECCIONALES"
+    ],
+    "label_block_h": 0.012
+  }
+}

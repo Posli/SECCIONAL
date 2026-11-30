@@ -274,3 +274,24 @@ def test_misma_junta_en_distintas_zonas_son_actas_distintas(db):
     assert len(actas) == 3
     assert {c.clave for c in actas[0].campos} >= {"UNICO.cand.ANA", "UNICO.cand.LUIS"}
     assert [x.zona for x in actas] == ["ZONA 1", "ZONA 2", "ZONA 3"]
+
+
+def test_otra_copia_de_la_misma_acta_no_se_suma(db):
+    """Copia del coordinador (3 páginas) y copia pública (1 página) de la misma junta: se cuenta una sola vez."""
+    p1 = [num("total_sufragantes", "total_sufragantes", 10), num("UNICO.blancos", "blancos", 1, "UNICO"),
+          num("UNICO.nulos", "nulos", 1, "UNICO"), num("UNICO.cand.ANA", "candidato", 5, "UNICO", "ANA")]
+    p2 = [num("UNICO.cand.LUIS", "candidato", 3, "UNICO", "LUIS")]
+    coord1 = result("ALCALDE", "alcalde_2027_real_v1", page=1, total=2, numeric=p1)
+    coord2 = result("ALCALDE", "alcalde_2027_real_v1", page=2, total=2, numeric=p2)
+    publica = result("ALCALDE", "alcalde_2027_v1", page=1, total=1, numeric=p1 + p2)
+    for r in (coord1, coord2, publica):
+        svc.register_result(db, doc(db), r)
+    acta = db.query(Acta).one()
+    assert sorted(p.estado for p in acta.paginas) == ["duplicada", "procesada", "procesada"]
+    vals, _ = svc.values_of(acta, confirmed_only=False)
+    assert vals["UNICO.cand.ANA"] == 5 and vals["UNICO.cand.LUIS"] == 3
+    assert not any(i["code"] == "pagina_duplicada_con_diferencias" for i in acta.incidencias)
+    publica2 = result("ALCALDE", "alcalde_2027_v1", page=1, total=1, numeric=p1[:3] + [num("UNICO.cand.ANA", "candidato", 6, "UNICO", "ANA")])
+    svc.register_result(db, doc(db), publica2)
+    db.refresh(acta)
+    assert any(i["code"] == "pagina_duplicada_con_diferencias" for i in acta.incidencias)

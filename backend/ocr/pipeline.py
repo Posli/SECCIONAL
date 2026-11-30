@@ -21,6 +21,7 @@ import numpy as np
 from .diagnostics import acta_overlay, page_overlay
 from .digits import DigitRecognizer
 from .extract import FieldReader, extract, parse_junta
+from .align import align_by_text
 from .freeform import detect_fiducials, extract_free
 from .geometry import detect_acta_quads, find_quad_in_crop, map_points, normalize_acta, order_quad
 from .loader import file_sha256, imwrite_unicode, load_pages, render_pdf_clip
@@ -188,9 +189,22 @@ class Pipeline:
         imgs["original"] = str(p_orig)
 
         fid_mode = "fiduciales" in page_flags
-        cand_templates = [t for t in templates if t.fiducials] if fid_mode else templates
-        cand_templates = cand_templates or templates
-        norm = normalize_acta(crop, quad, cand_templates)
+        # formato con cuadrados de referencia (copia del coordinador) vs. formato con casillas (copia pública)
+        cand_templates = [t for t in templates if t.fiducials == fid_mode] or templates
+        aligned = None
+        if not fid_mode and quad is None and self.ocr is not None:
+            # foto sin borde visible: enderezar con el texto impreso como referencia
+            for t in [t for t in cand_templates if t.alignment_anchors]:
+                r = align_by_text(crop, t.alignment_anchors, self.ocr, tuple(t.reference_size))
+                if r is not None and (aligned is None or r["inliers"] > aligned["inliers"]):
+                    aligned = r
+        if aligned is not None:
+            norm = {"image": aligned["image"], "rotation": aligned["rotation"], "homography": aligned["homography"],
+                    "quad": None, "visual_scores": {}, "orientation_margin": None,
+                    "alineacion": {"anclas": aligned["anchors"], "coincidencias": aligned["inliers"]}}
+            page_flags = [f for f in page_flags if f != "borde_no_detectado"] + ["alineado_por_texto"]
+        else:
+            norm = normalize_acta(crop, quad, cand_templates)
         nimg = norm["image"]
         H, W = nimg.shape[:2]
         p_norm = out_dir / f"{stem}_normalizada.jpg"
@@ -257,7 +271,8 @@ class Pipeline:
             flags.append("plantilla_baja_confianza")
         if norm.get("orientation_margin") is not None and norm["orientation_margin"] < 0.05:
             flags.append("orientacion_dudosa")
-        if tpl.layout == "free":
+        if tpl.layout == "free" or (aligned is not None and tpl.free is not None):
+            # formato a mano libre, o FOTO de la copia con casillas: filas por texto impreso + tinta por columnas
             ext = extract_free(tpl, nimg, words, self.digits, self.ocr)
         else:
             if tpl.numeric_format != fmt or tpl.results_roi != list(roi_union.to_list()):
@@ -298,6 +313,7 @@ class Pipeline:
             "page_index": page.page_index,
             "sub_index": k,
             "quad_px": norm["quad"],
+            "alineacion": norm.get("alineacion"),
             "rotation": norm["rotation"],
             "orientation_margin": norm.get("orientation_margin"),
             "visual_scores": norm["visual_scores"],

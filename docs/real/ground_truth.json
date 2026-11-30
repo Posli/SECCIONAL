@@ -127,6 +127,38 @@
         "PARTIDO AVANZA": 29,
         "MOVIMIENTO JUNTOS": 14
       }
+    },
+    {
+      "documento": "alcalde_colimes_sanjacinto_0002F_foto.jpg",
+      "plantilla": "alcalde_2027_v1",
+      "paginas": [
+        [
+          1,
+          1
+        ]
+      ],
+      "nota": "Copia CONOCIMIENTO PÚBLICO fotografiada con celular (Colimes, 29-nov-2026). Parte inferior borrada (firmas y cédulas).",
+      "ident": {
+        "provincia": "GUAYAS",
+        "canton": "COLIMES",
+        "parroquia": "SAN JACINTO",
+        "junta": "0002",
+        "genero": "F",
+        "codigo_acta": "18019285"
+      },
+      "valores": {
+        "total_sufragantes": 324,
+        "UNICO.blancos": 30,
+        "UNICO.nulos": 6,
+        "WASHINGTON MENDOZA": 102,
+        "ROCIO PEREZ GUADAMUD": 2,
+        "CESAR MORANTE": 15,
+        "PABLO ALVARADO BRIONES": 15,
+        "ALEX QUINTO": 47,
+        "DIANA GUERRERO": 6,
+        "MARIA LUCILA ROMERO": 93,
+        "VICENTE GUERRERO": 8
+      }
     }
   ]
 }

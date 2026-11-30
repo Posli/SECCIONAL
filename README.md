@@ -77,6 +77,21 @@ En *Procesos electorales* indique también los **electores habilitados** del ter
 - muestra una **proyección de sufragantes** (promedio por acta confirmada × mesas esperadas), orientativa
   mientras llegan las actas. El tope de votos posible es siempre el número de electores habilitados.
 
+## Dos copias reales del acta
+
+| Copia | Cómo se reconoce | Plantilla |
+|---|---|---|
+| **Coordinador de mesa** (escáner) | 4 cuadrados negros en las esquinas; números a mano libre + total en letras | `alcalde_2027_real_v1`, `concejales_2027_real_v1` |
+| **Conocimiento público** ("entregar a delegados"; suele llegar como **foto de celular**) | casillas centena/decena/unidad, columna LISTAS | `alcalde_2027_v1`, `concejales_2027_v1` (provisional) |
+
+Las **fotos** se enderezan con el texto impreso del formato (no hace falta que se vea el borde): se aceptan
+fotos inclinadas, en perspectiva, giradas 90°/180° y comprimidas por WhatsApp. Las filas se ubican por el texto
+impreso, se borran las líneas de la tabla y se lee solo la tinta de cada casilla. Si llegan **las dos copias de
+la misma junta**, la segunda se marca como duplicada (otra copia) y no se suma; si sus valores difieren, se avisa.
+
+Candidatos de alcalde de Colimes listos para importar: `docs/colimes/candidatos_alcalde_colimes.csv`
+(*Organizaciones y candidatos → Importar*).
+
 ## Formato real de las actas 2027 (dígitos a mano libre)
 
 Las actas reales (p. ej. alcalde de Loja, 29-nov-2026) **no tienen casillas**: los números se escriben a mano
@@ -94,7 +109,7 @@ candidatura), **4 cuadrados negros** en las esquinas y varias páginas ("Página
 
 Si llega un acta del formato real cuyo título no corresponde a una plantilla configurada (p. ej. el CPCCS o
 concejales reales), **no se asigna a ninguna dignidad**: queda como "formato no soportado" en *Carga de actas*.
-Envíe una muestra para configurarla. Pruebas con 4 actas reales (alcalde Loja, Puyo y Quito; concejales rurales Ambuquí): `docs/real/` (solo páginas sin firmas), 37/37 valores correctos.
+Envíe una muestra para configurarla. Pruebas con 5 actas reales (alcalde Loja, Puyo, Quito y Colimes —foto de celular—; concejales rurales Ambuquí): `docs/real/` (sin firmas ni cédulas), 48/48 valores correctos.
 
 ## Dignidades que se procesan
 

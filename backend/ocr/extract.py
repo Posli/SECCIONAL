@@ -384,11 +384,21 @@ def extract(template: Template, img: np.ndarray, words: list[Word], fields: list
             else:
                 resolved.append((_label_sequence(g, k), "ordinal"))
         seen = set()
+        names = [_row_name(words, fields[i].box.scale(1 / W, 1 / H), (col_r.x0 - 0.02, fields[i].box.x0 / W), labels[k])
+                 for k, i in enumerate(cand_idx)]
+        by_name = False
+        if g.candidates.key_by == "auto" and names:
+            from .freeform import candidate_key
+            keys = [candidate_key(n, None) if n else None for n in names]
+            by_name = all(k and k != "SIN_ETIQUETA" and "APELLIDOSYNOMBRES" not in k for k in keys) and len(set(keys)) == len(keys)
         for k, i in enumerate(cand_idx):
             lab, src = resolved[k]
             rb = fields[i].box.scale(1 / W, 1 / H)
+            if by_name:
+                lista = labels[k].text if labels[k] is not None else None
+                lab, src = keys[k], "nombre_impreso"
             nf = reader.read(img, fields[i], f"{g.code}.cand.{lab}", "candidato", g.code, lab, src)
-            nf.candidate_name = _row_name(words, rb, (col_r.x0 - 0.02, rb.x0), labels[k])
+            nf.candidate_name = names[k] if not by_name else " · ".join(x for x in (lista, names[k]) if x)
             if lab in seen:
                 nf.flags.append("etiqueta_duplicada")
             seen.add(lab)

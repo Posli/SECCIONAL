@@ -85,15 +85,29 @@ def detect_fiducials(img: np.ndarray) -> Optional[np.ndarray]:
 
 # ----------------------------------------------------------------------------- filas de dígitos
 
-def _digit_rows(gray: np.ndarray, t: Template, printed: Optional[list[Word]] = None) -> list[dict]:
+def _digit_rows(gray: np.ndarray, t: Template, printed: Optional[list[Word]] = None,
+                centers: Optional[list[float]] = None) -> list[dict]:
     f = t.free
     H, W = gray.shape
     x0, x1 = int(f.digits_zone_x[0] * W), int(f.digits_zone_x[1] * W)
     y0, y1 = int(f.content_y[0] * H), int(f.content_y[1] * H)
-    bw = (gray[y0:y1, x0:x1] < 140).astype(np.uint8)
-    n, _, st, _ = cv2.connectedComponentsWithStats(bw, connectivity=8)
+    zone = gray[y0:y1, x0:x1]
+    # tinta: oscuro respecto al fondo local (tolera sombras e iluminación desigual de las fotos)
+    bgz = cv2.dilate(zone, cv2.getStructuringElement(cv2.MORPH_RECT, (31, 31)))
+    bw = ((cv2.subtract(bgz, zone) > 45) | (zone < 100)).astype(np.uint8)
+    if f.remove_table_lines:
+        # líneas de tabla (también ligeramente inclinadas en fotos): verticales más altas que un dígito,
+        # horizontales más anchas que un dígito; se borran y queda solo la escritura
+        kv = max(15, int(0.028 * H))
+        kh = max(25, int(0.06 * W))
+        ver = cv2.morphologyEx(cv2.dilate(bw, np.ones((1, 3), np.uint8)), cv2.MORPH_OPEN, np.ones((kv, 1), np.uint8))
+        hor = cv2.morphologyEx(cv2.dilate(bw, np.ones((3, 1), np.uint8)), cv2.MORPH_OPEN, np.ones((1, kh), np.uint8))
+        lines = cv2.dilate(cv2.bitwise_or(ver, hor), np.ones((3, 3), np.uint8))
+        bw = cv2.bitwise_and(bw, 1 - lines)
+        bw = cv2.morphologyEx(bw, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(bw, connectivity=8)
     comps = []
-    for x, y, w, h, a in st[1:]:
+    for cid, (x, y, w, h, a) in enumerate(st[1:], start=1):
         if h < f.min_digit_height * H * 0.5 and w < 0.01 * W:
             continue  # motas
         if a < 0.000008 * H * W:
@@ -101,9 +115,9 @@ def _digit_rows(gray: np.ndarray, t: Template, printed: Optional[list[Word]] = N
         if a > 0.8 * w * h and w > 2.5 * h:
             continue  # barra impresa negra
         cx = (x + x0 + w / 2) / W
-        if min(abs(cx - c) for c in f.digit_centers_x) > 1.4 * f.center_tolerance:
+        if min(abs(cx - c) for c in (centers or f.digit_centers_x)) > 1.4 * f.center_tolerance:
             continue  # fuera de las columnas de dígitos (p. ej. el final de un total en letras muy largo)
-        comps.append({"x0": x + x0, "y0": y + y0, "x1": x + w + x0, "y1": y + h + y0})
+        comps.append({"x0": x + x0, "y0": y + y0, "x1": x + w + x0, "y1": y + h + y0, "id": cid})
     comps.sort(key=lambda c: (c["y0"] + c["y1"]) / 2)
     rows: list[dict] = []
     for c in comps:
@@ -120,6 +134,7 @@ def _digit_rows(gray: np.ndarray, t: Template, printed: Optional[list[Word]] = N
         if r["y1"] - r["y0"] < f.min_digit_height * H:
             continue  # sin trazos de altura de dígito: ruido
         r["cy"] = (r["y0"] + r["y1"]) / 2 / H
+        r["_lab"], r["_off"] = lab, (x0, y0)  # trazos ya limpios (sin líneas de tabla) para leer los dígitos
         # texto IMPRESO que cruza la zona de números (p. ej. "VOTACIÓN OBTENIDA POR..."): no son votos
         if printed and any(w.box.x0 < f.digits_zone_x[0] - 0.02 and w.box.x1 > f.digit_centers_x[0] - 0.01 and
                            min(w.box.y1, r["y1"] / H) - max(w.box.y0, r["y0"] / H) > 0.3 * (r["y1"] - r["y0"]) / H
@@ -127,13 +142,20 @@ def _digit_rows(gray: np.ndarray, t: Template, printed: Optional[list[Word]] = N
             continue
         if len(r["comps"]) > 6:  # demasiados trazos alineados: texto, no 3 dígitos
             continue
+        # texto impreso con letras DENTRO de la zona de números (p. ej. "Centena Decena Unidad", "TOTAL EN
+        # NÚMEROS", marcas de agua): no es una fila de votos
+        if printed and any(sum(ch.isalpha() for ch in w.text) >= 3 and
+                           w.box.x0 >= f.digits_zone_x[0] - 0.01 and w.box.x0 < f.digits_zone_x[1] and
+                           min(w.box.y1, r["y1"] / H) - max(w.box.y0, r["y0"] / H) > 0.25 * (r["y1"] - r["y0"]) / H
+                           for w in printed):
+            continue
         out.append(r)
     return out
 
 
-def _adapt_centers(rows: list[dict], t: Template, W: int) -> list[float]:
+def _adapt_centers(rows: list[dict], t: Template, W: int, init: Optional[list[float]] = None) -> list[float]:
     """Ajusta los centros de columna (centena/decena/unidad) a lo observado en la página."""
-    centers = list(t.free.digit_centers_x)
+    centers = list(init or t.free.digit_centers_x)
     tol = t.free.center_tolerance
     for k in range(len(centers)):
         xs = [((c["x0"] + c["x1"]) / 2) / W for r in rows for c in r["comps"]
@@ -159,15 +181,23 @@ def _read_row(img: np.ndarray, row: dict, centers: list[float], t: Template, dig
     batch, idx = [], []
     pos_names = t.numeric_format.positions
     for k, g in enumerate(groups):
+        if len(g) > 1:  # fuera restos planos de líneas de tabla junto al dígito ("3_" se leería como 2)
+            hmax = max(c["y1"] - c["y0"] for c in g)
+            g = [c for c in g if not ((c["y1"] - c["y0"]) < 0.3 * hmax and (c["x1"] - c["x0"]) > 3 * (c["y1"] - c["y0"]))]
+            groups[k] = g
         half_w = 0.03 * W
         if not g:
             bx = Box(centers[k] * W - half_w, row["y0"], centers[k] * W + half_w, row["y1"])
             results.append(DigitResult(pos_names[k], bx, "vacio", None, 1.0))
             continue
         bx = Box(min(c["x0"] for c in g), min(c["y0"] for c in g), max(c["x1"] for c in g), max(c["y1"] for c in g))
-        pad = 0.15 * max(bx.w, bx.h)
-        crop = img[int(max(0, bx.y0 - pad)):int(min(H, bx.y1 + pad)), int(max(0, bx.x0 - pad)):int(min(W, bx.x1 + pad))]
-        m = clean_mask(ink_mask(crop)) if crop.size else None
+        lab, (ox, oy) = row["_lab"], row["_off"]
+        # solo los trazos de ESTE dígito (sin líneas de la tabla ni trazos vecinos)
+        sub = lab[int(bx.y0) - oy:int(bx.y1) - oy, int(bx.x0) - ox:int(bx.x1) - ox]
+        m = (np.isin(sub, [c["id"] for c in g]).astype(np.uint8) * 255) if sub.size else None
+        if m is not None:
+            pad = int(0.15 * max(m.shape))
+            m = cv2.copyMakeBorder(m, pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=0)
         mn = to_mnist(m) if m is not None else None
         if mn is None:
             results.append(DigitResult(pos_names[k], bx, "ilegible", None, 0.0))
@@ -186,8 +216,8 @@ def _read_row(img: np.ndarray, row: dict, centers: list[float], t: Template, dig
 
 
 def _read_letters(img: np.ndarray, row: dict, t: Template, ocr: Optional[OCREngine]) -> tuple[Optional[str], Optional[int]]:
-    if ocr is None:
-        return None, None
+    if ocr is None or t.free.letters_zone_x[1] <= t.free.letters_zone_x[0]:
+        return None, None  # formato sin total en letras
     H, W = img.shape[:2]
     lx0, lx1 = t.free.letters_zone_x
     pad = 0.012 * H
@@ -231,15 +261,29 @@ def _label_entries(words: list[Word], t: Template, y_from: float, y_to: float) -
     """Agrupa las líneas impresas de la zona de etiquetas en entradas (una por fila del acta)."""
     f = t.free
     zw = [w for w in words if f.label_zone_x[0] - 0.02 <= w.box.cx <= f.label_zone_x[1] and y_from <= w.box.cy <= y_to]
+    if zw:  # sin textos verticales o muy altos (marcas de agua como "Tu voto, tu decisión")
+        mh = float(np.median([w.box.h for w in zw]))
+        zw = [w for w in zw if w.box.h <= 2.2 * mh and w.box.w >= 0.6 * w.box.h]
     zw.sort(key=lambda w: w.box.cy)
     entries: list[dict] = []
+    single_line = f.entry_gap < 0.01  # tabla densa: cada fila es UNA línea impresa
     for w in zw:
-        if entries and w.box.y0 - entries[-1]["y1"] < 0.022:
+        if single_line:
+            if entries and abs(w.box.cy - entries[-1]["cy0"]) < 0.007:
+                e = entries[-1]
+                e["words"].append(w)
+                e["y0"], e["y1"] = min(e["y0"], w.box.y0), max(e["y1"], w.box.y1)
+            else:
+                entries.append({"y0": w.box.y0, "y1": w.box.y1, "words": [w], "cy0": w.box.cy})
+            continue
+        if entries and w.box.y0 - entries[-1]["y1"] < f.entry_gap:
             e = entries[-1]
             e["words"].append(w)
             e["y1"] = max(e["y1"], w.box.y1)
         else:
             entries.append({"y0": w.box.y0, "y1": w.box.y1, "words": [w]})
+    ign = [norm_text(x) for x in f.ignore_label_texts]
+    entries = [e for e in entries if not any(i and i in norm_text(" ".join(w.text for w in e["words"])) for i in ign)]
     pat = re.compile(f.list_number_regex)
     for e in entries:
         e["words"].sort(key=lambda w: (round(w.box.cy, 2), w.box.x0))
@@ -248,7 +292,8 @@ def _label_entries(words: list[Word], t: Template, y_from: float, y_to: float) -
         e["lista"] = " ".join(nums) or None
         e["nombre"] = clean_value(" ".join(names)) or None
         e["cy"] = (e["y0"] + e["y1"]) / 2
-    return entries
+    # sin número de lista ni nombre legible: no es una fila de candidatura (restos, sellos, marcas)
+    return [e for e in entries if e["lista"] or sum(ch.isalpha() for ch in (e["nombre"] or "")) >= 4]
 
 
 def candidate_key(nombre: Optional[str], lista: Optional[str]) -> str:
@@ -296,7 +341,17 @@ def extract_free(t: Template, img: np.ndarray, words: list[Word], digits: DigitR
         res["acta_code"] = m.group(0) if m else None
         res["acta_codes"] = [tf] if m else []
 
-    rows = _digit_rows(gray, t, words)
+    # centros de columna desde los encabezados impresos ("Centena", "Decena", "Unidad") si existen
+    init_centers = None
+    if t.free.column_header_anchors:
+        cs = []
+        for a in t.free.column_header_anchors:
+            ws_ = [w for w in words if norm_text(a) in norm_text(w.text) and w.box.cx > t.free.digits_zone_x[0] - 0.05]
+            if ws_:
+                cs.append(float(np.median([w.box.cx for w in ws_])))
+        if len(cs) == len(t.free.digit_centers_x) and all(b > a for a, b in zip(cs, cs[1:])):
+            init_centers = cs
+    rows = _digit_rows(gray, t, words, init_centers)
     # fin de la zona de votos: firmas / "Quienes suscribimos" / observaciones
     y_end = t.free.content_y[1]
     for a in t.free.content_end_anchors:
@@ -304,7 +359,7 @@ def extract_free(t: Template, img: np.ndarray, words: list[Word], digits: DigitR
         if anc is not None:  # si aparece arriba (página de firmas), la página no tiene votos
             y_end = min(y_end, anc.box.y0)
     rows = [r for r in rows if r["cy"] < y_end]
-    centers = _adapt_centers(rows, t, W)
+    centers = _adapt_centers(rows, t, W, init_centers)
 
     # entradas fijas (total, blancos, nulos) y candidaturas
     fixed = []
@@ -323,7 +378,7 @@ def extract_free(t: Template, img: np.ndarray, words: list[Word], digits: DigitR
     for fx in fixed:
         a = fx["anchor"]
         block = [w for w in words if t.free.label_zone_x[0] - 0.02 <= w.box.cx <= t.free.label_zone_x[1]
-                 and a.box.y0 - 0.002 <= w.box.y0 <= a.box.y0 + 0.055]
+                 and a.box.y0 - 0.002 <= w.box.y0 <= a.box.y0 + t.free.label_block_h]
         y1 = max([w.box.y1 for w in block] + [a.box.y1])
         fixed_entries.append({**fx, "cy": (a.box.y0 + y1) / 2})
 
