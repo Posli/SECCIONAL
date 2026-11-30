@@ -311,3 +311,42 @@ def test_sugerencia_dos_casillas_corrige_la_suma():
     for s in pares:  # toda sugerencia de pares debe hacer cuadrar la cuenta
         nuevo = dict(vals); nuevo[s["campo"]] = s["valor_sugerido"]; nuevo[s["segundo"]["campo"]] = s["segundo"]["valor_sugerido"]
         assert nuevo["a"] + nuevo["b"] + nuevo["c"] == nuevo["total"]
+
+
+def _alcalde_mal_leida(db):
+    """Fila con nombre ilegible ('XXX'), una candidatura que no se leyó y una fila basura."""
+    nums = [num("total_sufragantes", "total_sufragantes", 100), num("UNICO.blancos", "blancos", 5, "UNICO"),
+            num("UNICO.nulos", "nulos", 5, "UNICO"), num("UNICO.cand.ANA", "candidato", 60, "UNICO", "ANA"),
+            num("UNICO.cand.XXX", "candidato", 10, "UNICO", "XXX"), num("UNICO.cand.SELLO", "candidato", 7, "UNICO", "SELLO")]
+    svc.register_result(db, doc(db), result("ALCALDE", "alcalde_2027_v1", page=1, total=1, numeric=nums))
+    return db.query(Acta).one()
+
+
+def test_filas_manuales_asignar_agregar_descartar(db):
+    acta = _alcalde_mal_leida(db)
+    camp = {c.etiqueta: c for c in acta.campos if c.tipo == "candidato"}
+    # la fila ilegible es en realidad de BETO; no se puede asignar a ANA (ya existe: se contaría dos veces)
+    with pytest.raises(svc.ReviewError):
+        svc.assign_candidate(db, camp["XXX"], "UNICO", "ANA", "ANA", "t")
+    svc.assign_candidate(db, camp["XXX"], "UNICO", "BETO", "BETO", "t")
+    assert camp["XXX"].clave == "UNICO.cand.BETO" and camp["XXX"].valor_reconocido == 10  # el valor no cambia
+    # el resto de sello no es una candidatura: se descarta (no se borra) y deja de contar
+    svc.discard_row(db, camp["SELLO"], "sello", "t")
+    vals, _ = svc.values_of(acta, confirmed_only=False)
+    assert "UNICO.cand.SELLO" not in vals and db.get(type(camp["SELLO"]), camp["SELLO"].id) is not None
+    # CARLA no se leyó: se agrega a mano con lo escrito en el acta
+    c = svc.add_row(db, acta, "candidato", "UNICO", None, "CARLA", 20, "t")
+    assert c.clave == "UNICO.cand.CARLA" and c.valor_confirmado == 20 and c.valor_reconocido is None
+    with pytest.raises(svc.ReviewError):  # no se puede agregar dos veces
+        svc.add_row(db, acta, "candidato", "UNICO", "CARLA", "CARLA", 20, "t")
+    vals, _ = svc.values_of(acta, confirmed_only=False)
+    assert sum(v for k, v in vals.items() if ".cand." in k) + 10 == 100
+    assert next(f for f in acta.validacion if f["rule_id"] == "ALC_SUMA")["status"] == "ok"
+    # restaurar el descartado vuelve a contarlo; eliminar la fila manual la quita
+    svc.discard_row(db, camp["SELLO"], None, "t", restaurar=True)
+    assert "UNICO.cand.SELLO" in svc.values_of(acta, confirmed_only=False)[0]
+    svc.discard_row(db, c, None, "t")
+    db.refresh(acta)
+    assert "UNICO.cand.CARLA" not in svc.values_of(acta, confirmed_only=False)[0]
+    opts = {o["etiqueta"] for o in svc.candidate_options(db, acta)}
+    assert {"BETO"} <= opts

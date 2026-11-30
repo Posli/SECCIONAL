@@ -144,11 +144,13 @@ routes.revision = async (v, arg) => {
 // ------------------------------------------------------------------ revisión: detalle
 async function reviewDetail(v, id) {
   let a = await api(`/actas/${id}`);
+  let opciones = (await api(`/actas/${id}/opciones`)).candidatos;
   let sel = 0, zoom = 1, pageId = null;
   const active = () => a.campos_detalle.filter((c) => !c.inactivo);
   const pages = () => a.paginas;
-  const realFlags = (c) => (c.flags || []).filter((f) => f !== "celda_inferida" && !f.startsWith("letras:") && f !== "nombre_unificado");
-  const fieldName = (c) => c.tipo === "candidato" ? (c.etiqueta_fuente === "nombre_impreso" ? (c.nombre_impreso || c.etiqueta) : `${c.grupo !== "UNICO" ? c.grupo + " · " : ""}${c.etiqueta}`) : ({ total_sufragantes: "Total de sufragantes", blancos: "Votos blancos", nulos: "Votos nulos" }[c.tipo] + (c.grupo && c.grupo !== "UNICO" ? ` (${c.grupo})` : ""));
+  const NOFLAG = ["celda_inferida", "nombre_unificado", "agregado_manual", "candidato_asignado_manual", "descartada"];
+  const realFlags = (c) => (c.flags || []).filter((f) => !NOFLAG.includes(f) && !f.startsWith("letras:"));
+  const fieldName = (c) => c.tipo === "candidato" ? (["nombre_impreso", "manual"].includes(c.etiqueta_fuente) ? (c.nombre_impreso || c.etiqueta) : `${c.grupo !== "UNICO" ? c.grupo + " · " : ""}${c.etiqueta}`) : ({ total_sufragantes: "Total de sufragantes", blancos: "Votos blancos", nulos: "Votos nulos" }[c.tipo] + (c.grupo && c.grupo !== "UNICO" ? ` (${c.grupo})` : ""));
 
   function drawImage() {
     const p = pages().find((x) => x.id === pageId) || pages()[0];
@@ -185,8 +187,12 @@ async function reviewDetail(v, id) {
     const locked = a.estado === "confirmada";
     const rows = active().map((c, k) => {
       const fl = realFlags(c);
-      const sub = c.candidato || (c.etiqueta_fuente === "nombre_impreso" ? "" : c.nombre_impreso || "");
-      return `<tr data-k="${k}"><td>${esc(fieldName(c))}<div class="small muted">${esc(sub)}${c.organizacion ? " · " + esc(c.organizacion) : ""}</div>${fl.length ? `<div class="flags">${esc(fl.join(", "))}</div>` : ""}</td>
+      const sub = c.candidato || (["nombre_impreso", "manual"].includes(c.etiqueta_fuente) ? "" : c.nombre_impreso || "");
+      const known = opciones.some((o) => o.grupo === (c.grupo || "UNICO") && o.etiqueta === c.etiqueta);
+      const asig = c.tipo === "candidato" && !locked && opciones.length ? `<select class="asig small" data-id="${c.id}" title="¿De qué candidatura es esta fila?">
+          ${known ? "" : `<option value="">⚠ elegir candidatura…</option>`}${opciones.map((o, j) => `<option value="${j}" ${o.grupo === (c.grupo || "UNICO") && o.etiqueta === c.etiqueta ? "selected" : ""}>${esc(o.nombre)}</option>`).join("")}</select>` : "";
+      const manual = (c.flags || []).includes("agregado_manual") ? ' <span class="badge b-requiere_revision">agregada a mano</span>' : (c.flags || []).includes("candidato_asignado_manual") ? ' <span class="small muted">(asignada a mano)</span>' : "";
+      return `<tr data-k="${k}"><td>${asig ? "" : esc(fieldName(c))}${asig}${manual}${locked ? "" : ` <button class="small xrow" data-id="${c.id}" title="Descartar esta fila (no corresponde al acta)">✕</button>`}${asig ? "" : `<div class="small muted">${esc(sub)}${c.organizacion ? " · " + esc(c.organizacion) : ""}</div>`}${fl.length ? `<div class="flags">${esc(fl.join(", "))}</div>` : ""}</td>
         <td>${c.recorte ? `<img class="crop" src="${img(c.recorte)}">` : ""}</td>
         <td class="mono">${esc(c.raw ?? "")}${c.region_texto !== null && c.region_texto !== undefined ? `<div class="small muted">${(c.flags || []).some((f) => f.startsWith("letras:")) ? "letras" : "reg"}: ${esc(c.region_texto)}</div>` : ""}</td>
         <td class="num">${c.valor_reconocido ?? "<span class='muted'>—</span>"}<div class="small muted">${c.confianza ? (c.confianza * 100).toFixed(0) + "%" : ""}</div></td>
@@ -194,7 +200,20 @@ async function reviewDetail(v, id) {
         <td>${c.estado_revision === "pendiente" ? "" : badge(c.estado_revision === "confirmado" ? "ok" : "requiere_revision").replace(/>.*</, ">" + (c.estado_revision === "confirmado" ? "✓" : "corregido") + "<")}</td></tr>`;
     }).join("");
     $("#ftable").innerHTML = rows;
-    v.querySelectorAll(".fields tr[data-k]").forEach((tr) => (tr.onclick = (e) => { if (e.target.tagName !== "INPUT") select(Number(tr.dataset.k)); }));
+    drawExtra(locked);
+    v.querySelectorAll(".fields tr[data-k]").forEach((tr) => (tr.onclick = (e) => { if (!["INPUT", "SELECT", "BUTTON", "OPTION"].includes(e.target.tagName)) select(Number(tr.dataset.k)); }));
+    v.querySelectorAll("select.asig").forEach((s) => (s.onchange = guard(async () => {
+      if (s.value === "") return;
+      const o = opciones[Number(s.value)];
+      try { await api(`/campos/${s.dataset.id}/candidato`, { method: "PUT", json: { grupo: o.grupo, etiqueta: o.etiqueta, nombre: o.nombre } }); }
+      catch (e) { await reload(); throw e; }  // vuelve a mostrar la asignación real
+      toast(`Fila asignada a ${o.nombre}`); await reload();
+    })));
+    v.querySelectorAll("button.xrow").forEach((b) => (b.onclick = guard(async () => {
+      const m = prompt("¿Descartar esta fila? Deja de contar (se puede restaurar). Motivo:", "No corresponde al acta");
+      if (m === null) return;
+      await api(`/campos/${b.dataset.id}/descartar`, { method: "POST", json: { motivo: m } }); await reload();
+    })));
     v.querySelectorAll("input.val").forEach((inp) => {
       inp.onfocus = () => { const k = Number(inp.closest("tr").dataset.k); if (k !== sel) { sel = k; highlight(); } };
       inp.onkeydown = guard(async (e) => {
@@ -215,6 +234,40 @@ async function reviewDetail(v, id) {
       });
     });
   }
+  async function reload() {
+    a = await api(`/actas/${a.id}`);
+    opciones = (await api(`/actas/${a.id}/opciones`)).candidatos;
+    sel = Math.min(sel, Math.max(0, active().length - 1));
+    drawFields(); drawStatus(); drawImage();
+  }
+  function drawExtra(locked) {
+    const box = $("#fextra"); if (!box) return;
+    const act = active();
+    const have = new Set(act.map((c) => c.clave));
+    const opts = [];
+    if (!have.has("total_sufragantes")) opts.push({ tipo: "total_sufragantes", nombre: "Total de sufragantes" });
+    if (!act.some((c) => c.tipo === "blancos")) opts.push({ tipo: "blancos", grupo: "UNICO", nombre: "Votos blancos" });
+    if (!act.some((c) => c.tipo === "nulos")) opts.push({ tipo: "nulos", grupo: "UNICO", nombre: "Votos nulos" });
+    opciones.forEach((o) => { if (!have.has(`${o.grupo}.cand.${o.etiqueta}`)) opts.push({ tipo: "candidato", ...o }); });
+    const desc = a.campos_detalle.filter((c) => c.descartada);
+    box.innerHTML = locked ? "" : `<div class="row small" style="gap:6px;flex-wrap:wrap"><b>Agregar fila que no se leyó:</b>
+        <select id="nf">${opts.map((o, j) => `<option value="${j}">${esc(o.nombre)}</option>`).join("")}<option value="otro">Otro nombre…</option></select>
+        <input id="nv" placeholder="votos" style="width:70px" inputmode="numeric"><button id="nb">Agregar</button></div>
+      ${opciones.length ? "" : `<div class="small muted">No hay candidatos cargados para esta dignidad: cárguelos en «Organizaciones y candidatos» (Colimes: docs/colimes/candidatos_alcalde_colimes.csv) para poder elegirlos.</div>`}
+      ${desc.length ? `<div class="small" style="margin-top:4px">Filas descartadas: ${desc.map((c) => `${esc(fieldName(c))} (${c.valor_confirmado ?? c.valor_reconocido ?? "—"}) <button class="small rrow" data-id="${c.id}">restaurar</button>`).join(" · ")}</div>` : ""}`;
+    if (locked) return;
+    $("#nb").onclick = guard(async () => {
+      let o = $("#nf").value === "otro" ? null : opts[Number($("#nf").value)];
+      if (!o) { const n = prompt("Nombre de la candidatura tal como figura en el acta:"); if (!n) return; o = { tipo: "candidato", grupo: "UNICO", nombre: n.trim().toUpperCase() }; }
+      const valor = Number($("#nv").value.trim());
+      if ($("#nv").value.trim() === "" || !Number.isInteger(valor) || valor < 0) { toast("Escriba los votos que figuran en el acta", true); return; }
+      await api(`/actas/${a.id}/filas`, { method: "POST", json: { tipo: o.tipo, grupo: o.grupo, etiqueta: o.etiqueta, nombre: o.nombre, valor, pagina_id: pageId } });
+      toast(`Fila agregada: ${o.nombre} = ${valor}`); await reload();
+    });
+    v.querySelectorAll("button.rrow").forEach((b) => (b.onclick = guard(async () => {
+      await api(`/campos/${b.dataset.id}/descartar`, { method: "POST", json: { restaurar: true } }); await reload();
+    })));
+  }
   async function saveField(c, accion, valor, motivo) {
     const r = await api(`/campos/${c.id}`, { method: "PUT", json: { accion, valor, motivo } });
     Object.assign(c, r.campo);
@@ -228,7 +281,7 @@ async function reviewDetail(v, id) {
       <b style="color:var(--red)">Las cuentas no cuadran</b>${items.map((f) => {
         const d = f.detail; const sug = (d.sugerencias || []).slice(0, 3);
         return `<div class="small" style="margin-top:4px"><b>${esc(f.description)}</b><br>${esc(pretty(d.mensaje || d.valor_deducido.mensaje))}
-          ${sug.length ? "<br>" + sug.map((x) => `<button class="small" data-sug="${esc(x.campo)}|${x.valor_sugerido}">Revisar ${esc(pretty(x.campo))}: ${String(x.valor_actual).padStart(3, "0")} → ${String(x.valor_sugerido).padStart(3, "0")}</button>`).join(" ") : ""}
+          ${sug.length ? "<br>" + sug.map((x) => `<button class="small" data-sug="${esc(x.campo)}|${x.valor_sugerido}${x.segundo ? `|${esc(x.segundo.campo)}|${x.segundo.valor_sugerido}` : ""}">Revisar ${esc(pretty(x.campo))}: ${String(x.valor_actual).padStart(3, "0")} → ${String(x.valor_sugerido).padStart(3, "0")}${x.segundo ? ` y ${esc(pretty(x.segundo.campo))}: ${String(x.segundo.valor_actual).padStart(3, "0")} → ${String(x.segundo.valor_sugerido).padStart(3, "0")}` : ""}</button>`).join(" ") : ""}
           ${d.valor_deducido && d.valor_deducido.posible ? `<br><button class="small" data-sug="${esc(d.valor_deducido.campo)}|${d.valor_deducido.valor}">Revisar ${esc(pretty(d.valor_deducido.campo))}: debería ser ${d.valor_deducido.valor}</button>` : ""}</div>`;
       }).join("")}<div class="small muted" style="margin-top:4px">Son sugerencias: nada se cambia sin su confirmación. Si el acta física está mal escrita, confirme lo escrito y registre la observación.</div></div>`;
   }
@@ -246,9 +299,13 @@ async function reviewDetail(v, id) {
       ${a.dignidad && !a.dignidad.reglas_verificadas ? `<p class="small" style="color:var(--amber)">Las reglas de esta dignidad no están verificadas: la confirmación definitiva está bloqueada (Dignidades y reglas).</p>` : ""}
       <details style="margin-top:6px"><summary class="small">Validación (${(a.validacion || []).filter((f) => f.status === "falla").length} fallas)</summary><table>${vrows}</table></details>`;
     v.querySelectorAll("[data-sug]").forEach((b) => (b.onclick = () => {
-      const [clave, valor] = b.dataset.sug.split("|"); const k = active().findIndex((c) => c.clave === clave);
-      if (k < 0) return; select(k); const inp = $(`.fields tr[data-k="${k}"] input`); inp.value = valor; inp.focus(); inp.select();
-      toast("Valor sugerido cargado. Verifique en la imagen y pulse Enter para aceptarlo, o escriba otro.");
+      const parts = b.dataset.sug.split("|"); let first = -1;
+      for (let i = 0; i < parts.length; i += 2) {
+        const k = active().findIndex((c) => c.clave === parts[i]); if (k < 0) continue;
+        $(`.fields tr[data-k="${k}"] input.val`).value = parts[i + 1]; if (first < 0) first = k;
+      }
+      if (first < 0) return; select(first); $(`.fields tr[data-k="${first}"] input.val`).select();
+      toast(parts.length > 2 ? "Valores sugeridos cargados en las dos filas. Verifique cada una en la imagen y pulse Enter en cada una." : "Valor sugerido cargado. Verifique en la imagen y pulse Enter para aceptarlo, o escriba otro.");
     }));
     $("#confirmar") && ($("#confirmar").onclick = guard(confirmActa));
     $("#reabrir") && ($("#reabrir").onclick = guard(async () => { const m = prompt("Motivo para reabrir el acta:"); if (m === null) return; await api(`/actas/${a.id}/reabrir`, { method: "POST", json: { motivo: m } }); reviewDetail(v, a.id); }));
@@ -272,7 +329,7 @@ async function reviewDetail(v, id) {
         <div class="row small muted" style="margin:-6px 0 4px">Zoom <button id="zm">−</button><button id="zp">+</button> · <kbd>↑</kbd><kbd>↓</kbd> navegar · <kbd>Enter</kbd> confirmar/corregir · <kbd>Esc</kbd> deshacer · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> confirmar acta</div>
         <div class="viewer" id="viewer" style="flex:1"></div></div>
       <div style="display:flex;flex-direction:column;min-height:0">
-        <div class="fields" style="flex:1"><table><thead><tr><th>Campo</th><th>Recorte</th><th>Lectura</th><th class="num">Reconocido</th><th>Confirmado</th><th></th></tr></thead><tbody id="ftable"></tbody></table></div>
+        <div class="fields" style="flex:1"><table><thead><tr><th>Campo</th><th>Recorte</th><th>Lectura</th><th class="num">Reconocido</th><th>Confirmado</th><th></th></tr></thead><tbody id="ftable"></tbody></table><div id="fextra" style="padding:6px 4px"></div></div>
         <details class="box small" style="margin:8px 0 0"><summary>Identificación y páginas (corregir)</summary><div id="ident"></div></details>
         <details class="box small" style="margin:8px 0 0"><summary>Historial de modificaciones (${a.historial.length})</summary>
           <table>${a.historial.map((h) => `<tr><td>${esc(h.fecha.replace("T", " ").slice(0, 19))}</td><td>${esc(h.usuario)}</td><td>${esc(h.clave)}</td><td>${h.valor_anterior ?? "—"} → ${h.valor_nuevo ?? "—"}</td><td>${esc(h.accion)}</td><td>${esc(h.motivo || "")}</td></tr>`).join("")}</table></details>

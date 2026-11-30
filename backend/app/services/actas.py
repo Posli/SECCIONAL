@@ -130,7 +130,7 @@ def _canonical_keys(db: Session, acta: Acta) -> set:
     """Etiquetas de candidaturas (por nombre impreso) ya registradas en la misma dignidad y cantón."""
     rows = db.execute(select(Campo.etiqueta).join(Acta, Campo.acta_id == Acta.id).where(
         Acta.proceso_id == acta.proceso_id, Acta.dignidad_codigo == acta.dignidad_codigo, Acta.canton == acta.canton,
-        Campo.tipo == "candidato", Campo.etiqueta_fuente == "nombre_impreso")).scalars().all()
+        Campo.tipo == "candidato", Campo.etiqueta_fuente.in_(("nombre_impreso", "manual")))).scalars().all()
     return {r for r in rows if r}
 
 
@@ -281,7 +281,7 @@ def active_campos(acta: Acta) -> list[Campo]:
     """Campos que cuentan: excluye páginas duplicadas/erróneas y grupos ignorados (quedan guardados)."""
     bad = {p.id for p in acta.paginas if p.estado in ("duplicada", "error")}
     ign = ignored_groups(acta)
-    return [c for c in acta.campos if c.pagina_id not in bad and c.grupo not in ign]
+    return [c for c in acta.campos if c.pagina_id not in bad and c.grupo not in ign and "descartada" not in (c.flags or [])]
 
 
 def values_of(acta: Acta, confirmed_only: bool) -> tuple[dict, dict]:
@@ -431,7 +431,8 @@ def _recompute(db: Session, acta: Acta) -> None:
     blocking = {"mismos_votos_que_otra_acta", "paginas_faltantes", "valores_repetidos_distintos", "pagina_duplicada_con_diferencias",
                 "identificacion_incompleta", "candidatura_en_varias_paginas", "total_paginas_inconsistente"}
     if st == "procesada" and (any(i["code"] in blocking for i in inc) or
-                              any({f for f in (c.flags or []) if not f.startswith("letras:")} - {"celda_inferida", "nombre_unificado"} for c in camp)):
+                              any({f for f in (c.flags or []) if not f.startswith("letras:")} - {"celda_inferida", "nombre_unificado", "agregado_manual", "candidato_asignado_manual"}
+                                  for c in camp)):
         st = "requiere_revision"
     acta.estado = st
 
@@ -550,3 +551,149 @@ def update_pagina_ident(db: Session, pag: Pagina, cambios: dict, usuario: str) -
         else:
             recompute(db, old_acta)
     return new
+
+
+# ----------------------------------------------------------------------------- correcciones manuales de filas
+# Cuando la lectura automática no reconoce bien las filas (foto mala, nombre ilegible), el revisor puede decir
+# a qué candidatura corresponde cada fila, agregar una fila que no se leyó y descartar una que no es del acta.
+# Todo queda en el historial; nunca se borra un valor reconocido por el sistema.
+
+KIND_NAMES = {"total_sufragantes": "Total de sufragantes", "blancos": "Votos blancos", "nulos": "Votos nulos"}
+
+
+def _clave(tipo: str, grupo: str, etiqueta: Optional[str]) -> str:
+    if tipo == "total_sufragantes":
+        return "total_sufragantes"
+    if tipo in ("blancos", "nulos"):
+        return f"{grupo}.{tipo}"
+    return f"{grupo}.cand.{etiqueta}"
+
+
+def _slug(nombre: str) -> str:
+    return re.sub(r"[^A-Z0-9]", "", compact(re.sub(r"\(.*?\)", "", nombre or "")).upper())[:20]
+
+
+def candidate_options(db: Session, acta: Acta) -> list[dict]:
+    """Candidaturas posibles para las filas de esta acta: catálogo (mismo ámbito) + nombres impresos ya leídos
+    en otras actas de la misma dignidad y cantón."""
+    out, seen = [], set()
+    if acta.dignidad_id:
+        for c in db.scalars(select(Candidato).where(Candidato.dignidad_id == acta.dignidad_id)
+                            .order_by(Candidato.grupo_codigo, Candidato.orden, Candidato.etiqueta)):
+            if all(not getattr(c, f) or compact(getattr(c, f)) == compact(getattr(acta, f))
+                   for f in ("provincia", "canton", "circunscripcion", "parroquia")):
+                seen.add((c.grupo_codigo, c.etiqueta))
+                out.append({"grupo": c.grupo_codigo, "etiqueta": c.etiqueta, "nombre": c.nombre, "catalogo": True})
+    rows = db.execute(select(Campo.grupo, Campo.etiqueta, Campo.nombre_impreso).join(Acta, Campo.acta_id == Acta.id).where(
+        Acta.proceso_id == acta.proceso_id, Acta.dignidad_codigo == acta.dignidad_codigo, Acta.canton == acta.canton,
+        Campo.tipo == "candidato", Campo.etiqueta_fuente.in_(("nombre_impreso", "manual")))).all()
+    for g, e, n in rows:
+        if e and (g or "UNICO", e) not in seen:
+            seen.add((g or "UNICO", e))
+            out.append({"grupo": g or "UNICO", "etiqueta": e, "nombre": n or e, "catalogo": False})
+    return out
+
+
+def _check_free(acta: Acta, clave: str, except_id: Optional[int] = None) -> None:
+    for c in active_campos(acta):
+        if c.clave == clave and c.id != except_id:
+            raise ReviewError("Esa fila ya existe en el acta. Corrija su valor o descártela antes de usar este nombre "
+                              "(una candidatura no puede contarse dos veces).")
+
+
+def assign_candidate(db: Session, campo: Campo, grupo: Optional[str], etiqueta: str, nombre: Optional[str],
+                     usuario: str) -> None:
+    """Indica a qué candidatura corresponde una fila leída (el valor no cambia)."""
+    acta = campo.acta
+    if acta.estado == "confirmada":
+        raise ReviewError("El acta está confirmada. Reábrala para modificarla.")
+    if campo.tipo != "candidato":
+        raise ReviewError("Solo las filas de candidaturas pueden reasignarse.")
+    etiqueta = (etiqueta or "").strip().upper() or _slug(nombre or "")
+    if not etiqueta:
+        raise ReviewError("Indique la candidatura.")
+    grupo = grupo or campo.grupo or "UNICO"
+    clave = _clave("candidato", grupo, etiqueta)
+    _check_free(acta, clave, except_id=campo.id)
+    antes = campo.nombre_impreso or campo.etiqueta
+    campo.clave, campo.grupo, campo.etiqueta, campo.etiqueta_fuente = clave, grupo, etiqueta, "manual"
+    campo.nombre_impreso = nombre or campo.nombre_impreso
+    campo.flags = [f for f in (campo.flags or []) if f != "nombre_unificado"] + ["candidato_asignado_manual"]
+    cand = match_candidato(db, acta, grupo, etiqueta)
+    campo.candidato_id = cand.id if cand else None
+    db.add(HistorialCampo(campo_id=campo.id, acta_id=acta.id, clave=clave, valor_anterior=campo.valor_confirmado,
+                          valor_nuevo=campo.valor_confirmado, accion="reasignar",
+                          motivo=f"Fila «{antes}» asignada a «{nombre or etiqueta}»", usuario=usuario))
+    db.flush()
+    recompute(db, acta)
+
+
+def add_row(db: Session, acta: Acta, tipo: str, grupo: Optional[str], etiqueta: Optional[str], nombre: Optional[str],
+            valor: int, usuario: str, pagina_id: Optional[int] = None) -> Campo:
+    """Agrega una fila que la lectura automática no encontró, con el valor escrito en el acta (queda como corregido)."""
+    if acta.estado == "confirmada":
+        raise ReviewError("El acta está confirmada. Reábrala para modificarla.")
+    if tipo not in ("candidato", "total_sufragantes", "blancos", "nulos"):
+        raise ReviewError("Tipo de fila inválido.")
+    if valor is None or valor < 0 or valor > 999999:
+        raise ReviewError("Escriba el valor que figura en el acta.")
+    grupo = grupo or "UNICO"
+    if tipo == "candidato":
+        etiqueta = (etiqueta or "").strip().upper() or _slug(nombre or "")
+        if not etiqueta:
+            raise ReviewError("Indique la candidatura.")
+    else:
+        etiqueta = None
+    clave = _clave(tipo, grupo, etiqueta)
+    _check_free(acta, clave)
+    pages = sorted([p for p in acta.paginas if p.estado not in ("duplicada", "error")], key=lambda p: (p.pagina_num or 0, p.id))
+    page = next((p for p in pages if p.id == pagina_id), pages[0] if pages else None)
+    if page is None:
+        raise ReviewError("El acta no tiene páginas válidas.")
+    c = Campo(acta_id=acta.id, pagina_id=page.id, clave=clave, tipo=tipo, grupo=grupo, etiqueta=etiqueta,
+              etiqueta_fuente="manual" if tipo == "candidato" else None, nombre_impreso=nombre if tipo == "candidato" else None,
+              valor_reconocido=None, valor_confirmado=valor, confianza=0.0, digitos=[], flags=["agregado_manual"],
+              estado_revision="corregido", revisado_por=usuario, revisado_en=datetime.now())
+    if tipo == "candidato":
+        cand = match_candidato(db, acta, grupo, etiqueta)
+        c.candidato_id = cand.id if cand else None
+    db.add(c)
+    db.flush()
+    db.add(HistorialCampo(campo_id=c.id, acta_id=acta.id, clave=clave, valor_anterior=None, valor_nuevo=valor,
+                          accion="agregar", motivo=f"Fila agregada a mano: {nombre or KIND_NAMES.get(tipo, clave)}",
+                          usuario=usuario))
+    db.flush()
+    db.refresh(acta)
+    recompute(db, acta)
+    return c
+
+
+def discard_row(db: Session, campo: Campo, motivo: Optional[str], usuario: str, restaurar: bool = False) -> None:
+    """Descarta una fila que no corresponde (resto de sello, fila leída dos veces...). No se borra: deja de contar
+    y puede restaurarse. Una fila agregada a mano sí se elimina."""
+    acta = campo.acta
+    if acta.estado == "confirmada":
+        raise ReviewError("El acta está confirmada. Reábrala para modificarla.")
+    flags = list(campo.flags or [])
+    if restaurar:
+        if "descartada" not in flags:
+            return
+        _check_free(acta, campo.clave, except_id=campo.id)
+        campo.flags = [f for f in flags if f != "descartada"]
+        accion = "restaurar"
+    elif "agregado_manual" in flags:
+        # el historial de la fila se borra con ella: queda constancia en la auditoría del acta
+        audit(db, "acta", acta.id, "fila_manual_eliminada", {"clave": campo.clave, "nombre": campo.nombre_impreso,
+                                                             "valor": campo.valor_confirmado, "motivo": motivo}, usuario)
+        db.delete(campo)
+        db.flush()
+        db.refresh(acta)
+        recompute(db, acta)
+        return
+    else:
+        campo.flags = flags + ["descartada"]
+        accion = "descartar"
+    db.add(HistorialCampo(campo_id=campo.id, acta_id=acta.id, clave=campo.clave, valor_anterior=campo.valor_confirmado,
+                          valor_nuevo=campo.valor_confirmado, accion=accion, motivo=motivo, usuario=usuario))
+    db.flush()
+    recompute(db, acta)

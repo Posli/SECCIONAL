@@ -499,7 +499,9 @@ def get_acta(aid: int, db: Session = Depends(get_db)):
     ign = svc.ignored_groups(a)
     x["campos_detalle"] = [{**to_dict(c), "candidato": c.candidato.nombre if c.candidato else None,
                             "organizacion": c.candidato.organizacion.nombre if c.candidato and c.candidato.organizacion else None,
-                            "inactivo": c.pagina_id in dup_pages or c.grupo in ign} for c in campos]
+                            "descartada": "descartada" in (c.flags or []),
+                            "inactivo": c.pagina_id in dup_pages or c.grupo in ign or "descartada" in (c.flags or [])}
+                           for c in campos]
     x["historial"] = [to_dict(h) for h in db.scalars(select(HistorialCampo).where(HistorialCampo.acta_id == aid).order_by(HistorialCampo.fecha.desc()))]
     x["auditoria"] = [to_dict(h) for h in db.scalars(select(Auditoria).where(Auditoria.entidad == "acta", Auditoria.entidad_id == aid).order_by(Auditoria.fecha.desc()))]
     return x
@@ -529,6 +531,69 @@ def update_campo(cid: int, body: CampoIn, db: Session = Depends(get_db), u: str 
         raise HTTPException(409, str(e))
     db.commit()
     return {"campo": to_dict(c), "acta": acta_summary(c.acta), "validacion": c.acta.validacion}
+
+
+class AsignarIn(BaseModel):
+    grupo: Optional[str] = None
+    etiqueta: Optional[str] = None
+    nombre: Optional[str] = None
+
+
+@app.get("/api/actas/{aid}/opciones")
+def acta_options(aid: int, db: Session = Depends(get_db)):
+    """Candidaturas disponibles para asignar o agregar filas a mano."""
+    a = get_or_404(db, Acta, aid)
+    return {"candidatos": svc.candidate_options(db, a)}
+
+
+@app.put("/api/campos/{cid}/candidato")
+def assign_candidate(cid: int, body: AsignarIn, db: Session = Depends(get_db), u: str = Depends(user)):
+    c = get_or_404(db, Campo, cid)
+    try:
+        svc.assign_candidate(db, c, body.grupo, body.etiqueta or "", body.nombre, u)
+    except svc.ReviewError as e:
+        db.rollback()
+        raise HTTPException(409, str(e))
+    db.commit()
+    return {"ok": True}
+
+
+class FilaIn(BaseModel):
+    tipo: str = "candidato"
+    grupo: Optional[str] = None
+    etiqueta: Optional[str] = None
+    nombre: Optional[str] = None
+    valor: int
+    pagina_id: Optional[int] = None
+
+
+@app.post("/api/actas/{aid}/filas")
+def add_row(aid: int, body: FilaIn, db: Session = Depends(get_db), u: str = Depends(user)):
+    a = get_or_404(db, Acta, aid)
+    try:
+        c = svc.add_row(db, a, body.tipo, body.grupo, body.etiqueta, body.nombre, body.valor, u, body.pagina_id)
+    except svc.ReviewError as e:
+        db.rollback()
+        raise HTTPException(409, str(e))
+    db.commit()
+    return {"id": c.id}
+
+
+class DescartarIn(BaseModel):
+    motivo: Optional[str] = None
+    restaurar: bool = False
+
+
+@app.post("/api/campos/{cid}/descartar")
+def discard_row(cid: int, body: DescartarIn, db: Session = Depends(get_db), u: str = Depends(user)):
+    c = get_or_404(db, Campo, cid)
+    try:
+        svc.discard_row(db, c, body.motivo, u, restaurar=body.restaurar)
+    except svc.ReviewError as e:
+        db.rollback()
+        raise HTTPException(409, str(e))
+    db.commit()
+    return {"ok": True}
 
 
 class MotivoIn(BaseModel):
