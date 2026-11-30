@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import csv
 import io
+import re
 import shutil
 import zipfile
 from collections import defaultdict
@@ -541,6 +542,19 @@ def avance_html(db: Session, proceso_id: int) -> str:
                 f'<p class="m">Blancos: <b>{n(gr["blancos"])}</b> · Nulos: <b>{n(gr["nulos"])}</b> · Votos a candidaturas: <b>{n(gr["candidatos"])}</b></p>'
         if not g["grupos"]:
             res_html = '<p class="m">Aún no hay actas confirmadas.</p>'
+        # desglose por parroquia y por mesas de mujeres/hombres
+        for tipo, titulo in (("parroquia", "Por parroquia"), ("genero", "Por mesas de mujeres y de hombres")):
+            segs = [x for x in g.get("segmentos", []) if x["tipo"] == tipo]
+            if not segs or not g["resultados"]:
+                continue
+            cols = [(r["clave"], re.sub(r"\s*\(lista.*\)", "", r["nombre"] or r["etiqueta"], flags=re.I)) for r in g["resultados"]]
+            nom = (lambda v: {"F": "Mujeres (F)", "M": "Hombres (M)"}.get(v, v)) if tipo == "genero" else (lambda v: v)
+            res_html += (f'<h3>{titulo}</h3><div class="sc"><table><tr><th>{"Mesas" if tipo == "genero" else "Parroquia"}</th><th>Actas</th><th>Sufragantes</th>'
+                         + "".join(f"<th>{e(c)}</th>" for _, c in cols) + "<th>Blancos</th><th>Nulos</th></tr>"
+                         + "".join(f'<tr><td>{e(nom(x["valor"]))}</td><td>{n(x["actas"])}</td><td>{n(x["sufragantes"])}</td>'
+                                   + "".join(f'<td>{n(x["candidatos"].get(k, 0))}</td>' for k, _ in cols)
+                                   + f'<td>{n(x["blancos"])}</td><td>{n(x["nulos"])}</td></tr>' for x in segs)
+                         + "</table></div>")
         secciones.append(
             f'<section><h2>{e(g["nombre"])}</h2><div class="k">' +
             "".join(f'<div><small>{e(a)}</small><b>{b}</b></div>' for a, b in kpis) +
@@ -558,6 +572,25 @@ def avance_html(db: Session, proceso_id: int) -> str:
     tabla = (f'<section><h2>Actas por junta</h2><div class="sc"><table><tr><th>Parroquia</th><th>Zona</th><th>Junta</th>'
              + "".join(f"<th>{e(c)}</th>" for c in digs) + "</tr>" + "".join(filas) + "</table></div></section>") if filas else ""
 
+    # actas cuya suma no cuadra (todas las identificadas, también las no confirmadas: es control de calidad)
+    sumas = inconsistencias_suma(db, proceso_id)
+    suma_html = ""
+    if sumas:
+        partes = []
+        for k, titulo in SUMA_TIPOS.items():
+            rs = [x for x in sumas if x["tipo"] == k]
+            if not rs:
+                continue
+            extra = "Casillas corregidas" if k == "lectura" else "Observación"
+            partes.append(f"<h3>{e(titulo)} ({len(rs)})</h3><div class=\"sc\"><table><tr><th>Dignidad</th><th>Parroquia</th><th>Junta</th>"
+                          f"<th>Código</th><th>Sufragantes</th><th>Suma votos</th><th>Diferencia</th><th>{extra}</th></tr>"
+                          + "".join(f'<tr><td>{e(x["dignidad"] or "")}</td><td>{e(x["parroquia"] or "")}</td><td>{e((x["junta"] or "?") + " " + (x["genero"] or ""))}</td>'
+                                    f'<td>{e(x["codigo"] or "")}</td><td>{n(x["total_sufragantes"])}</td><td>{n(x["suma_votos"])}</td>'
+                                    f'<td>{e(x["detalle"] or "")}</td><td style="white-space:normal">{e((x["correcciones"] if k == "lectura" else x["observacion"]) or "")}</td></tr>'
+                                    for x in rs) + "</table></div>")
+        suma_html = ("<section><h2>Actas cuya suma no cuadra</h2><p class=\"m\">Votos de candidaturas + blancos + nulos frente al total de "
+                     "sufragantes, acta por acta (incluye actas aún no confirmadas).</p>" + "".join(partes) + "</section>")
+
     return f"""<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Avance — {e(proc.nombre if proc else '')}</title>{icon_tag}<style>
 body{{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#fff;color:#0f172a;font-size:14px}}
@@ -574,6 +607,6 @@ th,td{{border-bottom:1px solid #e2e8f0;padding:5px 6px;text-align:left;white-spa
 </style></head><body><main>
 <div style="display:flex;gap:12px;align-items:center">{logo_tag}<h1>{e(proc.nombre if proc else 'Proceso electoral')}</h1></div>
 <p class="m">Corte: <b>{e(d['generado'].replace('T', ' '))}</b> · Los resultados incluyen solo actas revisadas y confirmadas. Documento de solo lectura.</p>
-{''.join(secciones)}{tabla}
+{''.join(secciones)}{suma_html}{tabla}
 <footer>Generado por el sistema local de actas. Las cifras pueden cambiar a medida que se confirman nuevas actas.</footer>
 </main></body></html>"""
