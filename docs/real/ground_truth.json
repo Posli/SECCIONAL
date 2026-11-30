@@ -1,164 +1,197 @@
 {
-  "descripcion": "Actas REALES de alcalde (formato CNE 2027, dígitos a mano libre). Transcripción manual. Solo se conservan páginas sin firmas ni cédulas de miembros de junta.",
-  "actas": [
-    {
-      "documento": "alcalde_loja_vc_0001M_p1-2.pdf",
-      "paginas": [
-        [
-          1,
-          3
-        ],
-        [
-          2,
-          3
-        ]
-      ],
-      "ident": {
-        "provincia": "LOJA",
-        "canton": "LOJA",
-        "parroquia": "SAN SEBASTIAN",
-        "junta": "0001",
-        "genero": "M",
-        "codigo_acta": "30324"
-      },
-      "valores": {
-        "total_sufragantes": 1,
-        "UNICO.blancos": 0,
-        "UNICO.nulos": 0,
-        "JOSE BOLIVAR CASTILLO VIVANCO": 0,
-        "JORGE REYES JARAMILLO": 0,
-        "PATRICIA PICOITA": 0,
-        "HENRY CARRION JUMBO": 0,
-        "PATRICIO VALDIVIESO ESPINOSA": 1,
-        "JESUS CARDENAS LOPEZ": 0,
-        "FRANCO QUEZADA": 0,
-        "DANIEL FERNANDO AGUIRRE REYES": 0
-      },
-      "plantilla": "alcalde_2027_real_v1"
-    },
-    {
-      "documento": "alcalde_puyo_0050M_p1.pdf",
-      "paginas": [
-        [
-          null,
-          null
-        ]
-      ],
-      "ident": {
-        "provincia": "PASTAZA",
-        "canton": "PASTAZA",
-        "parroquia": "PUYO",
-        "junta": "0050",
-        "genero": "M",
-        "codigo_acta": "38682"
-      },
-      "valores": {
-        "total_sufragantes": 116,
-        "UNICO.blancos": 2,
-        "UNICO.nulos": 5,
-        "JIMMY GARCES": 43,
-        "MARCO ANDINO": 4,
-        "JAIME GUEVARA": 50,
-        "MIJAIL ALVAREZ": 12
-      },
-      "plantilla": "alcalde_2027_real_v1"
-    },
-    {
-      "documento": "alcalde_quito_lamena_0001M_p1-2.pdf",
-      "plantilla": "alcalde_2027_real_v1",
-      "paginas": [
-        [
-          null,
-          null
-        ],
-        [
-          null,
-          null
-        ]
-      ],
-      "ident": {
-        "provincia": "PICHINCHA",
-        "canton": "QUITO",
-        "parroquia": "LA MENA",
-        "junta": "0001",
-        "genero": "M",
-        "codigo_acta": "43733"
-      },
-      "valores": {
-        "total_sufragantes": 277,
-        "UNICO.blancos": 7,
-        "UNICO.nulos": 28,
-        "GALO ALMEIDA GARZON": 19,
-        "PABEL MUNOZ": 95,
-        "BERNARDO JIJON": 23,
-        "CESAR DIAZ": 0,
-        "LINDA ROMERO": 2,
-        "HAROLD BURBANO": 46,
-        "JORGE YUNDA": 42,
-        "PAUL DESAMBLANC": 0,
-        "CARLA LARREA": 5,
-        "WILSON MERINO": 10
-      }
-    },
-    {
-      "documento": "concejales_ambuqui_0006F_p1.pdf",
-      "plantilla": "concejales_2027_real_v1",
-      "paginas": [
-        [
-          1,
-          2
-        ]
-      ],
-      "ident": {
-        "provincia": "IMBABURA",
-        "canton": "IBARRA",
-        "parroquia": "AMBUQUI/CHOTA",
-        "junta": "0006",
-        "genero": "F",
-        "codigo_acta": "28712"
-      },
-      "valores": {
-        "total_sufragantes": 86,
-        "UNICO.blancos": 9,
-        "UNICO.nulos": 9,
-        "RENOVACION DEMOCRATICA": 0,
-        "SOMOS LIBRES CONTIGO": 9,
-        "MOVIMIENTO ACCION DEMOCRATICA NACIONAL ADN": 16,
-        "PARTIDO AVANZA": 29,
-        "MOVIMIENTO JUNTOS": 14
-      }
-    },
-    {
-      "documento": "alcalde_colimes_sanjacinto_0002F_foto.jpg",
-      "plantilla": "alcalde_2027_v1",
-      "paginas": [
-        [
-          1,
-          1
-        ]
-      ],
-      "nota": "Copia CONOCIMIENTO PÚBLICO fotografiada con celular (Colimes, 29-nov-2026). Parte inferior borrada (firmas y cédulas).",
-      "ident": {
-        "provincia": "GUAYAS",
-        "canton": "COLIMES",
-        "parroquia": "SAN JACINTO",
-        "junta": "0002",
-        "genero": "F",
-        "codigo_acta": "18019285"
-      },
-      "valores": {
-        "total_sufragantes": 324,
-        "UNICO.blancos": 30,
-        "UNICO.nulos": 6,
-        "WASHINGTON MENDOZA": 102,
-        "ROCIO PEREZ GUADAMUD": 2,
-        "CESAR MORANTE": 15,
-        "PABLO ALVARADO BRIONES": 15,
-        "ALEX QUINTO": 47,
-        "DIANA GUERRERO": 6,
-        "MARIA LUCILA ROMERO": 93,
-        "VICENTE GUERRERO": 8
-      }
-    }
-  ]
+ "descripcion": "Actas REALES de alcalde (formato CNE 2027, dígitos a mano libre). Transcripción manual. Solo se conservan páginas sin firmas ni cédulas de miembros de junta.",
+ "actas": [
+  {
+   "documento": "alcalde_loja_vc_0001M_p1-2.pdf",
+   "paginas": [
+    [
+     1,
+     3
+    ],
+    [
+     2,
+     3
+    ]
+   ],
+   "ident": {
+    "provincia": "LOJA",
+    "canton": "LOJA",
+    "parroquia": "SAN SEBASTIAN",
+    "junta": "0001",
+    "genero": "M",
+    "codigo_acta": "30324"
+   },
+   "valores": {
+    "total_sufragantes": 1,
+    "UNICO.blancos": 0,
+    "UNICO.nulos": 0,
+    "JOSE BOLIVAR CASTILLO VIVANCO": 0,
+    "JORGE REYES JARAMILLO": 0,
+    "PATRICIA PICOITA": 0,
+    "HENRY CARRION JUMBO": 0,
+    "PATRICIO VALDIVIESO ESPINOSA": 1,
+    "JESUS CARDENAS LOPEZ": 0,
+    "FRANCO QUEZADA": 0,
+    "DANIEL FERNANDO AGUIRRE REYES": 0
+   },
+   "plantilla": "alcalde_2027_real_v1"
+  },
+  {
+   "documento": "alcalde_puyo_0050M_p1.pdf",
+   "paginas": [
+    [
+     null,
+     null
+    ]
+   ],
+   "ident": {
+    "provincia": "PASTAZA",
+    "canton": "PASTAZA",
+    "parroquia": "PUYO",
+    "junta": "0050",
+    "genero": "M",
+    "codigo_acta": "38682"
+   },
+   "valores": {
+    "total_sufragantes": 116,
+    "UNICO.blancos": 2,
+    "UNICO.nulos": 5,
+    "JIMMY GARCES": 43,
+    "MARCO ANDINO": 4,
+    "JAIME GUEVARA": 50,
+    "MIJAIL ALVAREZ": 12
+   },
+   "plantilla": "alcalde_2027_real_v1"
+  },
+  {
+   "documento": "alcalde_quito_lamena_0001M_p1-2.pdf",
+   "plantilla": "alcalde_2027_real_v1",
+   "paginas": [
+    [
+     null,
+     null
+    ],
+    [
+     null,
+     null
+    ]
+   ],
+   "ident": {
+    "provincia": "PICHINCHA",
+    "canton": "QUITO",
+    "parroquia": "LA MENA",
+    "junta": "0001",
+    "genero": "M",
+    "codigo_acta": "43733"
+   },
+   "valores": {
+    "total_sufragantes": 277,
+    "UNICO.blancos": 7,
+    "UNICO.nulos": 28,
+    "GALO ALMEIDA GARZON": 19,
+    "PABEL MUNOZ": 95,
+    "BERNARDO JIJON": 23,
+    "CESAR DIAZ": 0,
+    "LINDA ROMERO": 2,
+    "HAROLD BURBANO": 46,
+    "JORGE YUNDA": 42,
+    "PAUL DESAMBLANC": 0,
+    "CARLA LARREA": 5,
+    "WILSON MERINO": 10
+   }
+  },
+  {
+   "documento": "concejales_ambuqui_0006F_p1.pdf",
+   "plantilla": "concejales_2027_real_v1",
+   "paginas": [
+    [
+     1,
+     2
+    ]
+   ],
+   "ident": {
+    "provincia": "IMBABURA",
+    "canton": "IBARRA",
+    "parroquia": "AMBUQUI/CHOTA",
+    "junta": "0006",
+    "genero": "F",
+    "codigo_acta": "28712"
+   },
+   "valores": {
+    "total_sufragantes": 86,
+    "UNICO.blancos": 9,
+    "UNICO.nulos": 9,
+    "RENOVACION DEMOCRATICA": 0,
+    "SOMOS LIBRES CONTIGO": 9,
+    "MOVIMIENTO ACCION DEMOCRATICA NACIONAL ADN": 16,
+    "PARTIDO AVANZA": 29,
+    "MOVIMIENTO JUNTOS": 14
+   }
+  },
+  {
+   "documento": "alcalde_colimes_sanjacinto_0002F_foto.jpg",
+   "plantilla": "alcalde_2027_v1",
+   "paginas": [
+    [
+     1,
+     1
+    ]
+   ],
+   "nota": "Copia CONOCIMIENTO PÚBLICO fotografiada con celular (Colimes, 29-nov-2026). Parte inferior borrada (firmas y cédulas).",
+   "ident": {
+    "provincia": "GUAYAS",
+    "canton": "COLIMES",
+    "parroquia": "SAN JACINTO",
+    "junta": "0002",
+    "genero": "F",
+    "codigo_acta": "18019285"
+   },
+   "valores": {
+    "total_sufragantes": 324,
+    "UNICO.blancos": 30,
+    "UNICO.nulos": 6,
+    "WASHINGTON MENDOZA": 102,
+    "ROCIO PEREZ GUADAMUD": 2,
+    "CESAR MORANTE": 15,
+    "PABLO ALVARADO BRIONES": 15,
+    "ALEX QUINTO": 47,
+    "DIANA GUERRERO": 6,
+    "MARIA LUCILA ROMERO": 93,
+    "VICENTE GUERRERO": 8
+   }
+  },
+  {
+   "documento": "alcalde_colimes_sanjacinto_0001F_foto.jpg",
+   "plantilla": "alcalde_2027_v1",
+   "paginas": [
+    [
+     1,
+     1
+    ]
+   ],
+   "nota": "Copia CONOCIMIENTO PÚBLICO fotografiada con celular (Colimes, 30-nov-2026). Firmas y cédulas tapadas. Hay '3' con el trazo superior muy tenue y un '7' escrito sobre la raya: el sistema puede leerlos mal, pero DEBE marcarlos con baja confianza y la suma debe fallar.",
+   "max_dudosos": 3,
+   "ident": {
+    "provincia": "GUAYAS",
+    "canton": "COLIMES",
+    "parroquia": "SAN JACINTO",
+    "junta": "0001",
+    "genero": "F",
+    "codigo_acta": "18019284"
+   },
+   "valores": {
+    "total_sufragantes": 330,
+    "UNICO.blancos": 38,
+    "UNICO.nulos": 14,
+    "WASHINGTON MENDOZA": 107,
+    "ROCIO PEREZ GUADAMUD": 3,
+    "CESAR MORANTE": 15,
+    "PABLO ALVARADO BRIONES": 12,
+    "ALEX QUINTO": 50,
+    "DIANA GUERRERO": 3,
+    "MARIA LUCILA ROMERO": 77,
+    "VICENTE GUERRERO": 11
+   }
+  }
+ ]
 }

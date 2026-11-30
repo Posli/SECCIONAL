@@ -32,6 +32,12 @@ def _digits_of(value: int, n: int = 3) -> list[int]:
     return [int(c) for c in str(value).zfill(n)[-n:]]
 
 
+def _conf_of(info: dict, key: str, i: int) -> float:
+    d = (info.get(key) or [{}] * 3)
+    d = d[i] if i < len(d) else {}
+    return d.get("conf", 0.9) if d.get("state") == "digito" else 0.3
+
+
 def diagnose_sum(term_keys: list[str], target_key: str, values: dict[str, Optional[int]],
                  digits_info: Optional[dict[str, list[dict]]] = None, confirmed: Optional[set[str]] = None,
                  max_suggestions: int = 4) -> dict:
@@ -79,12 +85,39 @@ def diagnose_sum(term_keys: list[str], target_key: str, values: dict[str, Option
             d = info[i] if i < len(info) else {}
             p_alt = next((pp for dd, pp in (d.get("top3") or []) if dd == alt), 0.0)
             p_cur = d.get("conf", 0.9) if d.get("state") == "digito" else 0.3
-            score = (p_alt + 0.02) * (1.05 - p_cur) * (0.25 if k in confirmed else 1.0)
+            # razón de probabilidades: cuánto más creíble es la alternativa que lo leído (comparable con pares)
+            score = (p_alt + 0.002) / (p_cur + 0.002) * (0.25 if k in confirmed else 1.0)
             new_val = v + need
             sugg.append({"campo": k, "posicion": POS[i], "leido": cur[i], "alternativa": alt,
                          "valor_actual": v, "valor_sugerido": new_val, "puntaje": round(score, 5),
                          "prob_alternativa": round(p_alt, 4), "confianza_leida": round(p_cur, 4),
                          "mensaje": f"{k}: {POS[i]} {cur[i]}→{alt} ({str(v).zfill(3)}→{str(new_val).zfill(3)})"})
+    # dos casillas dudosas a la vez (p. ej. dos "3" leídos como "5"): combinaciones de las alternativas top-3
+    alts = []
+    for k in keys:
+        info = digits_info.get(k) or []
+        cur = _digits_of(values[k])
+        sign = 1 if k != target_key else -1  # efecto del cambio sobre (suma - objetivo)
+        for i, w in enumerate(WEIGHTS):
+            d = info[i] if i < len(info) else {}
+            for alt, p_alt in (d.get("top3") or [])[1:]:
+                if alt != cur[i] and p_alt >= 0.02:
+                    alts.append((k, i, cur[i], alt, p_alt, sign * (alt - cur[i]) * w))
+    for a_i in range(len(alts)):
+        for b_i in range(a_i + 1, len(alts)):
+            A, B = alts[a_i], alts[b_i]
+            if (A[0], A[1]) == (B[0], B[1]) or A[5] + B[5] != -diff:
+                continue
+            pa = _conf_of(digits_info, A[0], A[1])
+            pb = _conf_of(digits_info, B[0], B[1])
+            score = (A[4] + 0.002) / (pa + 0.002) * (B[4] + 0.002) / (pb + 0.002) * (
+                0.25 if A[0] in confirmed or B[0] in confirmed else 1.0)
+            msg = " y ".join(f"{k}: {POS[i]} {c}→{a}" for k, i, c, a, _, _ in (A, B))
+            sugg.append({"campo": A[0], "campos": [A[0], B[0]], "posicion": POS[A[1]], "leido": A[2], "alternativa": A[3],
+                         "valor_actual": values[A[0]], "valor_sugerido": values[A[0]] + (A[3] - A[2]) * WEIGHTS[A[1]],
+                         "segundo": {"campo": B[0], "valor_actual": values[B[0]],
+                                     "valor_sugerido": values[B[0]] + (B[3] - B[2]) * WEIGHTS[B[1]]},
+                         "puntaje": round(score, 5), "prob_alternativa": round(A[4] * B[4], 4), "mensaje": msg})
     sugg.sort(key=lambda x: -x["puntaje"])
     out["sugerencias"] = sugg[:max_suggestions]
     lado = "sobran" if diff > 0 else "faltan"

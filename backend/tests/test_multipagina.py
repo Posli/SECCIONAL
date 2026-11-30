@@ -295,3 +295,19 @@ def test_otra_copia_de_la_misma_acta_no_se_suma(db):
     svc.register_result(db, doc(db), publica2)
     db.refresh(acta)
     assert any(i["code"] == "pagina_duplicada_con_diferencias" for i in acta.incidencias)
+
+
+def test_sugerencia_dos_casillas_corrige_la_suma():
+    """Dos '3' leídos como '5' (sobran 4): el diagnóstico debe proponer ambos cambios a la vez, no empeorar la suma."""
+    from ocr.validation import diagnose_sum
+    vals = {"total": 10, "a": 5, "b": 5, "c": 4}
+    info = {"total": [{"state": "digito", "conf": .99, "top3": [(0, .99)]}] * 2 + [{"state": "digito", "conf": .99, "top3": [(0, .99)]}],
+            "a": [{"state": "digito", "conf": .99, "top3": [(0, .99)]}] * 2 + [{"state": "digito", "conf": .6, "top3": [(5, .6), (3, .3)]}],
+            "b": [{"state": "digito", "conf": .99, "top3": [(0, .99)]}] * 2 + [{"state": "digito", "conf": .7, "top3": [(5, .7), (3, .2)]}],
+            "c": [{"state": "digito", "conf": .99, "top3": [(0, .99)]}] * 3}
+    out = diagnose_sum(["a", "b", "c"], "total", vals, info)
+    pares = [s for s in out["sugerencias"] if "campos" in s]
+    assert pares and sorted(pares[0]["campos"]) == ["a", "b"]
+    for s in pares:  # toda sugerencia de pares debe hacer cuadrar la cuenta
+        nuevo = dict(vals); nuevo[s["campo"]] = s["valor_sugerido"]; nuevo[s["segundo"]["campo"]] = s["segundo"]["valor_sugerido"]
+        assert nuevo["a"] + nuevo["b"] + nuevo["c"] == nuevo["total"]

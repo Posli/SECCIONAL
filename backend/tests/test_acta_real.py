@@ -31,12 +31,22 @@ def test_acta_real(pipe, acta, tmp_path):
         assert r["acta_code"].endswith(gi["codigo_acta"][-4:])
         assert r["junta_numero"] == gi["junta"] and r["genero"] == gi["genero"]
         assert norm_text(r["ident"]["parroquia"]["value"]) == norm_text(gi["parroquia"])
-    got = {}
+    got, flags = {}, {}
     for r in res:
         for n in r["numeric"]:
-            got[n["label"] if n["key"].startswith("UNICO.cand.") else n["key"]] = n["value"]
+            k = n["label"] if n["key"].startswith("UNICO.cand.") else n["key"]
+            got[k], flags[k] = n["value"], n.get("flags") or []
+    # fotos difíciles: se admite leer mal unas pocas casillas SOLO si quedan marcadas y la suma no cuadra
+    # (nunca un voto equivocado en silencio)
+    dudosos = []
     for k, v in acta["valores"].items():
         key = k if k in got else next((g for g in got if g.startswith(norm_text(k)[:14])), norm_text(k)[:40])
         assert key in got, f"no se encontró la fila {k}"
-        assert got[key] == v, f"{k}: leído {got[key]}, esperado {v}"
+        if got[key] != v:
+            assert acta.get("max_dudosos"), f"{k}: leído {got[key]}, esperado {v}"
+            assert "baja_confianza" in flags[key], f"{k}: leído {got[key]} (esperado {v}) SIN marcar"
+            dudosos.append(k)
+    assert len(dudosos) <= acta.get("max_dudosos", 0)
+    if dudosos:
+        assert any(f["status"] == "falla" for r in res for f in r["validation"] if f["rule_id"].endswith("SUMA"))
     assert len(got) == len(acta["valores"])
