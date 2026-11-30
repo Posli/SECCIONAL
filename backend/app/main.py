@@ -714,6 +714,48 @@ def update_pagina(pgid: int, body: PaginaIn, db: Session = Depends(get_db), u: s
     return {"acta_id": a.id}
 
 
+@app.get("/api/paginas/{pgid}/escaneo")
+def page_scan(pgid: int, db: Session = Depends(get_db)):
+    """La página COMPLETA tal como se subió (sin recortes del sistema), para revisarla a simple vista."""
+    pag = get_or_404(db, Pagina, pgid)
+    src = Path(pag.documento.ruta)
+    if not src.is_file():
+        raise HTTPException(404, "El archivo subido ya no está disponible")
+    if src.suffix.lower() != ".pdf":
+        return FileResponse(src)
+    out = settings.processed_dir / f"doc{pag.documento_id:06d}" / f"p{pag.page_index + 1:03d}_escaneo.jpg"
+    if not out.is_file():
+        import pymupdf
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with pymupdf.open(str(src)) as d:
+            page = d[pag.page_index]
+            zoom = min(2.5, 2200 / max(page.rect.width, page.rect.height))
+            page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), alpha=False).save(str(out), jpg_quality=88)
+    return FileResponse(out)
+
+
+@app.get("/api/procesos/{pid}/duplicadas")
+def list_duplicates(pid: int, db: Session = Depends(get_db)):
+    """Páginas que no suman por ser duplicadas, con a qué acta quedaron unidas, para verificar que de verdad
+    sean la misma junta (si no, se corrige su identificación y pasan a su propia acta)."""
+    rows = db.execute(select(Pagina, Documento).join(Documento, Pagina.documento_id == Documento.id)
+                      .where(Documento.proceso_id == pid, Pagina.estado == "duplicada")).all()
+    out = []
+    for pag, doc in rows:
+        a = pag.acta
+        orig = db.get(Pagina, pag.duplicada_de) if pag.duplicada_de else None
+        diff = bool(a and any(i.get("code") == "pagina_duplicada_con_diferencias" and i.get("pagina_id") == pag.id
+                              for i in (a.incidencias or [])))
+        out.append({"pagina_id": pag.id, "archivo": doc.nombre_archivo, "pagina": pag.page_index + 1,
+                    "mismo_archivo": bool(orig and orig.documento.sha256 == doc.sha256),
+                    "archivo_original": orig.documento.nombre_archivo if orig else None,
+                    "ident_leida": pag.ident, "codigo_leido": pag.codigo_acta, "acta_id": a.id if a else None,
+                    "acta": f"{a.dignidad_codigo} · {a.parroquia or '?'} · junta {a.junta_numero or '?'} {a.genero or ''}" if a else None,
+                    "acta_codigo": a.codigo_acta if a else None, "acta_estado": a.estado if a else None,
+                    "valores_distintos": diff})
+    return out
+
+
 @app.get("/api/archivo")
 def serve_file(ruta: str):
     """Sirve imágenes generadas, solo dentro de la carpeta de datos."""

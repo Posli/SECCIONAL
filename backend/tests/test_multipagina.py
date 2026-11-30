@@ -457,3 +457,32 @@ def test_relink_unifica_actas_ya_cargadas(db):
     db.flush()
     assert svc.relink_acta(db, a) == 1
     assert any(c.clave == "UNICO.cand.WASHINGTONMENDOZA" and c.candidato_id for c in a.campos)
+
+
+def test_pagina_duplicada_de_acta_confirmada_se_puede_corregir(db, tmp_path):
+    """Junta 22 F mal leída como 21 F: queda como duplicada de la 21 (ya confirmada). Con números distintos la
+    21 se reabre (no se ocultan votos) y, al corregir la identificación, la página pasa a su propia acta CON
+    sus valores (recuperados de la lectura original)."""
+    import json
+    def alc(a, b):
+        return [num("total_sufragantes", "total_sufragantes", a + b + 2), num("UNICO.blancos", "blancos", 1, "UNICO"),
+                num("UNICO.nulos", "nulos", 1, "UNICO"), num("UNICO.cand.ANA", "candidato", a, "UNICO", "ANA"),
+                num("UNICO.cand.BETO", "candidato", b, "UNICO", "BETO")]
+    svc.register_result(db, doc(db), result("ALCALDE", "alcalde_2027_v1", junta="21", page=1, total=1, numeric=alc(10, 20)))
+    a21 = db.query(Acta).one()
+    a21.dignidad.reglas_verificadas = True
+    for c in svc.active_campos(a21):
+        svc.update_campo(db, c, "confirmar", None, None, "t")
+    svc.confirm_acta(db, a21, "t", None)
+    r = result("ALCALDE", "alcalde_2027_v1", junta="21", page=1, total=1, numeric=alc(40, 5))
+    jp = tmp_path / "r.json"
+    jp.write_text(json.dumps(r))
+    r["_json_path"] = str(jp)
+    pag = svc.register_result(db, doc(db), r)
+    assert pag.estado == "duplicada" and a21.estado == "requiere_revision"  # reabierta: hay números distintos
+    nueva = svc.update_pagina_ident(db, pag, {"junta": "22"}, "t")
+    assert nueva.id != a21.id and nueva.junta_numero == "022"
+    vals, _ = svc.values_of(nueva, confirmed_only=False)
+    assert vals["UNICO.cand.ANA"] == 40 and vals["total_sufragantes"] == 47
+    db.refresh(a21)
+    assert not any(i["code"] == "pagina_duplicada_con_diferencias" for i in a21.incidencias)

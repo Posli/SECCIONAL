@@ -318,6 +318,7 @@ def assign_to_acta(db: Session, proceso_id: int, pag: Pagina, numeric: list[dict
         if diffs:
             acta.incidencias = list(acta.incidencias or []) + [
                 {"code": "pagina_duplicada_con_diferencias", "pagina_id": pag.id, "otra_copia": True, "diferencias": diffs}]
+            _reopen_on_conflict(db, acta, pag)
         audit(db, "pagina", pag.id, "otra_copia_de_la_misma_acta", {"acta": acta.id, "diferencias": diffs})
         recompute(db, acta)
         return acta
@@ -330,6 +331,7 @@ def assign_to_acta(db: Session, proceso_id: int, pag: Pagina, numeric: list[dict
         if not same_file and prev != new:
             acta.incidencias = list(acta.incidencias or []) + [
                 {"code": "pagina_duplicada_con_diferencias", "pagina_id": pag.id, "duplicada_de": dup.id}]
+            _reopen_on_conflict(db, acta, pag)
         audit(db, "pagina", pag.id, "duplicada", {"de": dup.id, "acta": acta.id})
         recompute(db, acta)
         return acta
@@ -360,6 +362,16 @@ def assign_to_acta(db: Session, proceso_id: int, pag: Pagina, numeric: list[dict
     _drop_empty_repeats(acta)
     recompute(db, acta)
     return acta
+
+
+def _reopen_on_conflict(db: Session, acta: Acta, pag: Pagina) -> None:
+    """Llegó otra página/copia de una junta YA CONFIRMADA con números distintos: puede ser otra junta mal
+    identificada (votos que no se están contando) o un error de lectura. Se reabre para que alguien lo mire."""
+    if acta.estado == "confirmada":
+        acta.estado = "requiere_revision"
+        acta.confirmada_en = acta.confirmada_por = None
+        audit(db, "acta", acta.id, "reabierta_automaticamente",
+              {"motivo": "llegó otra página de la misma junta con valores distintos", "pagina": pag.id})
 
 
 def _drop_empty_repeats(acta: Acta) -> None:
@@ -503,7 +515,9 @@ def _recompute(db: Session, acta: Acta) -> None:
     db.flush()
     db.refresh(acta)
     pages = [p for p in acta.paginas if p.estado != "duplicada"]
-    inc = [i for i in (acta.incidencias or []) if i.get("code") == "pagina_duplicada_con_diferencias"]
+    dup_ids = {p.id for p in acta.paginas if p.estado == "duplicada"}
+    # solo mientras esa página siga aquí como duplicada (si se corrigió su identificación, ya no aplica)
+    inc = [i for i in (acta.incidencias or []) if i.get("code") == "pagina_duplicada_con_diferencias" and i.get("pagina_id") in dup_ids]
     totals = [p.paginas_total for p in pages if p.paginas_total]
     expected = max(totals) if totals else max(
         acta.dignidad.paginas_por_acta if acta.dignidad and acta.dignidad.paginas_por_acta else 1, len(pages))
@@ -644,10 +658,19 @@ def reopen_acta(db: Session, acta: Acta, usuario: str, motivo: Optional[str]) ->
     recompute(db, acta)
 
 
+def _numeric_from_json(path: str) -> list[dict]:
+    import json
+    from pathlib import Path
+    try:
+        return list(json.loads(Path(path).read_text(encoding="utf-8")).get("numeric") or [])
+    except (OSError, ValueError):
+        return []
+
+
 def update_pagina_ident(db: Session, pag: Pagina, cambios: dict, usuario: str) -> Acta:
     """Corrección manual de identificación / paginación: reasigna la página a su acta correcta."""
     old_acta = pag.acta
-    if old_acta and old_acta.estado == "confirmada":
+    if old_acta and old_acta.estado == "confirmada" and pag.estado != "duplicada":
         raise ReviewError("El acta está confirmada. Reábrala para modificarla.")
     ident = dict(pag.ident or {})
     for k in ("provincia", "canton", "circunscripcion", "parroquia", "zona"):
@@ -669,6 +692,9 @@ def update_pagina_ident(db: Session, pag: Pagina, cambios: dict, usuario: str) -
                 "suggested_value": c.valor_sugerido, "conf": c.confianza, "region_text": c.region_texto,
                 "consensus": c.consenso, "digits": c.digitos, "box_norm": c.bbox, "crop_path": c.recorte,
                 "flags": c.flags} for c in campos]
+    if not numeric and pag.resultado_json:
+        # página que estaba como duplicada: sus filas no se guardaron; se recuperan de su lectura original
+        numeric = _numeric_from_json(pag.resultado_json)
     if pag.estado == "duplicada":
         pag.estado, pag.duplicada_de = "procesada", None
     for c in campos:

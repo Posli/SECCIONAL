@@ -129,14 +129,15 @@ routes.carga = async (v) => {
 
 // ------------------------------------------------------------------ revisión: lista
 routes.revision = async (v, arg) => {
-  if (arg) return reviewDetail(v, Number(arg));
+  if (arg) { const [aid, pg] = arg.split("p"); return reviewDetail(v, Number(aid), pg ? Number(pg) : null); }
   const params = new URLSearchParams(location.hash.split("?")[1] || "");
   const estado = params.get("estado") || "requiere_revision,inconsistente,procesada";
   const digs = await api(`/procesos/${pid()}/dignidades`);
   const draw = async () => {
     const q = new URLSearchParams({ estado: $("#fe").value, dignidad: $("#fd").value, q: $("#fq").value, junta: $("#fj").value, ...state.seg });
     const d = await api(`/procesos/${pid()}/actas?` + q);
-    $("#cnt").innerHTML = Object.entries(d.conteo).map(([k, n]) => `${badge(k)} ${n}`).join(" &nbsp; ");
+    $("#cnt").innerHTML = Object.entries(d.conteo).map(([k, n]) => k === "duplicada" && n ? `<a href="javascript:void 0" id="vdup">${badge(k)} ${n} páginas — ver cuáles</a>` : `${badge(k)} ${n}`).join(" &nbsp; ");
+    $("#vdup") && ($("#vdup").onclick = guard(showDups));
     $("#tb").innerHTML = d.items.map((a) => `<tr class="click" data-id="${a.id}"><td>${a.id}</td><td>${esc(a.dignidad_codigo)}</td>
       <td>${esc(a.provincia || "—")} / ${esc(a.canton || "—")} / ${esc(a.parroquia || "—")}</td><td>${esc(a.zona || "")}</td>
       <td>${esc(a.junta_numero || "—")} ${esc(a.genero || "")}</td><td class="num">${a.paginas_recibidas}/${a.paginas_esperadas || 1}${a.paginas_duplicadas ? ` <span class="badge b-duplicada">+${a.paginas_duplicadas} dup.</span>` : ""}</td>
@@ -145,6 +146,19 @@ routes.revision = async (v, arg) => {
     v.querySelectorAll("tr[data-id]").forEach((tr) => (tr.onclick = () => (location.hash = `#/revision/${tr.dataset.id}`)));
   };
   const seg = await segFilters(() => routes.revision(v));
+  async function showDups() {
+    const rows = await api(`/procesos/${pid()}/duplicadas`);
+    const id = (x) => x.ident_leida || {};
+    $("#dups").innerHTML = `<div class="box"><h2 style="margin-top:0">Páginas duplicadas (no suman)</h2>
+      <p class="small">Cada una quedó unida a un acta porque se leyó la <b>misma junta, género y parroquia</b>. Verifique en el escaneo que de verdad sea la misma junta. Si es otra, ábrala y corrija su identificación: pasa a su propia acta.</p>
+      <table><thead><tr><th>Archivo</th><th>Leído en esta página</th><th>Unida al acta</th><th>Estado del acta</th><th></th></tr></thead><tbody>
+      ${rows.map((x) => `<tr><td>${esc(x.archivo)} <span class="muted small">pág. ${x.pagina}</span></td>
+        <td class="small">${esc(id(x).parroquia || "?")} · junta ${esc(id(x).junta || "?")} ${esc(id(x).genero || "")} · código ${esc(x.codigo_leido || "—")}</td>
+        <td class="small"><a href="#/revision/${x.acta_id}">#${x.acta_id}</a> ${esc(x.acta || "")} · código ${esc(x.acta_codigo || "—")}${x.archivo_original ? `<br><span class="muted">igual a: ${esc(x.archivo_original)}</span>` : ""}</td>
+        <td>${badge(x.acta_estado || "")}${x.valores_distintos ? ' <span class="badge b-error">números distintos</span>' : ""}${x.codigo_leido && x.acta_codigo && x.codigo_leido !== x.acta_codigo ? ' <span class="badge b-requiere_revision">otro código</span>' : ""}</td>
+        <td><a href="#/revision/${x.acta_id}p${x.pagina_id}"><button>Ver / corregir</button></a></td></tr>`).join("") || '<tr><td colspan="5" class="muted">No hay páginas duplicadas.</td></tr>'}</tbody></table></div>`;
+    $("#dups").scrollIntoView({ behavior: "smooth" });
+  }
   v.innerHTML = `<h1>Revisión documental</h1><p class="hint">Solo las actas confirmadas entran al consolidado. Abra un acta para validar, corregir y confirmar.</p>
     <div class="row" style="margin-bottom:8px">
       <select id="fe">${[["requiere_revision,inconsistente,procesada", "Por revisar"], ["requiere_revision", "Requiere revisión"], ["inconsistente", "Inconsistentes"], ["procesada", "Procesadas"], ["confirmada", "Confirmadas"], ["error_procesamiento", "Con error"], ["", "Todas"]].map(([k, t]) => `<option value="${k}" ${k === estado ? "selected" : ""}>${t}</option>`).join("")}</select>
@@ -152,7 +166,7 @@ routes.revision = async (v, arg) => {
       ${seg.html}<input id="fj" placeholder="Junta N°" style="width:90px">
       <input id="fq" placeholder="Buscar provincia, cantón, parroquia, junta, código" class="grow">
     </div>
-    <div id="cnt" class="small" style="margin-bottom:8px"></div>
+    <div id="cnt" class="small" style="margin-bottom:8px"></div><div id="dups"></div>
     <table><thead><tr><th>Acta</th><th>Dignidad</th><th>Provincia / Cantón / Parroquia</th><th>Zona</th><th>Junta</th><th class="num">Páginas</th><th class="num">Confirmados</th><th class="num">Alertas</th><th>Estado</th><th>Observaciones</th></tr></thead><tbody id="tb"></tbody></table>`;
   ["#fe", "#fd"].forEach((s) => ($(s).onchange = guard(draw)));
   let t; seg.bind(); $("#fj").oninput = () => { clearTimeout(t); t = setTimeout(guard(draw), 300); };
@@ -161,10 +175,11 @@ routes.revision = async (v, arg) => {
 };
 
 // ------------------------------------------------------------------ revisión: detalle
-async function reviewDetail(v, id) {
+async function reviewDetail(v, id, paginaInicial = null) {
   let a = await api(`/actas/${id}`);
   let opciones = (await api(`/actas/${id}/opciones`)).candidatos;
-  let sel = 0, zoom = 1, pageId = null, rot = 0;
+  let sel = 0, zoom = 1, pageId = paginaInicial, rot = 0;
+  let follow = !paginaInicial;  // al abrir una página concreta (p. ej. una duplicada) no saltar a la del primer campo
   let vista = "original";
   try { vista = localStorage.getItem("vista") || "original"; } catch (e) { /* sin almacenamiento */ }
   const active = () => a.campos_detalle.filter((c) => !c.inactivo);
@@ -177,6 +192,10 @@ async function reviewDetail(v, id) {
     const p = pages().find((x) => x.id === pageId) || pages()[0];
     if (!p) { $("#viewer").innerHTML = "<p class='muted' style='padding:12px'>Sin imagen</p>"; return; }
     pageId = p.id;
+    const dupOf = p.estado === "duplicada" ? pages().find((x) => x.id === p.duplicada_de) : null;
+    $("#dupnote").innerHTML = p.estado === "duplicada" ? `<div class="small" style="padding:6px 8px;margin-bottom:6px;border:1px solid #fde68a;background:#fffbeb;border-radius:6px">
+      <b>Esta página NO suma:</b> quedó como copia repetida${dupOf ? ` de la pág. ${dupOf.pagina_num ?? "?"} (${esc(dupOf.documento)})` : ""} de esta acta, porque se leyó la misma junta, género y parroquia.
+      Si en el escaneo es <b>otra junta</b>, corrija su número / género / parroquia en «Identificación y páginas» (abajo a la derecha) y pulse «Guardar y reagrupar»: pasa a su propia acta. Se puede aunque esta acta ya esté confirmada.</div>` : "";
     const fs = a.campos_detalle.filter((c) => c.pagina_id === p.id && c.bbox);
     const modo = `<span class="grow"></span><a href="javascript:void 0" data-vista="original" class="${vista === "original" ? "active" : ""}">Escaneo original</a><a href="javascript:void 0" data-vista="procesada" class="${vista === "procesada" ? "active" : ""}">Procesada (con recuadros)</a>`;
     if (vista === "original" || !p.imagen_normalizada) {
@@ -188,7 +207,8 @@ async function reviewDetail(v, id) {
         cv.width = sw ? im.height : im.width; cv.height = sw ? im.width : im.height;
         const ctx = cv.getContext("2d"); ctx.translate(cv.width / 2, cv.height / 2); ctx.rotate((r * Math.PI) / 180); ctx.drawImage(im, -im.width / 2, -im.height / 2);
       };
-      im.src = img(p.imagen_original || p.imagen_normalizada);
+      im.onerror = () => { im.onerror = null; im.src = img(p.imagen_original || p.imagen_normalizada); };  // archivo ya no disponible
+      im.src = `/api/paginas/${p.id}/escaneo`;
     } else $("#viewer").innerHTML = `<div class="wrap" style="width:${zoom * 100}%"><img src="${img(p.imagen_normalizada || p.imagen_original)}">
       ${fs.map((c) => { const [x0, y0, x1, y1] = c.bbox; const i = a.campos_detalle.indexOf(c);
         return `<div class="fx ${c.valor_reconocido === null || realFlags(c).length ? "bad" : ""}" data-i="${i}" title="${esc(fieldName(c))}" style="left:${x0 * 100}%;top:${y0 * 100}%;width:${(x1 - x0) * 100}%;height:${(y1 - y0) * 100}%"></div>`; }).join("")}
@@ -200,16 +220,16 @@ async function reviewDetail(v, id) {
     $("#ptabs").querySelectorAll("[data-vista]").forEach((t) => (t.onclick = () => { vista = t.dataset.vista; try { localStorage.setItem("vista", vista); } catch (e) { /* */ } drawImage(); }));
     $("#vrot") && ($("#vrot").onclick = () => { rot += 90; drawImage(); });
     $("#ptabs").querySelectorAll("[data-p]").forEach((t) => (t.onclick = () => { pageId = Number(t.dataset.p); drawImage(); }));
-    $("#vorig").onclick = () => window.open(img(p.imagen_original));
+    $("#vorig").onclick = () => window.open(`/api/paginas/${p.id}/escaneo`);
     $("#vdiag").onclick = () => window.open(img(p.imagen_diagnostico));
     highlight();
   }
   function highlight() {
     const c = active()[sel]; const hl = $("#hl");
-    if (vista === "original") { if (c && c.pagina_id && c.pagina_id !== pageId) { pageId = c.pagina_id; drawImage(); return; } document.querySelectorAll(".fields tr[data-k]").forEach((tr) => tr.classList.toggle("sel", Number(tr.dataset.k) === sel)); $(`.fields tr[data-k="${sel}"]`)?.scrollIntoView({ block: "nearest" }); return; }
+    if (vista === "original") { if (follow && c && c.pagina_id && c.pagina_id !== pageId) { pageId = c.pagina_id; drawImage(); return; } document.querySelectorAll(".fields tr[data-k]").forEach((tr) => tr.classList.toggle("sel", Number(tr.dataset.k) === sel)); $(`.fields tr[data-k="${sel}"]`)?.scrollIntoView({ block: "nearest" }); return; }
     document.querySelectorAll(".fields tr[data-k]").forEach((tr) => tr.classList.toggle("sel", Number(tr.dataset.k) === sel));
     if (!c || !hl) return;
-    if (c.pagina_id !== pageId) { pageId = c.pagina_id; drawImage(); return; }
+    if (c.pagina_id !== pageId) { if (!follow) return; pageId = c.pagina_id; drawImage(); return; }
     if (!c.bbox) { hl.style.display = "none"; return; }
     const [x0, y0, x1, y1] = c.bbox;
     Object.assign(hl.style, { display: "block", left: x0 * 100 + "%", top: y0 * 100 + "%", width: (x1 - x0) * 100 + "%", height: (y1 - y0) * 100 + "%" });
@@ -217,7 +237,7 @@ async function reviewDetail(v, id) {
     const vw = $("#viewer"); const wrap = $(".wrap", vw);
     if (wrap) { const H = wrap.offsetHeight, W = wrap.offsetWidth; vw.scrollTo({ top: y0 * H - vw.clientHeight / 2, left: x0 * W - vw.clientWidth / 3, behavior: "smooth" }); }
   }
-  function select(i) { sel = Math.max(0, Math.min(active().length - 1, i)); highlight(); $(`.fields tr[data-k="${sel}"] input`)?.focus(); }
+  function select(i) { follow = true; sel = Math.max(0, Math.min(active().length - 1, i)); highlight(); $(`.fields tr[data-k="${sel}"] input`)?.focus(); }
 
   function drawFields() {
     const locked = a.estado === "confirmada";
@@ -363,10 +383,10 @@ async function reviewDetail(v, id) {
     <div class="review">
       <div style="display:flex;flex-direction:column;min-height:0"><div class="tabs" id="ptabs"></div>
         <div class="row small muted" style="margin:-6px 0 4px">Zoom <button id="zm">−</button><button id="zp">+</button> · <kbd>↑</kbd><kbd>↓</kbd> navegar · <kbd>Enter</kbd> confirmar/corregir · <kbd>Esc</kbd> deshacer · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> confirmar acta</div>
-        <div class="viewer" id="viewer" style="flex:1"></div></div>
+        <div id="dupnote"></div><div class="viewer" id="viewer" style="flex:1"></div></div>
       <div style="display:flex;flex-direction:column;min-height:0">
         <div class="fields" style="flex:1"><table><thead><tr><th>Campo</th><th>Recorte</th><th>Lectura</th><th class="num">Reconocido</th><th>Confirmado</th><th></th></tr></thead><tbody id="ftable"></tbody></table><div id="fextra" style="padding:6px 4px"></div></div>
-        <details class="box small" style="margin:8px 0 0"><summary>Identificación y páginas (corregir)</summary><div id="ident"></div></details>
+        <details class="box small" style="margin:8px 0 0" ${pages().some((x) => x.id === paginaInicial && x.estado === "duplicada") ? "open" : ""}><summary>Identificación y páginas (corregir)</summary><div id="ident"></div></details>
         <details class="box small" style="margin:8px 0 0"><summary>Historial de modificaciones (${a.historial.length})</summary>
           <table>${a.historial.map((h) => `<tr><td>${esc(h.fecha.replace("T", " ").slice(0, 19))}</td><td>${esc(h.usuario)}</td><td>${esc(h.clave)}</td><td>${h.valor_anterior ?? "—"} → ${h.valor_nuevo ?? "—"}</td><td>${esc(h.accion)}</td><td>${esc(h.motivo || "")}</td></tr>`).join("")}</table></details>
       </div></div>`;
@@ -387,7 +407,7 @@ async function reviewDetail(v, id) {
   };
   drawStatus(); drawFields(); drawImage();
   const firstPending = active().findIndex((c) => c.valor_confirmado === null);
-  select(firstPending >= 0 ? firstPending : 0);
+  if (paginaInicial) { sel = Math.max(0, firstPending); highlight(); } else select(firstPending >= 0 ? firstPending : 0);
 }
 
 // ------------------------------------------------------------------ dashboard
