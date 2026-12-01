@@ -576,3 +576,24 @@ def test_padron_parcial_no_reemplaza_total_del_proceso(db):
     assert any("faltan parroquias" in a for a in alc["avisos"])
     alc = next(x for x in dashboard(db, pid, filtros={"parroquia": "SAN JACINTO"})["dignidades"] if x["codigo"] == "ALCALDE")
     assert alc["actas_esperadas"] == 7
+
+
+def test_reporte_candidatos_no_detectados(db):
+    from app.models import Candidato
+    from app.services.data_io import inconsistencias_suma
+    pid = db.info["pid"]
+    d = svc.ensure_dignidad(db, pid, "ALCALDE")
+    for i, n in [(1, "WASHINGTON MENDOZA"), (6, "ALEX QUINTO"), (7, "DIANA GUERRERO"), (21, "VICENTE GUERRERO")]:
+        db.add(Candidato(proceso_id=pid, dignidad_id=d.id, etiqueta=n.replace(" ", ""), nombre=f"{n} (lista {i})"))
+    db.flush()
+    acta = _alcalde_mal_leida(db)  # filas ANA (no está en el catálogo), XXX (ilegible), SELLO (basura)
+    camp = {c.etiqueta: c for c in acta.campos if c.tipo == "candidato"}
+    svc.assign_candidate(db, camp["XXX"], "UNICO", "ALEXQUINTO", "ALEX QUINTO (lista 6)", "t")
+    svc.discard_row(db, camp["SELLO"], "sello", "t")
+    svc.add_row(db, acta, "candidato", "UNICO", "DIANAGUERRERO", "DIANA GUERRERO (lista 7)", 20, "t")
+    r = [x for x in inconsistencias_suma(db, pid) if x["tipo"] == "candidatos"]
+    assert len(r) == 1
+    t = r[0]["detalle"]
+    assert "asignados a mano: ALEX QUINTO" in t and "agregados a mano: DIANA GUERRERO (20)" in t
+    assert "filas descartadas: SELLO" in t and "sin reconocer: ANA" in t
+    assert "sin fila en el acta: WASHINGTON MENDOZA, VICENTE GUERRERO" in t

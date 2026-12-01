@@ -807,7 +807,7 @@ def get_dashboard(pid: int, provincia: str = "", canton: str = "", parroquia: st
 
 REPORTES = {"consolidado": "Consolidado general", "dignidad": "Resultados por dignidad", "candidato": "Resultados por candidato",
             "junta": "Resultados por junta", "faltantes": "Actas faltantes", "inconsistentes": "Actas inconsistentes",
-            "historial": "Historial de correcciones", "suma": "Actas cuya suma no cuadra"}
+            "historial": "Historial de correcciones", "suma": "Actas con inconsistencias (suma y candidatos)"}
 
 
 @app.get("/api/procesos/{pid}/inconsistencias-suma")

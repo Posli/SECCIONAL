@@ -336,7 +336,36 @@ SUMA_TIPOS = {
     "lectura": "Cuadra: solo la lectura automática estaba mal (corregida en revisión)",
     "incompleta": "No se puede verificar: hay casillas vacías o valores distintos entre páginas",
     "sin_identificar": "Sin identificar: no se leyó la junta o el género (no se sabe a qué mesa corresponde)",
+    "candidatos": "Candidatos no detectados automáticamente (asignados, agregados o descartados a mano)",
 }
+
+
+def _candidatos_no_detectados(db: Session, a: Acta) -> Optional[str]:
+    """Resumen de lo que el sistema NO resolvió solo en las filas de candidaturas de un acta."""
+    from .actas import _scope_candidates
+    act = active_campos(a)
+    def nombre(c):
+        return re.sub(r"\s*\(lista.*\)", "", (c.candidato.nombre if c.candidato else None) or c.nombre_impreso or c.etiqueta or c.clave, flags=re.I)
+    asign = [nombre(c) for c in act if c.tipo == "candidato" and "candidato_asignado_manual" in (c.flags or [])]
+    agreg = [f"{nombre(c)} ({c.valor_confirmado})" for c in act if "agregado_manual" in (c.flags or [])]
+    desc = [nombre(c) for c in a.campos if c.tipo == "candidato" and "descartada" in (c.flags or [])
+            and "fila_repetida_vacia" not in (c.flags or [])]
+    catalogo = _scope_candidates(db, a, "UNICO") if a.dignidad_id else []
+    sin_rec = [nombre(c) for c in act if c.tipo == "candidato" and catalogo and c.candidato_id is None]
+    tienen = {c.candidato_id for c in act if c.candidato_id}
+    faltan = [re.sub(r"\s*\(lista.*\)", "", c.nombre, flags=re.I) for c in catalogo if c.id not in tienen]
+    partes = []
+    if asign:
+        partes.append("asignados a mano: " + ", ".join(asign))
+    if agreg:
+        partes.append("agregados a mano: " + ", ".join(agreg))
+    if desc:
+        partes.append("filas descartadas: " + ", ".join(desc))
+    if sin_rec:
+        partes.append("sin reconocer: " + ", ".join(sin_rec))
+    if faltan:
+        partes.append("sin fila en el acta: " + ", ".join(faltan))
+    return "; ".join(partes) or None
 
 
 def _sum_check(rules, values: dict) -> Optional[dict]:
@@ -381,6 +410,17 @@ def inconsistencias_suma(db: Session, proceso_id: int) -> list[dict]:
         elif conf and first and not first["ok"] and cambios:
             tipo = "lectura"
         else:
+            tipo = None
+        cand_txt = _candidatos_no_detectados(db, a)
+        if cand_txt:
+            out.append({"acta_id": a.id, "tipo": "candidatos", "tipo_texto": SUMA_TIPOS["candidatos"], "dignidad": a.dignidad_codigo,
+                        "parroquia": a.parroquia, "zona": a.zona, "junta": a.junta_numero, "genero": a.genero,
+                        "codigo": a.codigo_acta, "estado": a.estado, "total_sufragantes": (now or {}).get("objetivo"),
+                        "suma_votos": (now or {}).get("suma"), "diferencia": (now or {}).get("diferencia"),
+                        "detalle": cand_txt, "observacion": a.observacion, "confirmada_por": a.confirmada_por,
+                        "confirmada_en": a.confirmada_en.isoformat(timespec="minutes") if a.confirmada_en else None,
+                        "correcciones": ""})
+        if tipo is None:
             continue
         chk = (now if tipo != "lectura" else first) or {}
         dif = chk.get("diferencia")
@@ -457,8 +497,8 @@ def report_xlsx(db: Session, proceso_id: int, tipo: str) -> bytes:
                          "; ".join(fails), "; ".join(i["code"] for i in a.incidencias or [])])
         _sheet(wb, "Actas inconsistentes", ["Acta", "Dignidad", "Provincia", "Cantón", "Parroquia", "Junta", "Género", "Estado",
                                             "Reglas fallidas", "Incidencias"], rows)
-    if tipo in ("consolidado", "suma"):
-        _sheet(wb, "Suma no cuadra", ["Acta", "Situación", "Dignidad", "Parroquia", "Zona", "Junta", "Género", "Código",
+    if tipo in ("consolidado", "suma", "inconsistentes"):
+        _sheet(wb, "Suma y candidatos", ["Acta", "Situación", "Dignidad", "Parroquia", "Zona", "Junta", "Género", "Código",
                                       "Estado", "Total sufragantes", "Suma de votos", "Diferencia", "Detalle", "Observación",
                                       "Confirmada por", "Confirmada en", "Casillas corregidas en revisión"],
                [[r["acta_id"], r["tipo_texto"], r["dignidad"], r["parroquia"], r["zona"], r["junta"], r["genero"], r["codigo"],
@@ -635,10 +675,10 @@ def avance_html(db: Session, proceso_id: int) -> str:
                           f"<th>Código</th><th>Sufragantes</th><th>Suma votos</th><th>Diferencia</th><th>{extra}</th></tr>"
                           + "".join(f'<tr><td>{e(x["dignidad"] or "")}</td><td>{e(x["parroquia"] or "")}</td><td>{e((x["junta"] or "?") + " " + (x["genero"] or ""))}</td>'
                                     f'<td>{e(x["codigo"] or "")}</td><td>{n(x["total_sufragantes"])}</td><td>{n(x["suma_votos"])}</td>'
-                                    f'<td>{e(x["detalle"] or "")}</td><td style="white-space:normal">{e((x["correcciones"] if k == "lectura" else x["observacion"]) or "")}</td></tr>'
+                                    f'<td style="white-space:normal">{e(x["detalle"] or "")}</td><td style="white-space:normal">{e((x["correcciones"] if k == "lectura" else x["observacion"]) or "")}</td></tr>'
                                     for x in rs) + "</table></div>")
-        suma_html = ("<section><h2>Actas cuya suma no cuadra</h2><p class=\"m\">Votos de candidaturas + blancos + nulos frente al total de "
-                     "sufragantes, acta por acta (incluye actas aún no confirmadas).</p>" + "".join(partes) + "</section>")
+        suma_html = ("<section><h2>Actas con inconsistencias</h2><p class=\"m\">Votos de candidaturas + blancos + nulos frente al total de "
+                     "sufragantes, y actas en las que el sistema no reconoció solo a los candidatos (incluye actas aún no confirmadas).</p>" + "".join(partes) + "</section>")
 
     lug_html = ""
     if d.get("lugares"):

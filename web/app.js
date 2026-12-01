@@ -469,12 +469,16 @@ function juntaMatrix(d) {
 
 // ------------------------------------------------------------------ reportes
 routes.reportes = async (v) => {
-  const tipos = [["consolidado", "Consolidado general"], ["dignidad", "Resultados por dignidad"], ["candidato", "Resultados por candidato"], ["junta", "Resultados por junta"], ["faltantes", "Actas faltantes"], ["inconsistentes", "Actas inconsistentes"], ["suma", "Actas cuya suma no cuadra"], ["historial", "Historial de correcciones"]];
+  const tipos = [["consolidado", "Consolidado general"], ["dignidad", "Resultados por dignidad"], ["candidato", "Resultados por candidato"], ["junta", "Resultados por junta"], ["faltantes", "Actas faltantes"], ["inconsistentes", "Actas inconsistentes"], ["suma", "Actas con inconsistencias (suma y candidatos)"], ["historial", "Historial de correcciones"]];
   const sumas = await api(`/procesos/${pid()}/inconsistencias-suma`);
-  const grupos = [["escrita", "Confirmadas con la suma descuadrada (así está escrita el acta)"], ["pendiente", "Por revisar: la suma no cuadra"], ["lectura", "Cuadran: solo la lectura automática estaba mal (corregida)"], ["incompleta", "No se pueden verificar: casillas vacías o valores distintos entre páginas"], ["sin_identificar", "Sin identificar (no se leyó junta o género)"]];
-  const sumaHtml = `<div class="box"><h2 style="margin-top:0">Actas cuya suma no cuadra</h2>
-    <p class="small muted">Votos de candidaturas + blancos + nulos comparados con el total de sufragantes, acta por acta. Las que no se pueden comprobar (casillas vacías, sin identificar) también se listan.</p>
-    ${sumas.length ? grupos.map(([k, t]) => { const rs = sumas.filter((x) => x.tipo === k); return rs.length ? `<h3 style="margin:10px 0 4px">${t} (${rs.length})</h3>
+  const grupos = [["escrita", "Confirmadas con la suma descuadrada (así está escrita el acta)"], ["pendiente", "Por revisar: la suma no cuadra"], ["lectura", "Cuadran: solo la lectura automática estaba mal (corregida)"], ["incompleta", "No se pueden verificar: casillas vacías o valores distintos entre páginas"], ["sin_identificar", "Sin identificar (no se leyó junta o género)"], ["candidatos", "Candidatos no detectados automáticamente (se asignaron, agregaron o descartaron a mano)"]];
+  const sumaHtml = `<div class="box"><h2 style="margin-top:0">Actas con inconsistencias</h2>
+    <p class="small muted">Suma de votos (candidaturas + blancos + nulos) frente al total de sufragantes, actas que no se pueden comprobar, y actas en las que el sistema no reconoció solo a los candidatos.</p>
+    ${sumas.length ? grupos.map(([k, t]) => { const rs = sumas.filter((x) => x.tipo === k);
+      if (k === "candidatos" && rs.length) return `<h3 style="margin:10px 0 4px">${t} (${rs.length})</h3>
+      <table class="small"><thead><tr><th>Acta</th><th>Parroquia</th><th>Junta</th><th>Código</th><th>Qué no se detectó</th><th>Estado</th></tr></thead><tbody>
+      ${rs.map((x) => `<tr class="click" data-acta="${x.acta_id}"><td>#${x.acta_id} ${esc(x.dignidad)}</td><td>${esc(x.parroquia || "")}</td><td>${esc(x.junta || "")} ${esc(x.genero || "")}</td><td>${esc(x.codigo || "")}</td><td style="white-space:normal">${esc(x.detalle)}</td><td>${badge(x.estado)}</td></tr>`).join("")}</tbody></table>`;
+      return rs.length ? `<h3 style="margin:10px 0 4px">${t} (${rs.length})</h3>
       <table class="small"><thead><tr><th>Acta</th><th>Parroquia</th><th>Junta</th><th>Código</th><th class="num">Total sufragantes</th><th class="num">Suma votos</th><th>Diferencia</th><th>${k === "lectura" ? "Casillas corregidas" : "Observación"}</th><th>Estado</th></tr></thead><tbody>
       ${rs.map((x) => `<tr class="click" data-acta="${x.acta_id}"><td>#${x.acta_id} ${esc(x.dignidad)}</td><td>${esc(x.parroquia || "")}${x.zona && x.zona !== x.parroquia ? " · " + esc(x.zona) : ""}</td><td>${esc(x.junta || "")} ${esc(x.genero || "")}</td><td>${esc(x.codigo || "")}</td>
         <td class="num">${fmt(x.total_sufragantes)}</td><td class="num">${fmt(x.suma_votos)}</td><td>${esc(x.detalle)}</td><td>${esc(k === "lectura" ? x.correcciones : x.observacion || "")}</td><td>${badge(x.estado)}</td></tr>`).join("")}</tbody></table>` : ""; }).join("")
